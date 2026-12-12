@@ -42,20 +42,16 @@ export default async function accountRoutes(app) {
       user: get('SELECT id, username, avatar, created_at, last_login FROM users WHERE id = ?', uid),
       profile: get('SELECT bio, accent, links, show_stats, updated_at FROM profiles WHERE user_id = ?', uid) ?? null,
       levels: all('SELECT guild_id, xp, level, messages FROM levels WHERE user_id = ?', uid),
-      forumThreads: all('SELECT id, title, created_at FROM forum_threads WHERE author_id = ?', uid),
-      forumPosts: all('SELECT id, thread_id, body, created_at FROM forum_posts WHERE author_id = ?', uid),
       moderationHistory: all('SELECT guild_id, action, reason, created_at FROM mod_actions WHERE user_id = ?', uid),
     };
   });
 
-  // Deletes the account. Forum posts stay but lose their author. Moderation history is kept (safety record).
+  // Deletes the account and its profile. Moderation history is kept (safety record).
   app.delete('/api/me', write, async (req, reply) => {
     if (!req.user) return reply.code(401).send({ error: 'auth' });
     const uid = req.user.id;
     tx(() => {
       run('DELETE FROM levels WHERE user_id = ?', uid);
-      run("UPDATE forum_threads SET author_id = '0' WHERE author_id = ?", uid);
-      run("UPDATE forum_posts SET author_id = '0' WHERE author_id = ?", uid);
       run('DELETE FROM users WHERE id = ?', uid);
     });
     reply.clearCookie(COOKIE, { path: '/' });

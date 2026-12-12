@@ -17,6 +17,8 @@ const schema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   PUBLIC_URL: z.string().url().transform((u) => u.replace(/\/+$/, '')),
   DATA_DIR: z.string().default('data'),
+  // Needed only to show other people's messages in a channel feed. Turn it on in the Developer Portal first.
+  MESSAGE_CONTENT: z.enum(['0', '1']).default('0').transform((v) => v === '1'),
   DEFAULT_LOCALE: z.enum(['en', 'fr']).default('en'),
   DISCORD_TOKEN: z.string().default(''),
   DISCORD_CLIENT_ID: snowflake,

@@ -11,7 +11,10 @@ export const SITE_DEFAULTS = {
   inviteUrl: brand.inviteUrl ?? '',
   footer: brand.footer ?? '',
   locale: config.DEFAULT_LOCALE,
-  forumPublic: false,
+  newsName: '',
+  staffName: '',
+  staffRoles: [],
+  staffPublic: true,
   membersPublic: false,
 };
 

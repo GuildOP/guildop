@@ -1,0 +1,17 @@
+name: Bug report
+description: Something does not work
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: { label: What happened?, description: What did you expect instead? }
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes: { label: How can we see it?, placeholder: "1. Open… 2. Click… 3. See the error" }
+  - type: textarea
+    id: logs
+    attributes: { label: Logs, description: "Output of `journalctl -u guildop -n 50`. Remove tokens first.", render: shell }
+  - type: input
+    id: version
+    attributes: { label: Version, placeholder: "git rev-parse --short HEAD" }

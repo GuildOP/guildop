@@ -34,7 +34,9 @@ export function AppProvider({ children }) {
     if (site.guild.icon) document.querySelector('link[rel=icon]').href = site.guild.icon;
   }, [site, locale]);
 
+  const names = { news: site?.settings.newsName || t('news'), staff: site?.settings.staffName || t('staff') };
+
   if (failed) return <div className="center-screen">Cannot reach the server.</div>;
   if (!site || !me) return <div className="center-screen"><div className="spinner" /></div>;
-  return <Ctx.Provider value={{ site, me, t, locale, toggleLang, reloadMe, reloadSite }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ site, me, t, names, locale, toggleLang, reloadMe, reloadSite }}>{children}</Ctx.Provider>;
 }

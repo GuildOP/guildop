@@ -1,0 +1,8 @@
+name: Idea
+description: Suggest a feature or a module
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes: { label: What would you like?, description: Tell us the problem first, then your idea. }
+    validations: { required: true }

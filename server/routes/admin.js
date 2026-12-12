@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { all, get, run } from '../db.js';
 import { config } from '../config.js';
 import { canAdminGuild } from '../auth.js';
+import { adminGuard, mainAdminGuard } from '../guards.js';
 import { guildMeta, guildSummary } from '../discord.js';
 import { SITE_DEFAULTS, saveSiteSettings } from '../settings.js';
 import { findModule, getModule, modules, saveModule, syncCommands } from '../modules/index.js';
@@ -14,16 +15,9 @@ const slugOf = (table, base, ownId = 0) => {
 };
 
 export default async function adminRoutes(app) {
-  // Everything under /api/admin needs an admin. Content and settings need an admin of the main guild.
-  app.addHook('preHandler', async (req, reply) => {
-    if (!req.url.startsWith('/api/admin')) return;
-    if (!req.user) return reply.code(401).send({ error: 'auth' });
-    req.acc = await req.access();
-    if (!req.acc.admin) return reply.code(403).send({ error: 'forbidden' });
-  });
-  const mainOnly = async (req, reply) => {
-    if (!canAdminGuild(req.acc, config.mainGuild)) return reply.code(403).send({ error: 'forbidden' });
-  };
+  // Everything here needs an admin. Content and settings need an admin of the main guild.
+  app.addHook('preHandler', adminGuard);
+  const mainOnly = mainAdminGuard;
   const guildParam = (req, reply) => {
     const { gid } = z.object({ gid: z.string() }).parse(req.params);
     if (!canAdminGuild(req.acc, gid)) return void reply.code(403).send({ error: 'forbidden' });
@@ -66,7 +60,10 @@ export default async function adminRoutes(app) {
       inviteUrl: httpsUrl.or(z.literal('')),
       footer: z.string().trim().max(200),
       locale: z.enum(['en', 'fr']),
-      forumPublic: z.boolean(),
+      newsName: z.string().trim().max(30),
+      staffName: z.string().trim().max(30),
+      staffRoles: z.array(z.string().regex(/^\d{17,20}$/)).max(12),
+      staffPublic: z.boolean(),
       membersPublic: z.boolean(),
     }).strict().parse(req.body)));
   app.get('/api/admin/settings/defaults', { preHandler: mainOnly }, async () => SITE_DEFAULTS);
@@ -120,21 +117,4 @@ export default async function adminRoutes(app) {
     return { ok: true };
   });
 
-  // ---- Forum categories -----------------------------------------------------
-  const catIn = z.object({ name: z.string().trim().min(1).max(60), description: z.string().trim().max(200), position: z.number().int().min(0).max(999).default(0), staffOnly: z.boolean().default(false) });
-  app.get('/api/admin/forum/categories', { preHandler: mainOnly }, async () => all('SELECT id, name, description, position, staff_only AS staffOnly FROM forum_categories ORDER BY position, id'));
-  app.post('/api/admin/forum/categories', { preHandler: mainOnly }, async (req) => {
-    const d = catIn.parse(req.body);
-    return { id: Number(run('INSERT INTO forum_categories (name, description, position, staff_only) VALUES (?, ?, ?, ?)', d.name, d.description, d.position, +d.staffOnly).lastInsertRowid) };
-  });
-  app.put('/api/admin/forum/categories/:id', { preHandler: mainOnly }, async (req) => {
-    const { id } = z.object({ id: idSchema }).parse(req.params);
-    const d = catIn.parse(req.body);
-    run('UPDATE forum_categories SET name = ?, description = ?, position = ?, staff_only = ? WHERE id = ?', d.name, d.description, d.position, +d.staffOnly, id);
-    return { ok: true };
-  });
-  app.delete('/api/admin/forum/categories/:id', { preHandler: mainOnly }, async (req) => {
-    run('DELETE FROM forum_categories WHERE id = ?', z.object({ id: idSchema }).parse(req.params).id);
-    return { ok: true };
-  });
 }

@@ -1,14 +1,15 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useApp } from '../app.jsx';
-import { Avatar, ErrorView, Loading, Markdown, PageHeader, Pager, fmtDate, useAsync } from '../ui.jsx';
+import { Avatar, ErrorView, Loading, Markdown, PageHeader, Pager, fmtDate, fmtDateTime, useAsync } from '../ui.jsx';
+import { EmbedCard, Md } from '../embed-preview.jsx';
 
 const ERRORS = { login: 'errLogin', 'not-member': 'errNotMember', offline: 'errOffline' };
 
 function PostCard({ post }) {
   const { locale, t } = useApp();
   return (
-    <Link to={`/blog/${post.slug}`} className="card post-card">
+    <Link to={`/news/${post.slug}`} className="card post-card">
       {post.cover && <img src={post.cover} alt="" loading="lazy" />}
       <div className="card-body">
         <h3>{post.title}</h3>
@@ -16,6 +17,47 @@ function PostCard({ post }) {
         <div className="meta"><Avatar src={post.author.avatar} size={20} /> {t('by')} {post.author.name} · {fmtDate(post.published_at, locale)}</div>
       </div>
     </Link>
+  );
+}
+
+// The latest messages of a Discord channel, shown on a page.
+function FeedBlock({ feed }) {
+  const { locale, me, t } = useApp();
+  return (
+    <div className="feed">
+      <h2>{feed.title}</h2>
+      {feed.hidden && me.admin && <div className="alert">{t('previewHidden')}</div>}
+      {feed.items.length === 0 && !feed.hidden && <p className="muted">{t('noPosts')}</p>}
+      {feed.items.map((m) => (
+        <article key={m.id} className="feed-msg">
+          <Avatar src={m.author.avatar} size={40} />
+          <div className="feed-body">
+            <div className="meta"><strong>{m.author.name}</strong> · {fmtDateTime(m.at, locale)}</div>
+            {m.content && <div className="md"><Md>{m.content}</Md></div>}
+            {m.embeds.map((e, i) => <EmbedCard key={i} e={e} />)}
+            {m.images.map((u) => <img key={u} className="feed-img" src={u} alt="" loading="lazy" />)}
+          </div>
+        </article>
+      ))}
+    </div>
+  );
+}
+
+function Feeds({ placement }) {
+  const { data } = useAsync(() => api(`/feeds?placement=${placement}`), [placement]);
+  return data?.map((f) => <FeedBlock key={f.id} feed={f} />) ?? null;
+}
+
+export function FeedPage() {
+  const { id } = useParams();
+  const { data, error, loading } = useAsync(() => api(`/feeds/${id}`), [id]);
+  if (loading) return <Loading />;
+  if (error) return <ErrorView error={error} />;
+  return (
+    <>
+      <PageHeader title={data.title} />
+      <section className="content narrow"><FeedBlock feed={{ ...data, title: '' }} /></section>
+    </>
   );
 }
 
@@ -38,6 +80,7 @@ export function Home() {
         </div>
       </div>
       <section className="content">
+        <Feeds placement="home" />
         <h2>{t('latestPosts')}</h2>
         {posts.loading ? <Loading /> : posts.data?.items.length ? <div className="grid">{posts.data.items.slice(0, 3).map((p) => <PostCard key={p.slug} post={p} />)}</div> : <p className="muted">{t('noPosts')}</p>}
       </section>
@@ -45,15 +88,16 @@ export function Home() {
   );
 }
 
-export function Blog() {
-  const { t } = useApp();
+export function News() {
+  const { t, names } = useApp();
   const [params, setParams] = useSearchParams();
   const page = Number(params.get('page') ?? 1);
   const { data, loading } = useAsync(() => api(`/posts?page=${page}`), [page]);
   return (
     <>
-      <PageHeader title={t('blog')} />
+      <PageHeader title={names.news} />
       <section className="content">
+        <Feeds placement="news" />
         {loading ? <Loading /> : data.items.length ? <div className="grid">{data.items.map((p) => <PostCard key={p.slug} post={p} />)}</div> : <p className="muted">{t('noPosts')}</p>}
         {data && <Pager page={data.page} pages={data.pages} onChange={(p) => setParams({ page: p })} />}
       </section>
@@ -69,7 +113,7 @@ export function Post() {
   if (error) return <ErrorView error={error} />;
   return (
     <>
-      <PageHeader title={data.title}><Link to="/blog" className="btn ghost">{t('back')}</Link></PageHeader>
+      <PageHeader title={data.title}><Link to="/news" className="btn ghost">{t('back')}</Link></PageHeader>
       <article className="content narrow">
         {data.cover && <img className="cover" src={data.cover} alt="" />}
         <div className="meta"><Avatar src={data.author.avatar} size={24} /> {t('by')} {data.author.name} · {fmtDate(data.published_at, locale)}</div>

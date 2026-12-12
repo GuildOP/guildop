@@ -3,9 +3,10 @@ import { NavLink, Navigate, Route, Routes, useNavigate, useParams } from 'react-
 import { api } from '../api.js';
 import { useApp } from '../app.jsx';
 import { ErrorView, Loading, PageHeader, useAsync } from '../ui.jsx';
+import { EmbedEditor, EmbedList } from './embeds.jsx';
 
 export default function Admin() {
-  const { me, t } = useApp();
+  const { me, t, names } = useApp();
   if (!me.user) return <ErrorView error={{ status: 401 }} />;
   if (!me.admin) return <ErrorView error={{ status: 403 }} />;
   const tab = (to, label) => <NavLink to={to} className={({ isActive }) => `tab${isActive ? ' on' : ''}`}>{label}</NavLink>;
@@ -15,9 +16,10 @@ export default function Admin() {
       <nav className="tabs">
         {tab('/admin/modules', t('modules'))}
         {tab('/admin/site', t('siteSettings'))}
+        {tab('/admin/embeds', t('embeds'))}
+        {tab('/admin/feeds', t('feeds'))}
+        {tab('/admin/posts', names.news)}
         {tab('/admin/pages', t('pages'))}
-        {tab('/admin/posts', t('blogPosts'))}
-        {tab('/admin/forum', t('forumCats'))}
       </nav>
       <section className="content">
         <Routes>
@@ -28,7 +30,9 @@ export default function Admin() {
           <Route path="pages/:id" element={<PageEditor />} />
           <Route path="posts" element={<List kind="posts" cols={['title', 'slug']} />} />
           <Route path="posts/:id" element={<PostEditor />} />
-          <Route path="forum" element={<ForumCats />} />
+          <Route path="embeds" element={<EmbedList />} />
+          <Route path="embeds/:id" element={<EmbedEditor />} />
+          <Route path="feeds" element={<Feeds />} />
         </Routes>
       </section>
     </>
@@ -138,6 +142,7 @@ function Field({ f, value, onChange, meta }) {
 // ---- Site settings ----------------------------------------------------------
 function SiteSettings() {
   const { t, site, reloadSite } = useApp();
+  const meta = useAsync(() => api(`/admin/guilds/${site.guild.id}/meta`), []);
   const [v, setV] = useState(site.settings);
   const [s, save] = useSaved();
   const set = (k, val) => setV({ ...v, [k]: val });
@@ -151,10 +156,70 @@ function SiteSettings() {
       {text('inviteUrl', t('invite'), { type: 'url', placeholder: 'https://discord.gg/…' })}
       {text('footer', t('footer'), { maxLength: 200 })}
       <label>{t('siteLanguage')}<select className="input" value={v.locale} onChange={(e) => set('locale', e.target.value)}><option value="en">English</option><option value="fr">Français</option></select></label>
-      <label className="check"><input type="checkbox" checked={v.forumPublic} onChange={(e) => set('forumPublic', e.target.checked)} /> {t('forumPublic')}</label>
+      {text('newsName', t('newsName'), { maxLength: 30, placeholder: t('news') })}
+      <small className="muted">{t('newsNameHelp')}</small>
+      {text('staffName', t('staffName'), { maxLength: 30, placeholder: t('staff') })}
+      <label>{t('staffRoles')}
+        <div className="chips">{v.staffRoles.map((id) => <span key={id} className="chip">{meta.data?.roles.find((r) => r.id === id)?.name ?? id}<button type="button" onClick={() => set('staffRoles', v.staffRoles.filter((x) => x !== id))}>✕</button></span>)}</div>
+        <select className="input" value="" onChange={(e) => e.target.value && !v.staffRoles.includes(e.target.value) && set('staffRoles', [...v.staffRoles, e.target.value])}>
+          <option value="">{t('pickRole')}</option>
+          {meta.data?.roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+        </select>
+      </label>
+      <label className="check"><input type="checkbox" checked={v.staffPublic} onChange={(e) => set('staffPublic', e.target.checked)} /> {t('staffPublic')}</label>
       <label className="check"><input type="checkbox" checked={v.membersPublic} onChange={(e) => set('membersPublic', e.target.checked)} /> {t('membersPublic')}</label>
       <div className="row"><button className="btn primary">{t('save')}</button><SaveState s={s} /></div>
     </form>
+  );
+}
+
+// ---- Channel feeds ------------------------------------------------------------
+function Feeds() {
+  const { t, site } = useApp();
+  const meta = useAsync(() => api(`/admin/guilds/${site.guild.id}/meta`), []);
+  const { data, loading, reload } = useAsync(() => api('/admin/feeds'), []);
+  const blank = { title: '', channelId: '', placement: 'news', limit: 10, position: 0 };
+  const [draft, setDraft] = useState(blank);
+  const [err, setErr] = useState(null);
+  if (loading || meta.loading) return <Loading />;
+  const channels = meta.data.channels.filter((c) => c.public);
+  const chName = (id) => meta.data.channels.find((c) => c.id === id)?.name ?? id;
+  const where = { home: t('feedHome'), news: t('feedNews'), page: t('feedPage') };
+  const add = async (e) => {
+    e.preventDefault();
+    setErr(null);
+    try { await api('/admin/feeds', { method: 'POST', body: draft }); setDraft(blank); await reload(); } catch (x) { setErr(x.data?.issues?.[0]?.message ?? 'error'); }
+  };
+  const remove = async (f) => { if (confirm(`${t('delete')} "${f.title}"?`)) { await api(`/admin/feeds/${f.id}`, { method: 'DELETE' }); reload(); } };
+  return (
+    <>
+      <p className="muted">{t('feedHelp')}</p>
+      <div className="list">
+        {data.map((f) => (
+          <div key={f.id} className="row-card">
+            <div className="grow"><strong>{f.title}</strong> <span className="muted">#{chName(f.channelId)} · {where[f.placement]} · {f.limit}</span></div>
+            <button className="link danger" onClick={() => remove(f)}>{t('delete')}</button>
+          </div>
+        ))}
+      </div>
+      <form className="form card pad" onSubmit={add}>
+        <label>{t('feedTitle')}<input className="input" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} maxLength={60} required /></label>
+        <label>{t('feedChannel')}
+          <select className="input" value={draft.channelId} onChange={(e) => setDraft({ ...draft, channelId: e.target.value })} required>
+            <option value="">{channels.length ? t('pickChannel') : t('noPublicChannel')}</option>
+            {channels.map((c) => <option key={c.id} value={c.id}>#{c.name}</option>)}
+          </select>
+        </label>
+        <label>{t('feedWhere')}
+          <select className="input" value={draft.placement} onChange={(e) => setDraft({ ...draft, placement: e.target.value })}>
+            {Object.entries(where).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </label>
+        <label>{t('feedLimit')}<input className="input narrow-input" type="number" min={1} max={25} value={draft.limit} onChange={(e) => setDraft({ ...draft, limit: Number(e.target.value) })} /></label>
+        {err && <div className="alert">{err}</div>}
+        <div className="row"><button className="btn primary">+ {t('newItem')}</button></div>
+      </form>
+    </>
   );
 }
 
@@ -233,32 +298,3 @@ function PostEditor() {
   );
 }
 
-// ---- Forum categories -----------------------------------------------------------
-function ForumCats() {
-  const { t } = useApp();
-  const { data, loading, reload } = useAsync(() => api('/admin/forum/categories'), []);
-  const [draft, setDraft] = useState({ name: '', description: '', position: 0, staffOnly: false });
-  if (loading) return <Loading />;
-  const add = async (e) => { e.preventDefault(); await api('/admin/forum/categories', { method: 'POST', body: draft }); setDraft({ ...draft, name: '', description: '' }); reload(); };
-  const update = async (c, patch) => { await api(`/admin/forum/categories/${c.id}`, { method: 'PUT', body: { ...c, ...patch } }); reload(); };
-  const remove = async (c) => { if (confirm(`${t('delete')} "${c.name}"?`)) { await api(`/admin/forum/categories/${c.id}`, { method: 'DELETE' }); reload(); } };
-  return (
-    <>
-      <div className="list">
-        {data.map((c) => (
-          <div key={c.id} className="row-card">
-            <div className="grow"><strong>{c.name}</strong><p className="muted">{c.description}</p></div>
-            <Check label={t('staffOnly')} checked={!!c.staffOnly} onChange={(v) => update(c, { staffOnly: v })} />
-            <button className="link danger" onClick={() => remove(c)}>{t('delete')}</button>
-          </div>
-        ))}
-      </div>
-      <form className="form card" onSubmit={add}>
-        <label>{t('name')}<input className="input" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} maxLength={60} required /></label>
-        <label>{t('description')}<input className="input" value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} maxLength={200} /></label>
-        <Check label={t('staffOnly')} checked={draft.staffOnly} onChange={(v) => setDraft({ ...draft, staffOnly: v })} />
-        <div className="row"><button className="btn primary">+ {t('newItem')}</button></div>
-      </form>
-    </>
-  );
-}

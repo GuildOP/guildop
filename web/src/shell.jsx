@@ -3,14 +3,14 @@ import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { api } from './api.js';
 import { useApp } from './app.jsx';
 import { Avatar } from './ui.jsx';
-import { Home, Blog, Post, CmsPage, NotFound } from './pages/public.jsx';
+import { Home, News, Post, CmsPage, FeedPage, NotFound } from './pages/public.jsx';
+import Staff from './pages/staff.jsx';
 import { Members, Member, Leaderboard } from './pages/members.jsx';
-import { Forum, ForumCategory, Thread } from './pages/forum.jsx';
 import Profile from './pages/profile.jsx';
 import Admin from './pages/admin.jsx';
 
 export default function Shell() {
-  const { site, me, t, toggleLang, reloadMe } = useApp();
+  const { site, me, t, names, toggleLang, reloadMe } = useApp();
   const [open, setOpen] = useState(false);
   const loc = useLocation();
   useEffect(() => setOpen(false), [loc.pathname]);
@@ -45,10 +45,11 @@ export default function Shell() {
         </Link>
         <div className="chans">
           {link('/', t('home'))}
-          {link('/blog', t('blog'))}
-          {link('/forum', t('forum'))}
+          {link('/news', names.news)}
+          {link('/staff', names.staff)}
           {link('/members', t('members'))}
           {link('/leaderboard', t('leaderboard'), '🏆')}
+          {site.feeds.map((f) => <span key={`f${f.id}`}>{link(`/feed/${f.id}`, f.title)}</span>)}
           {site.nav.length > 0 && <div className="cat">Info</div>}
           {site.nav.map((p) => <span key={p.slug}>{link(`/p/${p.slug}`, p.title)}</span>)}
         </div>
@@ -72,15 +73,14 @@ export default function Shell() {
         <button className="burger" onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open}>☰</button>
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/blog" element={<Blog />} />
-          <Route path="/blog/:slug" element={<Post />} />
+          <Route path="/news" element={<News />} />
+          <Route path="/news/:slug" element={<Post />} />
+          <Route path="/feed/:id" element={<FeedPage />} />
+          <Route path="/staff" element={<Staff />} />
           <Route path="/p/:slug" element={<CmsPage />} />
           <Route path="/members" element={<Members />} />
           <Route path="/members/:id" element={<Member />} />
           <Route path="/leaderboard" element={<Leaderboard />} />
-          <Route path="/forum" element={<Forum />} />
-          <Route path="/forum/c/:id" element={<ForumCategory />} />
-          <Route path="/forum/t/:id" element={<Thread />} />
           <Route path="/me" element={<Profile />} />
           <Route path="/admin/*" element={<Admin />} />
           <Route path="*" element={<NotFound />} />

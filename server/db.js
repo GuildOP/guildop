@@ -84,6 +84,19 @@ const migrations = [
   );
   CREATE INDEX mod_user ON mod_actions(guild_id, user_id);
   `,
+  `
+  DROP TABLE forum_posts;
+  DROP TABLE forum_threads;
+  DROP TABLE forum_categories;
+  CREATE TABLE feeds (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, channel_id TEXT NOT NULL,
+    placement TEXT NOT NULL DEFAULT 'news', limit_n INTEGER NOT NULL DEFAULT 10, position INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE TABLE embeds (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT NOT NULL, name TEXT NOT NULL,
+    channel_id TEXT, message_id TEXT, payload TEXT NOT NULL, created_by TEXT NOT NULL, updated_at INTEGER NOT NULL
+  );
+  `,
 ];
 
 const version = get('PRAGMA user_version').user_version;

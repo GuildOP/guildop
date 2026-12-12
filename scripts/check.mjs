@@ -32,6 +32,7 @@ if (e.DISCORD_CLIENT_ID) {
   console.log(`  https://discord.com/oauth2/authorize?client_id=${e.DISCORD_CLIENT_ID}&scope=bot+applications.commands&permissions=1099780148230`);
   console.log('\nIn the Developer Portal > OAuth2 > Redirects, add exactly:');
   console.log(`  ${e.PUBLIC_URL}/api/auth/callback`);
-  console.log('In Bot > Privileged Gateway Intents, turn on: Server Members Intent\n');
+  console.log('In Bot > Privileged Gateway Intents, turn on: Server Members Intent');
+  console.log('(Optional, for channel feeds: Message Content Intent, then MESSAGE_CONTENT=1 in .env)\n');
 }
 process.exit(bad ? 1 : 0);

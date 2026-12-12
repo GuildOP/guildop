@@ -3,7 +3,7 @@ import { config } from './config.js';
 
 export const client = new Client({
   // GuildMembers is a privileged intent: enable it in the Developer Portal (Bot > Privileged Gateway Intents).
-  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages],
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages, ...(config.MESSAGE_CONTENT ? [GatewayIntentBits.MessageContent] : [])],
   partials: [Partials.GuildMember],
   allowedMentions: { parse: [] },
 });
@@ -48,7 +48,7 @@ export function guildMeta(guildId) {
   const me = g.members.me;
   const channels = g.channels.cache
     .filter((c) => c.isTextBased() && !c.isThread() && !c.isVoiceBased())
-    .map((c) => ({ id: c.id, name: c.name, position: c.rawPosition }))
+    .map((c) => ({ id: c.id, name: c.name, position: c.rawPosition, public: !!c.permissionsFor(g.roles.everyone)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory]) }))
     .sort((a, b) => a.position - b.position);
   const roles = g.roles.cache
     .filter((r) => r.id !== g.id && !r.managed)

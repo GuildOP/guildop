@@ -6,15 +6,16 @@ import welcome from './welcome.js';
 import autoroles from './autoroles.js';
 import levels from './levels.js';
 import moderation from './moderation.js';
+import embeds from './embeds.js';
 
 // To add a module: create server/modules/<name>.js and list it here.
-export const modules = [welcome, autoroles, levels, moderation];
+export const modules = [embeds, welcome, autoroles, levels, moderation];
 export const findModule = (name) => modules.find((m) => m.name === name);
 
 export function getModule(guildId, mod) {
   const row = get('SELECT enabled, config FROM module_config WHERE guild_id = ? AND module = ?', guildId, mod.name);
   const parsed = mod.schema.safeParse(row ? JSON.parse(row.config) : {});
-  return { enabled: !!row?.enabled, config: parsed.success ? parsed.data : mod.schema.parse({}) };
+  return { enabled: row ? !!row.enabled : !!mod.defaultEnabled, config: parsed.success ? parsed.data : mod.schema.parse({}) };
 }
 
 export function saveModule(guildId, mod, enabled, input) {
@@ -43,7 +44,7 @@ export function attachModules() {
   }
 
   client.on(Events.InteractionCreate, async (i) => {
-    if (!i.isChatInputCommand() || !i.guildId || !isConfiguredGuild(i.guildId)) return;
+    if (!(i.isChatInputCommand() || i.isMessageContextMenuCommand()) || !i.guildId || !isConfiguredGuild(i.guildId)) return;
     for (const mod of modules) {
       const cmd = mod.commands?.find((c) => c.data.name === i.commandName);
       if (!cmd) continue;

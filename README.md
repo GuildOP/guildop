@@ -1,9 +1,41 @@
 <p align="center"><img src="brand/export/hero.png" alt="GuildOP" width="100%"></p>
 
-**GuildOP is a Discord bot and a website for your guild, in one install.**
-Members sign in with Discord and get a profile page. You get a blog, a forum, custom pages and a bot with moderation, levels, welcome messages and auto roles. Everything is managed from a Discord-style admin panel. One guild (plus up to 2 extra, like a staff server), your name, your colors, dark mode.
+<p align="center">
+  <b>The bot, the website and the staff page of your Discord guild. One install, your name, your colors.</b>
+</p>
 
-Cost: about **5 $/month** for the server + a domain (1 to 20 $/year). No subscription to us, ever. MIT license.
+<p align="center">
+  <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-5865f2?style=flat-square"></a>
+  <img alt="Node 24" src="https://img.shields.io/badge/node-%E2%89%A5%2024-3ee6b0?style=flat-square">
+  <img alt="discord.js 14" src="https://img.shields.io/badge/discord.js-14-8b5cf6?style=flat-square">
+  <img alt="SQLite" src="https://img.shields.io/badge/database-SQLite-0b0d12?style=flat-square">
+  <img alt="Self-hosted" src="https://img.shields.io/badge/self--hosted-yes-23a559?style=flat-square">
+</p>
+
+<p align="center"><img src="docs/screenshots/home.png" alt="GuildOP home page" width="92%"></p>
+
+## What you get
+
+| | |
+| --- | --- |
+| **Sign in with Discord** | Members log in and get their own profile: bio, links, color, level and rank. Only people in your server get in. |
+| **A real website** | Home, news, staff page, member list, leaderboard and your own pages. Renamed and recolored in two clicks. Dark, Discord-style, phone friendly. |
+| **Channel feeds** | Pick a Discord channel and its latest messages appear on your home page, news page or on their own page. |
+| **Embed editor** | Build, send and edit embeds with a live preview, templates, fields, link buttons and import. Edit an old bot message by right-clicking it. |
+| **A bot that works** | Welcome and goodbye, auto roles, levels with role rewards, and moderation (warn, timeout, kick, ban) with a history. Turn each one on or off. |
+| **Simple to run** | One Node process, SQLite, no other services. Free HTTPS. About **5 $/month** for the server. |
+| **Yours** | One guild, plus up to 2 extra (like a staff server). English and French. MIT license, no subscription, no tracking. |
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/embed-editor.png" alt="Embed editor"><br><sub><b>Embed editor</b> with live preview</sub></td>
+    <td width="50%"><img src="docs/screenshots/profile.png" alt="Member profile"><br><sub><b>Member profile</b> with level and links</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/staff.png" alt="Staff page"><br><sub><b>Staff page</b> built from the roles you pick</sub></td>
+    <td><img src="docs/screenshots/admin-modules.png" alt="Admin panel"><br><sub><b>Admin panel</b> for the bot modules</sub></td>
+  </tr>
+</table>
 
 ## Install
 
@@ -43,7 +75,7 @@ bash scripts/setup.sh
 `setup.sh` asks for your domain and the Discord values from step 3, builds the site, turns on HTTPS and starts the bot.
 
 ### 5. Done
-Open `https://YOUR-DOMAIN`, click **Sign in with Discord**. Server owners and anyone with the Administrator or Manage Server permission see a green ⚙ button: that is your admin panel. Turn on modules, write your first blog post, set your name and color.
+Open `https://YOUR-DOMAIN`, click **Sign in with Discord**. Server owners and anyone with the Administrator or Manage Server permission see a green ⚙ button: that is your admin panel. Turn on modules, pick your staff roles, send your first embed.
 
 ## Everyday
 
@@ -60,9 +92,10 @@ Backups go to `data/backups/`. Copy that folder somewhere safe now and then.
 
 ## Good to know
 - **Roles with a 🔒 in the admin panel** are above the bot's role. In Discord: Server Settings > Roles, drag the **GuildOP** role above every role it must give.
-- **Extra servers** (like a staff server): invite the bot there too and put the ID in `.env` as `EXTRA_GUILD_IDS=ID1,ID2`, then `sudo systemctl restart guildop`. Each server gets its own module settings in the admin panel. The website belongs to the main server.
-- **Your look**: name, tagline, accent color, language and footer are in Admin > Site. Defaults for a fresh install are in `brand.config.json`.
-- **Privacy** (Quebec Law 25 / GDPR): a privacy page is created for you (edit it in Admin > Pages). Members can download or delete their own data from their profile. No trackers, one login cookie.
+- **Channel feeds** only show channels that everyone can read, so a private channel never leaks. To show messages written by people, turn on **Message Content Intent** in the Developer Portal, add `MESSAGE_CONTENT=1` to `.env` and restart.
+- **Rename things**: the news section, the staff page, the site name, the colors and the language are in Admin > Site. Defaults for a fresh install are in `brand.config.json`.
+- **Extra servers** (like a staff server): invite the bot there too and put the IDs in `.env` as `EXTRA_GUILD_IDS=ID1,ID2`, then `sudo systemctl restart guildop`. Each server gets its own module settings. The website belongs to the main server.
+- **Privacy** (Quebec Law 25 / GDPR): a privacy page is created for you (edit it in Admin > Pages). Members can download or delete their own data from their profile. No trackers, one login cookie. If you use Cloudflare, turn off *Web Analytics* so that stays true.
 - **More modules** (games and more) are separate repos in https://github.com/GuildOP. See [docs/modules.md](docs/modules.md) to write your own.
 - **Run on your own computer** to hack on it: `cp dev.env.example .env`, `npm ci`, `npm run dev`, then open http://localhost:5173/api/dev/login?as=admin (sign-in without Discord, development only).
 
@@ -83,5 +116,7 @@ If a step fails, read the error, fix the cause, and continue. Do not change anyt
 When it is done, run `node scripts/check.mjs` and `systemctl status guildop`, and tell me what to click next.
 ```
 
-## License
-MIT. Made for communities that want to own their home.
+## Contributing
+Ideas, bugs and modules are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: see [SECURITY.md](SECURITY.md).
+
+<p align="center"><img src="brand/export/mark.png" width="56" alt=""><br><sub>MIT license. Made for communities that want to own their home.</sub></p>

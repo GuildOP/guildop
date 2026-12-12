@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { all, get } from '../db.js';
 import { config } from '../config.js';
-import { guildSummary } from '../discord.js';
+import { client, guildSummary } from '../discord.js';
 import { siteSettings } from '../settings.js';
 import { avatarUrl } from '../auth.js';
 import { page, person } from '../util.js';
@@ -11,6 +11,8 @@ export default async function publicRoutes(app) {
     settings: siteSettings(),
     guild: guildSummary(config.mainGuild),
     nav: all('SELECT slug, title FROM pages WHERE published = 1 AND in_nav = 1 ORDER BY position, title'),
+    feeds: all("SELECT id, title FROM feeds WHERE placement = 'page' ORDER BY position, id"),
+    bot: client.user ? { name: client.user.username, avatar: client.user.displayAvatarURL({ size: 128, extension: 'png' }) } : null,
     devLogin: config.devLogin,
   }));
 
