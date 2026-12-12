@@ -69,7 +69,8 @@ export function Home() {
   const { settings, guild } = site;
   return (
     <>
-      <div className="hero" style={guild.banner ? { backgroundImage: `linear-gradient(90deg, #313338ee, #31333899), url(${guild.banner})` } : undefined}>
+      <div className="hero" style={settings.theme.hero === 'banner' && guild.banner ? { backgroundImage: `linear-gradient(90deg, color-mix(in srgb, var(--bg) 90%, transparent), color-mix(in srgb, var(--bg) 55%, transparent)), url(${guild.banner})` } : undefined}>
+        <div className="hero-in">
         {err && <div className="alert">{t(err)}</div>}
         <h1>{settings.name}</h1>
         <p className="lead">{settings.tagline}</p>
@@ -77,6 +78,7 @@ export function Home() {
         <div className="row">
           {settings.inviteUrl && <a className="btn primary" href={settings.inviteUrl}>Discord</a>}
           {guild.memberCount > 0 && <span className="pill">{guild.memberCount} {t('members').toLowerCase()}</span>}
+        </div>
         </div>
       </div>
       <section className="content">

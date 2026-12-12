@@ -56,7 +56,6 @@ export default async function adminRoutes(app) {
       name: z.string().trim().min(1).max(60),
       tagline: z.string().trim().max(120),
       description: z.string().trim().max(300),
-      accent: color,
       inviteUrl: httpsUrl.or(z.literal('')),
       footer: z.string().trim().max(200),
       locale: z.enum(['en', 'fr']),
@@ -65,6 +64,15 @@ export default async function adminRoutes(app) {
       staffRoles: z.array(z.string().regex(/^\d{17,20}$/)).max(12),
       staffPublic: z.boolean(),
       membersPublic: z.boolean(),
+      theme: z.object({
+        mode: z.enum(['dark', 'semi', 'light']),
+        preset: z.enum(['blurple', 'emerald', 'sunset', 'rose', 'ocean', 'mono']),
+        accent: color.or(z.literal('')),
+        radius: z.enum(['sharp', 'soft', 'round']),
+        font: z.enum(['system', 'rounded', 'serif', 'mono']),
+        layout: z.enum(['top', 'side']),
+        hero: z.enum(['gradient', 'banner', 'minimal']),
+      }),
     }).strict().parse(req.body)));
   app.get('/api/admin/settings/defaults', { preHandler: mainOnly }, async () => SITE_DEFAULTS);
 

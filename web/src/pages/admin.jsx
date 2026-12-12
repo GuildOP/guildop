@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useApp } from '../app.jsx';
@@ -9,22 +9,24 @@ export default function Admin() {
   const { me, t, names } = useApp();
   if (!me.user) return <ErrorView error={{ status: 401 }} />;
   if (!me.admin) return <ErrorView error={{ status: 403 }} />;
-  const tab = (to, label) => <NavLink to={to} className={({ isActive }) => `tab${isActive ? ' on' : ''}`}>{label}</NavLink>;
+  const item = (to, icon, label) => <NavLink to={to} className={({ isActive }) => `dash-link${isActive ? ' on' : ''}`}><span>{icon}</span>{label}</NavLink>;
   return (
-    <>
-      <PageHeader icon="⚙" title={t('admin')} />
-      <nav className="tabs">
-        {tab('/admin/modules', t('modules'))}
-        {tab('/admin/site', t('siteSettings'))}
-        {tab('/admin/embeds', t('embeds'))}
-        {tab('/admin/feeds', t('feeds'))}
-        {tab('/admin/posts', names.news)}
-        {tab('/admin/pages', t('pages'))}
-      </nav>
-      <section className="content">
+    <div className="dash">
+      <aside className="dash-nav">
+        <div className="dash-title">{t('admin')}</div>
+        {item('/admin/modules', '🧩', t('modules'))}
+        {item('/admin/appearance', '🎨', t('appearance'))}
+        {item('/admin/site', '⚙', t('siteSettings'))}
+        {item('/admin/embeds', '💬', t('embeds'))}
+        {item('/admin/feeds', '📡', t('feeds'))}
+        {item('/admin/posts', '✎', names.news)}
+        {item('/admin/pages', '§', t('pages'))}
+      </aside>
+      <section className="dash-body">
         <Routes>
           <Route index element={<Navigate to="modules" replace />} />
           <Route path="modules" element={<Modules />} />
+          <Route path="appearance" element={<Appearance />} />
           <Route path="site" element={<SiteSettings />} />
           <Route path="pages" element={<List kind="pages" cols={['title', 'slug']} />} />
           <Route path="pages/:id" element={<PageEditor />} />
@@ -35,7 +37,7 @@ export default function Admin() {
           <Route path="feeds" element={<Feeds />} />
         </Routes>
       </section>
-    </>
+    </div>
   );
 }
 
@@ -152,7 +154,6 @@ function SiteSettings() {
       {text('name', t('siteName'), { maxLength: 60, required: true })}
       {text('tagline', t('tagline'), { maxLength: 120 })}
       <label>{t('description')}<textarea className="input" rows={3} maxLength={300} value={v.description} onChange={(e) => set('description', e.target.value)} /></label>
-      <label>{t('accentColor')}<input type="color" value={v.accent} onChange={(e) => set('accent', e.target.value)} /></label>
       {text('inviteUrl', t('invite'), { type: 'url', placeholder: 'https://discord.gg/…' })}
       {text('footer', t('footer'), { maxLength: 200 })}
       <label>{t('siteLanguage')}<select className="input" value={v.locale} onChange={(e) => set('locale', e.target.value)}><option value="en">English</option><option value="fr">Français</option></select></label>
@@ -168,6 +169,39 @@ function SiteSettings() {
       </label>
       <label className="check"><input type="checkbox" checked={v.staffPublic} onChange={(e) => set('staffPublic', e.target.checked)} /> {t('staffPublic')}</label>
       <label className="check"><input type="checkbox" checked={v.membersPublic} onChange={(e) => set('membersPublic', e.target.checked)} /> {t('membersPublic')}</label>
+      <div className="row"><button className="btn primary">{t('save')}</button><SaveState s={s} /></div>
+    </form>
+  );
+}
+
+// ---- Appearance ---------------------------------------------------------------
+const PRESETS = { blurple: ['#5865f2', '#8b5cf6'], emerald: ['#10b981', '#06b6d4'], sunset: ['#f97316', '#ec4899'], rose: ['#f43f5e', '#a855f7'], ocean: ['#0ea5e9', '#6366f1'], mono: ['#e5e7eb', '#9ca3af'] };
+function Appearance() {
+  const { t, site, reloadSite, applyTheme } = useApp();
+  const [th, setTh] = useState(site.settings.theme);
+  const [s, save] = useSaved();
+  const set = (k, v) => { const next = { ...th, [k]: v }; setTh(next); applyTheme(next, k === 'mode' ? v : undefined); };
+  useEffect(() => () => applyTheme(site.settings.theme), []); // leaving without saving restores the saved look
+  const choice = (key, options) => (
+    <div className="choices">{options.map(([val, label]) => <button type="button" key={val} className={`choice${th[key] === val ? ' on' : ''}`} onClick={() => set(key, val)}>{label}</button>)}</div>
+  );
+  return (
+    <form className="form" onSubmit={(e) => { e.preventDefault(); save(async () => { await api('/admin/settings', { method: 'PUT', body: { ...site.settings, theme: th } }); await reloadSite(); }); }}>
+      <h2>{t('appearance')}</h2>
+      <label>{t('themeMode')}{choice('mode', [['dark', '🌙 ' + t('modeDark')], ['semi', '◐ ' + t('modeSemi')], ['light', '☀ ' + t('modeLight')]])}</label>
+      <label>{t('themePreset')}
+        <div className="choices">{Object.entries(PRESETS).map(([k, [a, b]]) => (
+          <button type="button" key={k} className={`choice swatchbox${th.preset === k ? ' on' : ''}`} onClick={() => set('preset', k)}>
+            <i style={{ background: `linear-gradient(135deg, ${a}, ${b})` }} />{k}
+          </button>))}
+        </div>
+      </label>
+      <label>{t('themeAccent')}<span className="row"><input type="color" value={th.accent || PRESETS[th.preset][0]} onChange={(e) => set('accent', e.target.value)} />{th.accent && <button type="button" className="link" onClick={() => set('accent', '')}>{t('themeReset')}</button>}</span></label>
+      <label>{t('themeLayout')}{choice('layout', [['top', t('layoutTop')], ['side', t('layoutSide')]])}</label>
+      <label>{t('themeHero')}{choice('hero', [['gradient', t('heroGradient')], ['banner', t('heroBanner')], ['minimal', t('heroMinimal')]])}</label>
+      <label>{t('themeRadius')}{choice('radius', [['sharp', t('radiusSharp')], ['soft', t('radiusSoft')], ['round', t('radiusRound')]])}</label>
+      <label>{t('themeFont')}{choice('font', [['system', 'Aa System'], ['rounded', 'Aa Rounded'], ['serif', 'Aa Serif'], ['mono', 'Aa Mono']])}</label>
+      <p className="muted">{t('themeHelp')}</p>
       <div className="row"><button className="btn primary">{t('save')}</button><SaveState s={s} /></div>
     </form>
   );

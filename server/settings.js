@@ -7,7 +7,6 @@ export const SITE_DEFAULTS = {
   name: brand.name ?? '',
   tagline: brand.tagline ?? '',
   description: brand.description ?? '',
-  accent: brand.accent ?? '#5865f2',
   inviteUrl: brand.inviteUrl ?? '',
   footer: brand.footer ?? '',
   locale: config.DEFAULT_LOCALE,
@@ -16,12 +15,14 @@ export const SITE_DEFAULTS = {
   staffRoles: [],
   staffPublic: true,
   membersPublic: false,
+  // Look of the site. Visitors can still switch between dark, semi-dark and light for themselves.
+  theme: { mode: 'dark', preset: 'blurple', accent: brand.accent && brand.accent.toLowerCase() !== '#5865f2' ? brand.accent : '', radius: 'soft', font: 'system', layout: 'top', hero: 'gradient' },
 };
 
 export function siteSettings() {
   const out = { ...SITE_DEFAULTS };
   for (const { key, value } of all('SELECT key, value FROM settings')) {
-    if (key in out) out[key] = JSON.parse(value);
+    if (key in out) out[key] = key === 'theme' ? { ...out.theme, ...JSON.parse(value) } : JSON.parse(value);
   }
   // Until the owner picks a name, the site is called like the Discord server.
   if (!out.name) out.name = client.guilds.cache.get(config.mainGuild)?.name ?? 'My Guild';
