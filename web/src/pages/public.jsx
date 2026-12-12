@@ -82,6 +82,7 @@ export function Home() {
         </div>
       </div>
       <section className="content">
+        {settings.homeBody && <div className="home-body"><Markdown>{settings.homeBody}</Markdown></div>}
         <Feeds placement="home" />
         <h2>{t('latestPosts')}</h2>
         {posts.loading ? <Loading /> : posts.data?.items.length ? <div className="grid">{posts.data.items.slice(0, 3).map((p) => <PostCard key={p.slug} post={p} />)}</div> : <p className="muted">{t('noPosts')}</p>}

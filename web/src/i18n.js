@@ -28,6 +28,7 @@ export const dict = {
     appearance: 'Appearance', themeMode: 'Default mode (visitors can change it for themselves)', modeDark: 'Dark', modeSemi: 'Semi-dark', modeLight: 'Light', themePreset: 'Color theme', themeAccent: 'Custom accent color', themeReset: 'Reset', themeLayout: 'Layout', layoutTop: 'Website (top menu)', layoutSide: 'Sidebar (Discord-like)', themeHero: 'Home banner', heroGradient: 'Gradient', heroBanner: 'Server banner', heroMinimal: 'Minimal', themeRadius: 'Corners', radiusSharp: 'Sharp', radiusSoft: 'Soft', radiusRound: 'Round', themeFont: 'Font', themeHelp: 'Changes preview instantly. Press Save to keep them for everyone.',
     store: 'Module store', storeHelp: 'Official add-ons. Install one, restart, then turn it on in Modules.', storeUnavailable: 'Store unavailable', restartNeeded: 'Restart GuildOP to apply changes.', restartNow: 'Restart now', active: 'Active', howToSetup: 'How to set up', needsPerms: 'Bot permissions', install: 'Install', uninstall: 'Uninstall',
     hostLink: '$5 bot hosting',
+    homeBody: 'Home page content', homeBodyHelp: 'Markdown shown under the banner. Tell visitors who you are.',
     bold: 'Bold', italic: 'Italic', code: 'Code', linkMd: 'Link', moveUp: 'Move up', moveDown: 'Move down',
   },
   fr: {
@@ -59,6 +60,7 @@ export const dict = {
   },
 };
 ,
+    homeBody: "Contenu de la page d'accueil", homeBodyHelp: 'Markdown affiché sous la bannière. Présente-toi.',
     bold: 'Gras', italic: 'Italique', code: 'Code', linkMd: 'Lien', moveUp: 'Monter', moveDown: 'Descendre',
   },
 };

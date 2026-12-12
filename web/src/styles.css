@@ -188,3 +188,4 @@ html[data-hero='minimal'] .hero { background: none; padding: 56px 0 36px; }
 @media (max-width: 1100px) { .editor-grid { grid-template-columns: 1fr; } .editor-preview { position: static; order: -1; } }
 
 .host-link { color: var(--faint); font-size: .8rem; } .host-link:hover { color: var(--accent); }
+.home-body { margin-bottom: 36px; padding-bottom: 8px; border-bottom: 1px solid var(--line); } .home-body h2 { margin-top: 1.6em; } .home-body h2:first-child { margin-top: 0; } .home-body a { font-weight: 600; }

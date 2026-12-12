@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0
+
+- New website design with dark, semi-dark and light modes, color presets, layouts, corners and fonts. Owners choose the default, visitors pick their own.
+- Admin turned into a dashboard with an Appearance page.
+- Module store: install official add-ons from the admin, with clear setup steps.
+- Modules can now handle buttons, menus and forms, and run background jobs.
+- Editable home page content.
+
 ## 1.1.0
 - Replaced the forum with a **staff page** built from the roles you pick.
 - The blog is now **News**, and you can rename it. Rename the staff page too.

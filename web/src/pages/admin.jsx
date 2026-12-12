@@ -157,6 +157,7 @@ function SiteSettings() {
       {text('name', t('siteName'), { maxLength: 60, required: true })}
       {text('tagline', t('tagline'), { maxLength: 120 })}
       <label>{t('description')}<textarea className="input" rows={3} maxLength={300} value={v.description} onChange={(e) => set('description', e.target.value)} /></label>
+      <label>{t('homeBody')}<small>{t('homeBodyHelp')}</small><textarea className="input mono" rows={10} maxLength={20000} value={v.homeBody} onChange={(e) => set('homeBody', e.target.value)} /></label>
       {text('inviteUrl', t('invite'), { type: 'url', placeholder: 'https://discord.gg/…' })}
       {text('footer', t('footer'), { maxLength: 200 })}
       <label>{t('siteLanguage')}<select className="input" value={v.locale} onChange={(e) => set('locale', e.target.value)}><option value="en">English</option><option value="fr">Français</option></select></label>

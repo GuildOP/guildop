@@ -8,6 +8,7 @@ export const SITE_DEFAULTS = {
   tagline: brand.tagline ?? '',
   description: brand.description ?? '',
   inviteUrl: brand.inviteUrl ?? '',
+  homeBody: '',
   footer: brand.footer ?? '',
   locale: config.DEFAULT_LOCALE,
   newsName: '',

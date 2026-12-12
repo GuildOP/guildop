@@ -56,6 +56,7 @@ export default async function adminRoutes(app) {
       name: z.string().trim().min(1).max(60),
       tagline: z.string().trim().max(120),
       description: z.string().trim().max(300),
+      homeBody: z.string().max(20000),
       inviteUrl: httpsUrl.or(z.literal('')),
       footer: z.string().trim().max(200),
       locale: z.enum(['en', 'fr']),
