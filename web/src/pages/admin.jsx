@@ -115,7 +115,7 @@ function Field({ f, value, onChange, meta }) {
     case 'textarea': input = <textarea className="input" rows={3} value={value} onChange={(e) => onChange(e.target.value)} />; break;
     case 'channel': input = <select className="input" value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}><option value="">{t('pickChannel')}</option>{channelOpts}</select>; break;
     case 'channels': input = <>{chips(value, (id) => onChange(value.filter((x) => x !== id)), (id) => `#${meta.channels.find((c) => c.id === id)?.name ?? id}`)}<select className="input" value="" onChange={(e) => addTo(e.target.value)}><option value="">{t('pickChannel')}</option>{channelOpts}</select></>; break;
-    case 'roles': input = <>{chips(value, (id) => onChange(value.filter((x) => x !== id)), roleName)}<select className="input" value="" onChange={(e) => addTo(e.target.value)}><option value="">{t('pickRole')}</option>{meta.roles.map((r) => <option key={r.id} value={r.id} disabled={!r.assignable}>{r.name}</option>)}</select></>; break;
+    case 'roles': input = <>{chips(value, (id) => onChange(value.filter((x) => x !== id)), roleName)}<select className="input" value="" onChange={(e) => addTo(e.target.value)}><option value="">{t('pickRole')}</option>{meta.roles.map((r) => <option key={r.id} value={r.id} disabled={!r.assignable}>{r.name}{!r.assignable ? ' 🔒' : ''}</option>)}</select></>; break;
     case 'rewards': input = (
       <>
         {value.map((r, i) => (

@@ -1,9 +1,10 @@
 import { all, get, run } from './db.js';
 import { brand, config } from './config.js';
+import { client } from './discord.js';
 
 // Site settings: brand.config.json gives the defaults, the admin panel overrides them.
 export const SITE_DEFAULTS = {
-  name: brand.name ?? 'My Guild',
+  name: brand.name ?? '',
   tagline: brand.tagline ?? '',
   description: brand.description ?? '',
   accent: brand.accent ?? '#5865f2',
@@ -19,6 +20,8 @@ export function siteSettings() {
   for (const { key, value } of all('SELECT key, value FROM settings')) {
     if (key in out) out[key] = JSON.parse(value);
   }
+  // Until the owner picks a name, the site is called like the Discord server.
+  if (!out.name) out.name = client.guilds.cache.get(config.mainGuild)?.name ?? 'My Guild';
   return out;
 }
 

@@ -90,7 +90,7 @@ a.card:hover { transform: translateY(-2px); border-color: var(--accent); text-de
 .btn.ghost:hover { background: var(--hover); color: var(--text); }
 .btn.danger { background: var(--red); } .btn.wide { flex: 1; }
 .link { background: none; border: 0; padding: 0; color: #00a8fc; } .link:hover { text-decoration: underline; } .link.danger { color: var(--red); }
-.input { width: 100%; padding: 9px 12px; background: var(--input); color: var(--text); border: 1px solid transparent; border-radius: 4px; font: inherit; }
+.input { font-weight: 400; width: 100%; padding: 9px 12px; background: var(--input); color: var(--text); border: 1px solid transparent; border-radius: 4px; font: inherit; }
 .input:focus { outline: none; border-color: var(--accent); }
 .input.search { width: 240px; } .narrow-input { width: 110px; }
 textarea.input { resize: vertical; }

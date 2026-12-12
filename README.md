@@ -59,6 +59,7 @@ Backup every night (run `crontab -e`, add the line): `0 4 * * * cd ~/guildop && 
 Backups go to `data/backups/`. Copy that folder somewhere safe now and then.
 
 ## Good to know
+- **Roles with a 🔒 in the admin panel** are above the bot's role. In Discord: Server Settings > Roles, drag the **GuildOP** role above every role it must give.
 - **Extra servers** (like a staff server): invite the bot there too and put the ID in `.env` as `EXTRA_GUILD_IDS=ID1,ID2`, then `sudo systemctl restart guildop`. Each server gets its own module settings in the admin panel. The website belongs to the main server.
 - **Your look**: name, tagline, accent color, language and footer are in Admin > Site. Defaults for a fresh install are in `brand.config.json`.
 - **Privacy** (Quebec Law 25 / GDPR): a privacy page is created for you (edit it in Admin > Pages). Members can download or delete their own data from their profile. No trackers, one login cookie.
