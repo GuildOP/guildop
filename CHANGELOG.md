@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0
+
+- GitHub in Discord: commits, merged pull requests and releases are posted as embeds through a signed webhook. Setup is in docs/github.md.
+
 ## 1.2.0
 
 - New website design with dark, semi-dark and light modes, color presets, layouts, corners and fonts. Owners choose the default, visitors pick their own.

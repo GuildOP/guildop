@@ -26,6 +26,10 @@ const schema = z.object({
   GUILD_ID: snowflake,
   EXTRA_GUILD_IDS: list(2),
   ADMIN_USER_IDS: list(20),
+  // Optional: show GitHub commits, merged pull requests and releases in Discord. See docs/github.md.
+  GITHUB_WEBHOOK_SECRET: z.string().default(''),
+  GITHUB_CHANGELOG_CHANNEL_ID: z.string().default('').pipe(z.union([snowflake, z.literal('')])),
+  GITHUB_RELEASES_CHANNEL_ID: z.string().default('').pipe(z.union([snowflake, z.literal('')])),
 });
 
 const parsed = schema.safeParse(process.env);
