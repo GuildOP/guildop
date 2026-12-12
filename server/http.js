@@ -38,6 +38,7 @@ export async function buildApp() {
   app.addHook('onSend', async (req, reply, payload) => {
     reply.header('Content-Security-Policy', CSP).header('X-Content-Type-Options', 'nosniff').header('Referrer-Policy', 'same-origin').header('X-Frame-Options', 'DENY');
     if (req.url.startsWith('/api/')) reply.header('Cache-Control', 'no-store');
+    else if (req.url.startsWith('/assets/')) reply.header('Cache-Control', 'public, max-age=31536000, immutable');
     return payload;
   });
 
@@ -52,7 +53,7 @@ export async function buildApp() {
 
   const dist = resolve(ROOT, 'web/dist');
   if (existsSync(dist)) {
-    await app.register(fastifyStatic, { root: dist, wildcard: false, setHeaders: (res, p) => p.includes('/assets/') && res.setHeader('Cache-Control', 'public, max-age=31536000, immutable') });
+    await app.register(fastifyStatic, { root: dist, wildcard: false });
     app.setNotFoundHandler((req, reply) => (req.url.startsWith('/api/') ? reply.code(404).send({ error: 'not_found' }) : reply.sendFile('index.html')));
   } else {
     app.setNotFoundHandler((req, reply) => reply.code(404).send({ error: 'not_found', hint: 'The website is not built. Run: npm run build' }));
