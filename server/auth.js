@@ -12,7 +12,7 @@ export const cookieOpts = { path: '/', httpOnly: true, sameSite: 'lax', secure, 
 
 export const oauthUrl = (state) =>
   'https://discord.com/oauth2/authorize?' +
-  new URLSearchParams({ client_id: config.DISCORD_CLIENT_ID, response_type: 'code', scope: 'identify', redirect_uri: `${config.PUBLIC_URL}/api/auth/callback`, state, prompt: 'none' });
+  new URLSearchParams({ client_id: config.DISCORD_CLIENT_ID, response_type: 'code', scope: 'identify', redirect_uri: `${config.PUBLIC_URL}/api/auth/callback`, state });
 
 export async function exchangeCode(code) {
   const tokenRes = await fetch('https://discord.com/api/v10/oauth2/token', {
