@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+<defs>
+<linearGradient id="go" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5865f2"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>
+<linearGradient id="so" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".30"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="to" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5865f2"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>
+<filter id="glowo" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="14"/></filter>
+<radialGradient id="r1o" cx=".12" cy=".05" r=".75"><stop offset="0" stop-color="#5865f2" stop-opacity=".30"/><stop offset="1" stop-color="#5865f2" stop-opacity="0"/></radialGradient>
+<radialGradient id="r2o" cx=".95" cy="1.05" r=".7"><stop offset="0" stop-color="#8b5cf6" stop-opacity=".26"/><stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/></radialGradient>
+<pattern id="do" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#fff" fill-opacity=".07"/></pattern>
+</defs>
+<rect width="1280" height="640" fill="#0b0d12"/>
+<rect width="1280" height="640" fill="url(#do)"/>
+<rect width="1280" height="640" fill="url(#r1o)"/>
+<rect width="1280" height="640" fill="url(#r2o)"/>
+<g opacity=".05"><g transform="translate(900 -80) scale(2.734375)">
+<path d="M128 14 228 50v78c0 58-42 98-100 116C70 226 28 186 28 128V50z" fill="url(#go)"/>
+<path d="M128 14 228 50v78c0 58-42 98-100 116C70 226 28 186 28 128V50z" fill="url(#so)"/>
+<path d="M128 30 212 60v68c0 49-35 83-84 99-49-16-84-50-84-99V60z" fill="#0b0d12" fill-opacity=".34"/>
+<path d="m88 98 38 30-38 30" fill="none" stroke="#fff" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="138" y="148" width="46" height="17" rx="8.5" fill="#3ee6b0"/></g></g>
+<g transform="translate(110 150) scale(0.8984375)">
+<path d="M128 14 228 50v78c0 58-42 98-100 116C70 226 28 186 28 128V50z" fill="url(#go)"/>
+<path d="M128 14 228 50v78c0 58-42 98-100 116C70 226 28 186 28 128V50z" fill="url(#so)"/>
+<path d="M128 30 212 60v68c0 49-35 83-84 99-49-16-84-50-84-99V60z" fill="#0b0d12" fill-opacity=".34"/>
+<path d="m88 98 38 30-38 30" fill="none" stroke="#fff" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="138" y="148" width="46" height="17" rx="8.5" fill="#3ee6b0"/></g>
+
+<text x="380" y="295" font-family="'Segoe UI Variable Display','Segoe UI','Inter','Helvetica Neue',Arial,sans-serif" font-weight="800" font-size="150" letter-spacing="-3.75" fill="#f2f3f5">Guild<tspan fill="url(#to)">OP</tspan></text>
+<text x="388" y="365" font-family="'Cascadia Code','Cascadia Mono',Consolas,'SF Mono','DejaVu Sans Mono',monospace" font-size="30" fill="#8b93a7"><tspan fill="#3ee6b0">$</tspan> bot + website + forum + blog. one guild.</text></svg>

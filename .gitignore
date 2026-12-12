@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+data/
+*.sqlite
+*.sqlite-*
+*.log
+.DS_Store
+botinfo.txt

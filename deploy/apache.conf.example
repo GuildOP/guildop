@@ -1,0 +1,12 @@
+# Only if you already run Apache on the server and do not want Caddy.
+# a2enmod proxy proxy_http headers ssl, get a certificate (certbot), then:
+<VirtualHost *:443>
+    ServerName guild.example.com
+    SSLEngine on
+    SSLCertificateFile /etc/letsencrypt/live/guild.example.com/fullchain.pem
+    SSLCertificateKeyFile /etc/letsencrypt/live/guild.example.com/privkey.pem
+    ProxyPreserveHost On
+    RequestHeader set X-Forwarded-Proto "https"
+    ProxyPass / http://127.0.0.1:3000/
+    ProxyPassReverse / http://127.0.0.1:3000/
+</VirtualHost>

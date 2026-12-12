@@ -1,0 +1,50 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { z } from 'zod';
+
+export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+if (existsSync(resolve(ROOT, '.env'))) process.loadEnvFile(resolve(ROOT, '.env'));
+
+const snowflake = z.string().regex(/^\d{17,20}$/, 'must be a Discord ID (17-20 digits)');
+const list = (max) =>
+  z.string().default('').transform((v) => v.split(',').map((s) => s.trim()).filter(Boolean))
+    .pipe(z.array(snowflake).max(max));
+
+const schema = z.object({
+  NODE_ENV: z.enum(['development', 'production']).default('production'),
+  HOST: z.string().default('127.0.0.1'),
+  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  PUBLIC_URL: z.string().url().transform((u) => u.replace(/\/+$/, '')),
+  DATA_DIR: z.string().default('data'),
+  DEFAULT_LOCALE: z.enum(['en', 'fr']).default('en'),
+  DISCORD_TOKEN: z.string().default(''),
+  DISCORD_CLIENT_ID: snowflake,
+  DISCORD_CLIENT_SECRET: z.string().default(''),
+  GUILD_ID: snowflake,
+  EXTRA_GUILD_IDS: list(2),
+  ADMIN_USER_IDS: list(20),
+});
+
+const parsed = schema.safeParse(process.env);
+if (!parsed.success) {
+  console.error('\nConfiguration error in .env:');
+  for (const i of parsed.error.issues) console.error(`  - ${i.path.join('.')}: ${i.message}`);
+  console.error('\nCopy .env.example to .env and fill it in, or run: bash scripts/setup.sh\n');
+  process.exit(1);
+}
+
+const env = parsed.data;
+export const config = {
+  ...env,
+  dev: env.NODE_ENV === 'development',
+  dataDir: resolve(ROOT, env.DATA_DIR),
+  guilds: [env.GUILD_ID, ...env.EXTRA_GUILD_IDS.filter((g) => g !== env.GUILD_ID)],
+  mainGuild: env.GUILD_ID,
+  // Only on a developer machine, never in production: sign in as a fake user without Discord.
+  devLogin: env.NODE_ENV === 'development' && process.env.DEV_LOGIN === '1',
+};
+
+// Defaults for the site. The owner can override all of them in the admin panel.
+const brandFile = resolve(ROOT, 'brand.config.json');
+export const brand = existsSync(brandFile) ? JSON.parse(readFileSync(brandFile, 'utf8')) : {};

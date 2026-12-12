@@ -1,0 +1,95 @@
+import { DatabaseSync } from 'node:sqlite';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { config } from './config.js';
+
+mkdirSync(config.dataDir, { recursive: true });
+export const db = new DatabaseSync(join(config.dataDir, 'guildop.sqlite'));
+db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
+
+export const run = (sql, ...p) => db.prepare(sql).run(...p);
+export const get = (sql, ...p) => db.prepare(sql).get(...p);
+export const all = (sql, ...p) => db.prepare(sql).all(...p);
+export const tx = (fn) => {
+  db.exec('BEGIN');
+  try {
+    const r = fn();
+    db.exec('COMMIT');
+    return r;
+  } catch (e) {
+    db.exec('ROLLBACK');
+    throw e;
+  }
+};
+
+// Each entry runs once, in order. Never edit an old entry: add a new one.
+const migrations = [
+  `
+  CREATE TABLE users (
+    id TEXT PRIMARY KEY, username TEXT NOT NULL, avatar TEXT,
+    created_at INTEGER NOT NULL, last_login INTEGER NOT NULL
+  );
+  CREATE TABLE sessions (
+    id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL
+  );
+  CREATE INDEX sessions_user ON sessions(user_id);
+  CREATE TABLE profiles (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    bio TEXT NOT NULL DEFAULT '', accent TEXT, links TEXT NOT NULL DEFAULT '[]',
+    show_stats INTEGER NOT NULL DEFAULT 1, updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+  CREATE TABLE module_config (
+    guild_id TEXT NOT NULL, module TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 0,
+    config TEXT NOT NULL DEFAULT '{}', PRIMARY KEY (guild_id, module)
+  );
+  CREATE TABLE pages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL UNIQUE, title TEXT NOT NULL,
+    body TEXT NOT NULL DEFAULT '', published INTEGER NOT NULL DEFAULT 0,
+    in_nav INTEGER NOT NULL DEFAULT 0, position INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE posts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL UNIQUE, title TEXT NOT NULL,
+    excerpt TEXT NOT NULL DEFAULT '', body TEXT NOT NULL DEFAULT '', cover TEXT,
+    author_id TEXT NOT NULL, published INTEGER NOT NULL DEFAULT 0,
+    published_at INTEGER, updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE forum_categories (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
+    position INTEGER NOT NULL DEFAULT 0, staff_only INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE TABLE forum_threads (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    category_id INTEGER NOT NULL REFERENCES forum_categories(id) ON DELETE CASCADE,
+    author_id TEXT NOT NULL, title TEXT NOT NULL, pinned INTEGER NOT NULL DEFAULT 0,
+    locked INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, last_post_at INTEGER NOT NULL
+  );
+  CREATE INDEX threads_cat ON forum_threads(category_id, pinned DESC, last_post_at DESC);
+  CREATE TABLE forum_posts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    thread_id INTEGER NOT NULL REFERENCES forum_threads(id) ON DELETE CASCADE,
+    author_id TEXT NOT NULL, body TEXT NOT NULL, created_at INTEGER NOT NULL, edited_at INTEGER
+  );
+  CREATE INDEX posts_thread ON forum_posts(thread_id, id);
+  CREATE TABLE levels (
+    guild_id TEXT NOT NULL, user_id TEXT NOT NULL, xp INTEGER NOT NULL DEFAULT 0,
+    level INTEGER NOT NULL DEFAULT 0, messages INTEGER NOT NULL DEFAULT 0,
+    last_xp_at INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (guild_id, user_id)
+  );
+  CREATE INDEX levels_rank ON levels(guild_id, xp DESC);
+  CREATE TABLE mod_actions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT NOT NULL, user_id TEXT NOT NULL,
+    mod_id TEXT NOT NULL, action TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL
+  );
+  CREATE INDEX mod_user ON mod_actions(guild_id, user_id);
+  `,
+];
+
+const version = get('PRAGMA user_version').user_version;
+for (let v = version; v < migrations.length; v++) {
+  tx(() => {
+    db.exec(migrations[v]);
+    db.exec(`PRAGMA user_version = ${v + 1}`);
+  });
+}

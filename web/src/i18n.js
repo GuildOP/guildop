@@ -1,0 +1,36 @@
+// Interface text. Add a key in both languages, use it with t('key').
+export const dict = {
+  en: {
+    home: 'Home', blog: 'Blog', forum: 'Forum', members: 'Members', leaderboard: 'Leaderboard', admin: 'Admin',
+    signIn: 'Sign in with Discord', signOut: 'Sign out', settings: 'My profile', language: 'Français',
+    welcome: 'Welcome', membersOnly: 'Members only', membersOnlyText: 'Sign in with Discord to see this. You must be a member of our server.',
+    errLogin: 'Login failed. Try again.', errNotMember: 'You must be a member of our Discord server to sign in.', errOffline: 'The bot is offline, so membership cannot be checked. Try again later.',
+    latestPosts: 'Latest posts', noPosts: 'Nothing here yet.', readMore: 'Read more', by: 'by', back: 'Back',
+    categories: 'Categories', threads: 'threads', posts: 'posts', newThread: 'New thread', title: 'Title', message: 'Message', post: 'Post', reply: 'Reply', cancel: 'Cancel', save: 'Save', saved: 'Saved', delete: 'Delete', edit: 'Edit', edited: 'edited',
+    pinned: 'Pinned', locked: 'Locked', pin: 'Pin', unpin: 'Unpin', lock: 'Lock', unlock: 'Unlock', lastPost: 'Last post', noThreads: 'No threads yet. Start one!',
+    search: 'Search members', level: 'Level', joined: 'Joined', about: 'About', stats: 'Activity', messagesCount: 'messages', rank: 'Rank', roles: 'Roles',
+    bio: 'About me', accent: 'Profile color', links: 'Links', addLink: 'Add a link', label: 'Label', showStats: 'Show my level on my profile',
+    privacy: 'Privacy', downloadData: 'Download my data', deleteAccount: 'Delete my account', deleteConfirm: 'Delete your account? Your forum posts stay but lose your name. This cannot be undone.',
+    notFound: 'Page not found', serverError: 'Something went wrong.', loading: 'Loading…', previous: 'Previous', next: 'Next', page: 'Page',
+    // admin
+    modules: 'Modules', siteSettings: 'Site', pages: 'Pages', blogPosts: 'Blog posts', forumCats: 'Forum categories', enabled: 'Enabled', newItem: 'New', published: 'Published', draft: 'Draft', inNav: 'Show in menu', body: 'Content (Markdown)', excerpt: 'Summary', cover: 'Cover image URL (https)', position: 'Order',
+    siteName: 'Site name', tagline: 'Tagline', description: 'Description', accentColor: 'Accent color', invite: 'Discord invite link', footer: 'Footer text', siteLanguage: 'Language of the site and the bot', forumPublic: 'Forum readable by everyone', membersPublic: 'Members list visible to everyone',
+    name: 'Name', staffOnly: 'Staff only', guild: 'Server', main: 'main', pickChannel: '— none —', pickRole: 'Add a role…', addReward: 'Add a reward', rewardLevel: 'Level', botOffline: 'The bot is offline: channel and role lists are empty.', mdHelp: 'Markdown supported',
+  },
+  fr: {
+    home: 'Accueil', blog: 'Blogue', forum: 'Forum', members: 'Membres', leaderboard: 'Classement', admin: 'Admin',
+    signIn: 'Connexion avec Discord', signOut: 'Déconnexion', settings: 'Mon profil', language: 'English',
+    welcome: 'Bienvenue', membersOnly: 'Réservé aux membres', membersOnlyText: 'Connecte-toi avec Discord pour voir ceci. Tu dois être membre de notre serveur.',
+    errLogin: 'Connexion échouée. Réessaie.', errNotMember: 'Tu dois être membre de notre serveur Discord pour te connecter.', errOffline: 'Le bot est hors ligne, impossible de vérifier ton statut de membre. Réessaie plus tard.',
+    latestPosts: 'Derniers articles', noPosts: 'Rien ici pour le moment.', readMore: 'Lire la suite', by: 'par', back: 'Retour',
+    categories: 'Catégories', threads: 'sujets', posts: 'messages', newThread: 'Nouveau sujet', title: 'Titre', message: 'Message', post: 'Publier', reply: 'Répondre', cancel: 'Annuler', save: 'Enregistrer', saved: 'Enregistré', delete: 'Supprimer', edit: 'Modifier', edited: 'modifié',
+    pinned: 'Épinglé', locked: 'Verrouillé', pin: 'Épingler', unpin: 'Désépingler', lock: 'Verrouiller', unlock: 'Déverrouiller', lastPost: 'Dernier message', noThreads: 'Aucun sujet. Lance la discussion !',
+    search: 'Chercher un membre', level: 'Niveau', joined: 'Arrivé', about: 'À propos', stats: 'Activité', messagesCount: 'messages', rank: 'Rang', roles: 'Rôles',
+    bio: 'À propos de moi', accent: 'Couleur du profil', links: 'Liens', addLink: 'Ajouter un lien', label: 'Libellé', showStats: 'Afficher mon niveau sur mon profil',
+    privacy: 'Confidentialité', downloadData: 'Télécharger mes données', deleteAccount: 'Supprimer mon compte', deleteConfirm: 'Supprimer ton compte ? Tes messages du forum restent mais perdent ton nom. Impossible d\'annuler.',
+    notFound: 'Page introuvable', serverError: 'Une erreur est survenue.', loading: 'Chargement…', previous: 'Précédent', next: 'Suivant', page: 'Page',
+    modules: 'Modules', siteSettings: 'Site', pages: 'Pages', blogPosts: 'Articles', forumCats: 'Catégories du forum', enabled: 'Activé', newItem: 'Nouveau', published: 'Publié', draft: 'Brouillon', inNav: 'Afficher dans le menu', body: 'Contenu (Markdown)', excerpt: 'Résumé', cover: 'URL de l\'image de couverture (https)', position: 'Ordre',
+    siteName: 'Nom du site', tagline: 'Slogan', description: 'Description', accentColor: 'Couleur d\'accent', invite: 'Lien d\'invitation Discord', footer: 'Texte du pied de page', siteLanguage: 'Langue du site et du bot', forumPublic: 'Forum lisible par tous', membersPublic: 'Liste des membres visible par tous',
+    name: 'Nom', staffOnly: 'Réservé au personnel', guild: 'Serveur', main: 'principal', pickChannel: '— aucun —', pickRole: 'Ajouter un rôle…', addReward: 'Ajouter une récompense', rewardLevel: 'Niveau', botOffline: 'Le bot est hors ligne : les listes de salons et de rôles sont vides.', mdHelp: 'Markdown accepté',
+  },
+};
