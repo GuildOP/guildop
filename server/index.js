@@ -1,17 +1,20 @@
 import { config } from './config.js';
 import './db.js';
 import { buildApp } from './http.js';
-import { attachModules, syncAllCommands } from './modules/index.js';
+import { attachModules, startJobs, syncAllCommands } from './modules/index.js';
+import { loadInstalledModules } from './installed.js';
 import { startBot, client } from './discord.js';
 import { purgeExpired } from './auth.js';
 import { seed } from './seed.js';
 
 seed();
+await loadInstalledModules();
 const app = await buildApp();
 await app.listen({ host: config.HOST, port: config.PORT });
 console.log(`GuildOP running on ${config.PUBLIC_URL} (listening on ${config.HOST}:${config.PORT})`);
 
 attachModules();
+startJobs();
 startBot(syncAllCommands).catch((e) => {
   console.error(`Bot login failed: ${e.message}`);
   if (/disallowed intents/i.test(e.message)) console.error('Fix: Developer Portal > your app > Bot > turn on "Server Members Intent", save, then restart.');

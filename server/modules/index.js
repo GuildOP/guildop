@@ -9,6 +9,7 @@ import moderation from './moderation.js';
 import embeds from './embeds.js';
 
 // To add a module: create server/modules/<name>.js and list it here.
+// Built-in modules ship with GuildOP. Installed modules live in data/modules and load at start (see installed.js).
 export const modules = [embeds, welcome, autoroles, levels, moderation];
 export const findModule = (name) => modules.find((m) => m.name === name);
 
@@ -28,7 +29,7 @@ export function saveModule(guildId, mod, enabled, input) {
   return { enabled, config: cfg };
 }
 
-const guildOf = (args) => args[0]?.guild?.id ?? args[0]?.guildId;
+const guildOf = (args) => args[0]?.guild?.id ?? args[0]?.guildId ?? args[0]?.message?.guildId;
 
 export function attachModules() {
   for (const mod of modules) {
@@ -42,6 +43,23 @@ export function attachModules() {
       });
     }
   }
+
+  // Buttons, menus and forms: custom ids look like "<module>:<anything>" and go to that module.
+  client.on(Events.InteractionCreate, async (i) => {
+    if (!(i.isButton() || i.isAnySelectMenu() || i.isModalSubmit()) || !i.guildId || !isConfiguredGuild(i.guildId)) return;
+    const [modName, ...rest] = i.customId.split(':');
+    const mod = findModule(modName);
+    if (!mod?.interactions) return;
+    const state = getModule(i.guildId, mod);
+    if (!state.enabled) return;
+    try {
+      await mod.interactions(i, { cfg: state.config, args: rest });
+    } catch (e) {
+      console.warn(`[${mod.name}] interaction: ${e.message}`);
+      const msg = { content: 'Something went wrong.', flags: 64 };
+      await (i.deferred || i.replied ? i.followUp(msg) : i.reply(msg)).catch(() => {});
+    }
+  });
 
   client.on(Events.InteractionCreate, async (i) => {
     if (!(i.isChatInputCommand() || i.isMessageContextMenuCommand()) || !i.guildId || !isConfiguredGuild(i.guildId)) return;
@@ -60,6 +78,20 @@ export function attachModules() {
       return;
     }
   });
+}
+
+// Background jobs of modules: run every `every` ms for each guild where the module is on.
+export function startJobs() {
+  for (const mod of modules) {
+    for (const job of mod.jobs ?? []) {
+      setInterval(() => {
+        for (const guildId of config.guilds) {
+          const state = getModule(guildId, mod);
+          if (state.enabled) Promise.resolve(job.run({ cfg: state.config, guildId })).catch((e) => console.warn(`[${mod.name}] job: ${e.message}`));
+        }
+      }, job.every).unref();
+    }
+  }
 }
 
 // Slash commands are registered per guild (instant), only for the modules that are turned on there.

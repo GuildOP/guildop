@@ -97,6 +97,9 @@ const migrations = [
     channel_id TEXT, message_id TEXT, payload TEXT NOT NULL, created_by TEXT NOT NULL, updated_at INTEGER NOT NULL
   );
   `,
+  `
+  CREATE TABLE module_migrations (module TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (module, n));
+  `,
 ];
 
 const version = get('PRAGMA user_version').user_version;

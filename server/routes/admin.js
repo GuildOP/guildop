@@ -36,7 +36,7 @@ export default async function adminRoutes(app) {
   app.get('/api/admin/guilds/:gid/modules', async (req, reply) => {
     const gid = guildParam(req, reply);
     if (!gid) return;
-    return modules.map((m) => ({ name: m.name, title: m.title, description: m.description, fields: m.fields, ...getModule(gid, m) }));
+    return modules.map((m) => ({ name: m.name, title: m.title, description: m.description, fields: m.fields, installed: !!m.installed, version: m.version ?? null, commands: (m.commands ?? []).map((c) => c.data.name), ...getModule(gid, m) }));
   });
 
   app.put('/api/admin/guilds/:gid/modules/:name', async (req, reply) => {

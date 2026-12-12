@@ -14,6 +14,7 @@ import memberRoutes from './routes/members.js';
 import staffRoutes from './routes/staff.js';
 import feedRoutes from './routes/feeds.js';
 import embedRoutes from './routes/embeds.js';
+import storeRoutes from './routes/store.js';
 import adminRoutes from './routes/admin.js';
 
 const CSP = "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
@@ -51,7 +52,7 @@ export async function buildApp() {
     reply.code(500).send({ error: 'server' });
   });
 
-  for (const r of [publicRoutes, authRoutes, accountRoutes, memberRoutes, staffRoutes, feedRoutes, embedRoutes, adminRoutes]) await app.register(r);
+  for (const r of [publicRoutes, authRoutes, accountRoutes, memberRoutes, staffRoutes, feedRoutes, embedRoutes, storeRoutes, adminRoutes]) await app.register(r);
 
   const dist = resolve(ROOT, 'web/dist');
   if (existsSync(dist)) {

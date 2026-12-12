@@ -15,6 +15,7 @@ export default function Admin() {
       <aside className="dash-nav">
         <div className="dash-title">{t('admin')}</div>
         {item('/admin/modules', '🧩', t('modules'))}
+        {item('/admin/store', '🛒', t('store'))}
         {item('/admin/appearance', '🎨', t('appearance'))}
         {item('/admin/site', '⚙', t('siteSettings'))}
         {item('/admin/embeds', '💬', t('embeds'))}
@@ -26,6 +27,7 @@ export default function Admin() {
         <Routes>
           <Route index element={<Navigate to="modules" replace />} />
           <Route path="modules" element={<Modules />} />
+          <Route path="store" element={<Store />} />
           <Route path="appearance" element={<Appearance />} />
           <Route path="site" element={<SiteSettings />} />
           <Route path="pages" element={<List kind="pages" cols={['title', 'slug']} />} />
@@ -120,6 +122,7 @@ function Field({ f, value, onChange, meta }) {
     case 'number': input = <input className="input" type="number" value={value} onChange={(e) => onChange(Number(e.target.value))} />; break;
     case 'textarea': input = <textarea className="input" rows={3} value={value} onChange={(e) => onChange(e.target.value)} />; break;
     case 'channel': input = <select className="input" value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}><option value="">{t('pickChannel')}</option>{channelOpts}</select>; break;
+    case 'category': input = <select className="input" value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}><option value="">{t('pickChannel')}</option>{meta.categories?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>; break;
     case 'channels': input = <>{chips(value, (id) => onChange(value.filter((x) => x !== id)), (id) => `#${meta.channels.find((c) => c.id === id)?.name ?? id}`)}<select className="input" value="" onChange={(e) => addTo(e.target.value)}><option value="">{t('pickChannel')}</option>{channelOpts}</select></>; break;
     case 'roles': input = <>{chips(value, (id) => onChange(value.filter((x) => x !== id)), roleName)}<select className="input" value="" onChange={(e) => addTo(e.target.value)}><option value="">{t('pickRole')}</option>{meta.roles.map((r) => <option key={r.id} value={r.id} disabled={!r.assignable}>{r.name}{!r.assignable ? ' 🔒' : ''}</option>)}</select></>; break;
     case 'rewards': input = (
@@ -171,6 +174,49 @@ function SiteSettings() {
       <label className="check"><input type="checkbox" checked={v.membersPublic} onChange={(e) => set('membersPublic', e.target.checked)} /> {t('membersPublic')}</label>
       <div className="row"><button className="btn primary">{t('save')}</button><SaveState s={s} /></div>
     </form>
+  );
+}
+
+// ---- Module store -------------------------------------------------------------
+function Store() {
+  const { t, locale } = useApp();
+  const [data, setData] = useState(null);
+  const [err, setErr] = useState(null);
+  const [busy, setBusy] = useState(null);
+  const load = () => api('/admin/store').then(setData).catch((e) => setErr(e));
+  useEffect(() => { load(); }, []);
+  const act = async (name, fn) => { setBusy(name); try { await fn(); await load(); } catch (e) { setErr(e); } setBusy(null); };
+  const restart = async () => { await act('restart', () => api('/admin/restart', { method: 'POST' })); setTimeout(() => location.reload(), 4000); };
+  if (err && !data) return <div className="alert">{t('storeUnavailable')} ({err.message ?? err.status})</div>;
+  if (!data) return <div className="center-block"><div className="spinner" /></div>;
+  const pick = (o) => o?.[locale] ?? o?.en;
+  return (
+    <div>
+      <h2>{t('store')}</h2>
+      <p className="muted">{t('storeHelp')}</p>
+      {err && <div className="alert">{err.message}</div>}
+      {data.restartNeeded && (
+        <div className="alert">
+          {t('restartNeeded')} {data.canRestart ? <button className="btn primary" onClick={restart}>{t('restartNow')}</button> : <code>sudo systemctl restart guildop</code>}
+        </div>
+      )}
+      {data.errors.map((e) => <div className="alert" key={e.name}>{e.name}: {e.error}</div>)}
+      <div className="grid">
+        {data.items.map((m) => (
+          <div className="card pad" key={m.name}>
+            <h3>{pick(m.title)} <span className="pill">v{m.version}</span>{m.active && <span className="pill on">{t('active')}</span>}</h3>
+            <p className="muted">{pick(m.description)}</p>
+            {m.commands?.length > 0 && <p className="small mono">{m.commands.join('  ')}</p>}
+            <details><summary>{t('howToSetup')}</summary><ol>{pick(m.setup)?.map((x, i) => <li key={i}>{x}</li>)}</ol>{m.botPermissions?.length > 0 && <p className="small">{t('needsPerms')}: {m.botPermissions.join(', ')}</p>}</details>
+            <div className="row">
+              {m.installed
+                ? <button className="btn ghost" disabled={busy === m.name} onClick={() => act(m.name, () => api(`/admin/store/${m.name}`, { method: 'DELETE' }))}>{t('uninstall')}</button>
+                : <button className="btn primary" disabled={busy === m.name} onClick={() => act(m.name, () => api(`/admin/store/${m.name}/install`, { method: 'POST' }))}>{t('install')}</button>}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 

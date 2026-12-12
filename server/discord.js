@@ -3,8 +3,8 @@ import { config } from './config.js';
 
 export const client = new Client({
   // GuildMembers is a privileged intent: enable it in the Developer Portal (Bot > Privileged Gateway Intents).
-  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages, ...(config.MESSAGE_CONTENT ? [GatewayIntentBits.MessageContent] : [])],
-  partials: [Partials.GuildMember],
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildMessageReactions, ...(config.MESSAGE_CONTENT ? [GatewayIntentBits.MessageContent] : [])],
+  partials: [Partials.GuildMember, Partials.Message, Partials.Channel, Partials.Reaction],
   allowedMentions: { parse: [] },
 });
 export const rest = new REST({ version: '10' }).setToken(config.DISCORD_TOKEN || 'missing');
@@ -44,7 +44,7 @@ export function guildSummary(guildId) {
 // Text-ish channels and assignable roles, for the admin pickers.
 export function guildMeta(guildId) {
   const g = client.guilds.cache.get(guildId);
-  if (!g) return { channels: [], roles: [] };
+  if (!g) return { channels: [], categories: [], roles: [] };
   const me = g.members.me;
   const channels = g.channels.cache
     .filter((c) => c.isTextBased() && !c.isThread() && !c.isVoiceBased())
@@ -54,7 +54,8 @@ export function guildMeta(guildId) {
     .filter((r) => r.id !== g.id && !r.managed)
     .map((r) => ({ id: r.id, name: r.name, color: r.hexColor, position: r.position, assignable: !!me && r.position < me.roles.highest.position }))
     .sort((a, b) => b.position - a.position);
-  return { channels: [...channels], roles: [...roles] };
+  const categories = g.channels.cache.filter((c) => c.type === 4).map((c) => ({ id: c.id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name));
+  return { channels: [...channels], categories: [...categories], roles: [...roles] };
 }
 
 export async function startBot(onReady) {
