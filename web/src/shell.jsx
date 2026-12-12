@@ -69,7 +69,7 @@ export default function Shell() {
       </aside>
 
       <div className="main">
-        <button className="burger" onClick={() => setOpen(!open)} aria-label="Menu">☰</button>
+        <button className="burger" onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open}>☰</button>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/blog" element={<Blog />} />
