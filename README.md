@@ -95,9 +95,21 @@ Backups go to `data/backups/`. Copy that folder somewhere safe now and then.
 - **Channel feeds** only show channels that everyone can read, so a private channel never leaks. To show messages written by people, turn on **Message Content Intent** in the Developer Portal, add `MESSAGE_CONTENT=1` to `.env` and restart.
 - **Rename things**: the news section, the staff page, the site name, the colors and the language are in Admin > Site. Defaults for a fresh install are in `brand.config.json`.
 - **Extra servers** (like a staff server): invite the bot there too and put the IDs in `.env` as `EXTRA_GUILD_IDS=ID1,ID2`, then `sudo systemctl restart guildop`. Each server gets its own module settings. The website belongs to the main server.
-- **Privacy** (Quebec Law 25 / GDPR): a privacy page is created for you (edit it in Admin > Pages). Members can download or delete their own data from their profile. No trackers, one login cookie. If you use Cloudflare, turn off *Web Analytics* so that stays true.
+- **Privacy** (Quebec Law 25 / GDPR): a privacy page is created for you (edit it in Admin > Pages). Members can download or delete their own data from their profile. No trackers, one login cookie, and one optional hello message when a new install first starts (see [Say hello](#say-hello)). If you use Cloudflare, turn off *Web Analytics* so that stays true.
 - **More modules** (games and more) are separate repos in https://github.com/GuildOP. See [docs/modules.md](docs/modules.md) to write your own.
 - **Run on your own computer** to hack on it: `cp dev.env.example .env`, `npm ci`, `npm run dev`, then open http://localhost:5173/api/dev/login?as=admin (sign-in without Discord, development only).
+
+## Where the money goes
+
+GuildOP is free. The only thing we sell is the optional hosting (5 $ CAD a month), and it helps cover the costs of the servers we run for different projects, bots and game servers, many of them free to use. There has never been a profit: this is mostly for fun. If there is one some day, it goes back into hosting and into paid tools to build better open-source software.
+
+## Say hello
+
+The first time a new install comes online, it sends one message to the GuildOP community so we can see who is running it. It shows up in a read-only channel of our Discord server.
+
+What is sent, once: a random install id, the GuildOP version, your Discord server's name and its member count. Nothing else: no token, no IDs of your members, no messages, no domain. The code is [server/hello.js](server/hello.js) and it sends to `https://guildop.xyz/host/api/hello`.
+
+Do not want it? Put `ANNOUNCE_INSTANCE=0` in `.env` before the first start. It is off in development mode. If it fails (offline, blocked), nothing else is affected.
 
 ## Problems?
 - *Bot is offline, log says "disallowed intents"*: Developer Portal > Bot > turn on **Server Members Intent**.

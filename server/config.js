@@ -26,6 +26,8 @@ const schema = z.object({
   GUILD_ID: snowflake,
   EXTRA_GUILD_IDS: list(2),
   ADMIN_USER_IDS: list(20),
+  // Says hello to the GuildOP community once when a new install first comes online. Set 0 to turn it off.
+  ANNOUNCE_INSTANCE: z.enum(['0', '1']).default('1').transform((v) => v === '1'),
   // Optional: show GitHub commits, merged pull requests and releases in Discord. See docs/github.md.
   GITHUB_WEBHOOK_SECRET: z.string().default(''),
   GITHUB_CHANGELOG_CHANNEL_ID: z.string().default('').pipe(z.union([snowflake, z.literal('')])),

@@ -42,3 +42,5 @@ export const getSetting = (key) => {
   const row = get('SELECT value FROM settings WHERE key = ?', key);
   return row ? JSON.parse(row.value) : undefined;
 };
+
+export const setSetting = (key, value) => run('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', key, JSON.stringify(value));

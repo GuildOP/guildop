@@ -6,6 +6,7 @@ import { loadInstalledModules } from './installed.js';
 import { startBot, client } from './discord.js';
 import { purgeExpired } from './auth.js';
 import { seed } from './seed.js';
+import { sayHello } from './hello.js';
 
 seed();
 await loadInstalledModules();
@@ -15,7 +16,10 @@ console.log(`GuildOP running on ${config.PUBLIC_URL} (listening on ${config.HOST
 
 attachModules();
 startJobs();
-startBot(syncAllCommands).catch((e) => {
+startBot(async () => {
+  await syncAllCommands();
+  await sayHello();
+}).catch((e) => {
   console.error(`Bot login failed: ${e.message}`);
   if (/disallowed intents/i.test(e.message)) console.error('Fix: Developer Portal > your app > Bot > turn on "Server Members Intent", save, then restart.');
   else console.error('Check DISCORD_TOKEN in .env.');

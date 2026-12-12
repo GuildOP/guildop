@@ -15,6 +15,7 @@ This site belongs to a Discord community. We keep only what is needed to run it.
 
 ## What we do not do
 - No ads, no trackers, no analytics, no data sold or shared with third parties.
+- One exception: when this site was first set up, it told the GuildOP community that a new install exists (server name, member count, GuildOP version). That is a single message and nothing more.
 - One cookie only: your login session. It is needed for the site to work.
 
 ## Your rights

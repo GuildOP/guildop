@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.0
+
+- Say hello: a new install sends one message (random id, version, server name, member count) to the GuildOP community the first time it is online. Documented in the README, off with ANNOUNCE_INSTANCE=0.
+
 ## 1.3.0
 
 - GitHub in Discord: commits, merged pull requests and releases are posted as embeds through a signed webhook. Setup is in docs/github.md.
