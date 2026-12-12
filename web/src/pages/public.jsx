@@ -20,6 +20,16 @@ function PostCard({ post }) {
   );
 }
 
+function PostRow({ post }) {
+  const { locale } = useApp();
+  return (
+    <Link to={`/news/${post.slug}`} className="post-row">
+      <time>{fmtDate(post.published_at, locale)}</time>
+      <div><h3>{post.title}</h3><p>{post.excerpt}</p></div>
+    </Link>
+  );
+}
+
 // The latest messages of a Discord channel, shown on a page.
 function FeedBlock({ feed }) {
   const { locale, me, t } = useApp();
@@ -77,7 +87,7 @@ export function Home() {
         <p className="muted">{settings.description}</p>
         <div className="row">
           {settings.inviteUrl && <a className="btn primary" href={settings.inviteUrl}>Discord</a>}
-          {guild.memberCount > 0 && <span className="pill">{guild.memberCount} {t('members').toLowerCase()}</span>}
+          {guild.memberCount > 0 && <span className="muted small">{guild.memberCount} {t('members').toLowerCase()}</span>}
         </div>
         </div>
       </div>
@@ -85,7 +95,8 @@ export function Home() {
         {settings.homeBody && <div className="home-body"><Markdown>{settings.homeBody}</Markdown></div>}
         <Feeds placement="home" />
         <h2>{t('latestPosts')}</h2>
-        {posts.loading ? <Loading /> : posts.data?.items.length ? <div className="grid">{posts.data.items.slice(0, 3).map((p) => <PostCard key={p.slug} post={p} />)}</div> : <p className="muted">{t('noPosts')}</p>}
+        {posts.loading ? <Loading /> : posts.data?.items.length ? <div className="post-rows">{posts.data.items.slice(0, 4).map((p) => <PostRow key={p.slug} post={p} />)}</div> : <p className="muted">{t('noPosts')}</p>}
+        <p className="more"><Link to="/news">{t('allPosts')} →</Link></p>
       </section>
     </>
   );

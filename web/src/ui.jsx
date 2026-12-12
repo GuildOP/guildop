@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { useApp } from './app.jsx';
 
 export function useAsync(fn, deps) {
@@ -20,7 +21,7 @@ export const Avatar = ({ src, size = 40, alt = '' }) => <img className="avatar" 
 
 export const Markdown = ({ children }) => (
   <div className="md">
-    <ReactMarkdown components={{ a: (p) => <a {...p} target="_blank" rel="noopener noreferrer nofollow" /> }}>{children}</ReactMarkdown>
+    <ReactMarkdown remarkPlugins={[remarkGfm]} components={{ a: ({ href = '', ...p }) => (href.startsWith('/') ? <a href={href} {...p} /> : <a href={href} {...p} target="_blank" rel="noopener noreferrer nofollow" />) }}>{children}</ReactMarkdown>
   </div>
 );
 
