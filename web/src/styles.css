@@ -199,3 +199,12 @@ html[data-hero='minimal'] .hero { background: none; padding: 72px 0 52px; border
 .md table { width: 100%; border-collapse: collapse; margin: 1.2em 0; font-size: .95rem; } .md th, .md td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; } .md th { color: var(--faint); font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; border-bottom-color: var(--text); } .md td:first-child { color: var(--text); font-weight: 600; white-space: nowrap; }
 .md pre { border: 1px solid var(--line); padding: 16px 18px; font-size: .88rem; line-height: 1.7; }
 @media (max-width: 900px) { .post-row { grid-template-columns: 1fr; gap: 4px; } .hero { padding: 56px 0 44px; } }
+
+.dd { position: relative; } .dd-btn { background: none; border: 0; display: inline-flex; align-items: center; gap: 6px; }
+.caret { font-size: .7rem; opacity: .7; }
+.dd-menu { position: absolute; top: calc(100% + 8px); min-width: 190px; z-index: 60; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 6px; box-shadow: var(--shadow); display: flex; flex-direction: column; }
+.dd-menu.left { left: 0; } .dd-menu.right { right: 0; }
+.dd-menu a, .dd-menu button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 9px 12px; border-radius: var(--r-sm); color: var(--text); font-weight: 500; font-size: .93rem; } .dd-menu a:hover, .dd-menu button:hover { background: var(--hover); text-decoration: none; } .dd-menu a.active { color: var(--accent); }
+.topnav { overflow: visible; } .user-dd .dd-btn { padding: 3px 8px 3px 4px; border-radius: 99px; color: var(--text); } .uname { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-btn { padding: 8px 16px; background: var(--card); border: 1px solid var(--line); font-size: .9rem; } .admin-btn span { color: var(--green); font-size: 1.1rem; line-height: 1; }
+@media (max-width: 900px) { .topbar .user-area .admin-btn { display: none; } .topbar .user-area .uname { display: none; } }

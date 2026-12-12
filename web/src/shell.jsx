@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { api } from './api.js';
 import { useApp } from './app.jsx';
@@ -16,6 +16,28 @@ export function ThemeSwitch() {
   return (
     <div className="seg" role="group" aria-label="Theme">
       {MODES.map(([m, icon, label]) => <button key={m} className={mode === m ? 'on' : ''} onClick={() => pickMode(m)} title={label} aria-label={label} aria-pressed={mode === m}>{icon}</button>)}
+    </div>
+  );
+}
+
+// A small menu that opens on click and closes on outside click, Escape or navigation.
+function Dropdown({ label, children, className = '', align = 'left' }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  const loc = useLocation();
+  useEffect(() => setOpen(false), [loc.pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e) => { if (!ref.current?.contains(e.target)) setOpen(false); };
+    const esc = (e) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', away);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  return (
+    <div className={`dd ${className}`} ref={ref}>
+      <button type="button" className={`navlink dd-btn${open ? ' on' : ''}`} aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen(!open)}>{label}<span className="caret" aria-hidden="true">▾</span></button>
+      {open && <div className={`dd-menu ${align}`} role="menu">{children}</div>}
     </div>
   );
 }
@@ -54,11 +76,11 @@ function Footer() {
 
 function useLinks() {
   const { site, t, names } = useApp();
-  return [
-    ['/', t('home'), '⌂'], ['/news', names.news, '✎'], ['/staff', names.staff, '🛡'], ['/members', t('members'), '👥'], ['/leaderboard', t('leaderboard'), '🏆'],
-    ...site.feeds.map((f) => [`/feed/${f.id}`, f.title, '#']),
-    ...site.nav.map((p) => [`/p/${p.slug}`, p.title, '§']),
-  ];
+  const pages = site.nav.map((p) => [`/p/${p.slug}`, p.title, '§']);
+  const community = [['/staff', names.staff, '🛡'], ['/members', t('members'), '👥'], ['/leaderboard', t('leaderboard'), '🏆'], ...site.feeds.map((f) => [`/feed/${f.id}`, f.title, '#'])];
+  const inline = [['/', t('home'), '⌂'], ['/news', names.news, '✎'], ...pages.slice(0, 2)];
+  const more = pages.slice(2);
+  return { inline, community, more, all: [...inline, ...community, ...more] };
 }
 
 function UserArea() {
@@ -68,12 +90,12 @@ function UserArea() {
     <div className="user-area">
       <ThemeSwitch />
       <button className="icon" onClick={toggleLang} title={t('language')} aria-label={t('language')}>🌐</button>
-      {me.admin && <Link to="/admin" className="icon gear" title={t('admin')} aria-label={t('admin')}>⚙</Link>}
+      {me.admin && <Link to="/admin" className="btn admin-btn"><span aria-hidden="true">⚙</span> {t('admin')}</Link>}
       {me.user ? (
-        <>
-          <Link to="/me" className="who" title={t('settings')}><Avatar src={me.user.avatarUrl} size={30} /><span>{me.user.username}</span></Link>
-          <button className="icon" onClick={logout} title={t('signOut')} aria-label={t('signOut')}>⏻</button>
-        </>
+        <Dropdown className="user-dd" align="right" label={<><Avatar src={me.user.avatarUrl} size={26} /><span className="uname">{me.user.username}</span></>}>
+          <Link to="/me" role="menuitem">{t('settings')}</Link>
+          <button type="button" role="menuitem" onClick={logout}>{t('signOut')}</button>
+        </Dropdown>
       ) : <a className="btn primary" href="/api/auth/login">{t('signIn')}</a>}
     </div>
   );
@@ -92,19 +114,25 @@ function Brand() {
 function TopShell() {
   const [open, setOpen] = useState(false);
   const loc = useLocation();
+  const { t, me } = useApp();
   useEffect(() => setOpen(false), [loc.pathname]);
   const links = useLinks();
-  const nav = links.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `navlink${isActive ? ' on' : ''}`}>{label}</NavLink>);
+  const item = ([to, label]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `navlink${isActive ? ' on' : ''}`}>{label}</NavLink>;
+  const menuItem = ([to, label]) => <NavLink key={to} to={to} role="menuitem">{label}</NavLink>;
   return (
     <div className="site">
       <header className="topbar">
         <div className="topbar-in">
           <Brand />
-          <nav className="topnav" aria-label="Main">{nav}</nav>
+          <nav className="topnav" aria-label="Main">
+            {links.inline.map(item)}
+            {links.community.length > 0 && <Dropdown label={t('community')}>{links.community.map(menuItem)}</Dropdown>}
+            {links.more.length > 0 && <Dropdown label={t('more')}>{links.more.map(menuItem)}</Dropdown>}
+          </nav>
           <UserArea />
           <button className="burger" onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open}>☰</button>
         </div>
-        {open && <nav className="mobile-nav">{nav}</nav>}
+        {open && <nav className="mobile-nav">{links.all.map(item)}{me.admin && <NavLink to="/admin" className="navlink">⚙ {t('admin')}</NavLink>}</nav>}
       </header>
       <main className="main"><Pages /></main>
       <Footer />
@@ -117,7 +145,7 @@ function SideShell() {
   const [open, setOpen] = useState(false);
   const loc = useLocation();
   useEffect(() => setOpen(false), [loc.pathname]);
-  const links = useLinks();
+  const links = useLinks().all;
   return (
     <div className={`app${open ? ' menu-open' : ''}`}>
       <nav className="rail" aria-label="Servers">
