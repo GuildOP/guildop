@@ -45,6 +45,8 @@ function Footer() {
     <footer className="foot">
       <span>{site.settings.footer || `© ${new Date().getFullYear()} ${site.settings.name}`}</span>
       <Link to="/p/privacy">{t('privacy')}</Link>
+      <span className="spacer" />
+      <a className="host-link" href="https://guildop.xyz/host" target="_blank" rel="noopener">{t('hostLink')}</a>
       <span className="muted">Powered by GuildOP</span>
     </footer>
   );
