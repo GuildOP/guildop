@@ -253,3 +253,6 @@ html[data-hero='minimal'] .hero { background: none; padding: 72px 0 52px; border
 html[data-theme='light'] .tag.t-core { color: #14783c; } html[data-theme='light'] .tag.t-store { color: #6d3fd1; } html[data-theme='light'] .tag.t-cmd { color: #0a6ea3; }
 html[data-theme='light'] .module.fam-guard { --fam: #d4243d; } html[data-theme='light'] .module.fam-social { --fam: #1d74d6; } html[data-theme='light'] .module.fam-fun { --fam: #b27a00; } html[data-theme='light'] .module.fam-extra { --fam: #6d3fd1; }
 html[data-theme='light'] .mod-state.on { color: #14783c; } html[data-theme='light'] .mod-toggle { color: var(--text); }
+
+.mod-quick { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 18px 14px 24px; padding: 12px 14px; border: 1px dashed color-mix(in srgb, var(--fam) 55%, var(--line)); border-radius: var(--r-sm); background: color-mix(in srgb, var(--fam) 7%, transparent); }
+.mod-quick p { margin: 2px 0 0; font-size: .85rem; } .mod-quick .alert { flex-basis: 100%; margin: 0; }

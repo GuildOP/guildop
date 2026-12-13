@@ -3,7 +3,8 @@ import { all, get, run } from '../db.js';
 import { config } from '../config.js';
 import { canAdminGuild } from '../auth.js';
 import { adminGuard, mainAdminGuard } from '../guards.js';
-import { guildMeta, guildSummary } from '../discord.js';
+import { client, guildMeta, guildSummary } from '../discord.js';
+import { setupLogChannels } from '../modules/logging.js';
 import { SITE_DEFAULTS, saveSiteSettings } from '../settings.js';
 import { findModule, getModule, modules, saveModule, syncCommands } from '../modules/index.js';
 import { color, httpsUrl, id as idSchema, now, slugify } from '../util.js';
@@ -37,6 +38,17 @@ export default async function adminRoutes(app) {
     const gid = guildParam(req, reply);
     if (!gid) return;
     return modules.map((m) => ({ name: m.name, title: m.title, description: m.description, fields: m.fields, installed: !!m.installed, version: m.version ?? null, commands: (m.commands ?? []).map((c) => c.data.name), ...getModule(gid, m) }));
+  });
+
+  // Builds the LOGS category and the log channels, then turns the Logging module on.
+  app.post('/api/admin/guilds/:gid/logging/setup', async (req, reply) => {
+    const gid = guildParam(req, reply);
+    if (!gid) return;
+    const guild = client.guilds.cache.get(gid);
+    if (!guild) return reply.code(503).send({ error: 'bot_offline', message: 'The bot is not connected to this server.' });
+    const mod = findModule('logging');
+    const next = await setupLogChannels(guild, getModule(gid, mod).config);
+    return saveModule(gid, mod, true, next);
   });
 
   app.put('/api/admin/guilds/:gid/modules/:name', async (req, reply) => {

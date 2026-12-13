@@ -4,11 +4,30 @@ Un module est une fonction du bot. Tu actives ou désactives les modules dans **
 
 ## Intégrés
 
+- **Journaux.** Des journaux complets dans sept salons, créés en un clic. Chaque entrée de l'audit log de Discord est publiée dans le bon salon, avec en plus ce que l'audit log n'enregistre pas. Voir « Journaux » plus bas.
 - **Bienvenue et au revoir.** Un message dans un salon quand quelqu'un arrive ou part, en texte ou en carte, plus un message privé optionnel au nouveau membre. Les variables comme le nom du membre et le nom du serveur sont expliquées dans le formulaire.
 - **Rôles automatiques.** Donne des rôles aux nouveaux membres et d'autres rôles aux nouveaux bots.
 - **Niveaux.** Les membres gagnent de l'XP en discutant, avec un XP minimum et maximum par message, un délai entre deux gains, des annonces de niveau, des rôles en récompense et des salons sans XP. Les niveaux apparaissent sur le profil et le classement.
 - **Modération.** Avertir, mettre en sourdine, expulser et bannir, avec historique et salon de logs.
 - **Éditeur d'embeds.** Ajoute `/embed` et une action clic droit. Voir [le panneau admin](/docs/admin).
+
+## Journaux
+
+Ouvre **Admin, Modules, Journaux** et appuie sur **Créer la catégorie et les salons**. GuildOP construit une catégorie privée `📋┆LOGS` avec sept salons, visibles seulement du staff (rôles avec Gérer le serveur, Modérer les membres ou Administrateur) et en lecture seule pour eux, puis active le module. Si tu le relances, il réutilise ce qui existe.
+
+| Salon | Ce qui s'y trouve |
+| --- | --- |
+| `💬┆message-logs` | Messages supprimés et modifiés avec leur texte, suppressions en masse, épingles, messages retirés par un modérateur |
+| `👥┆member-logs` | Arrivées et départs, pseudos, rôles donnés ou retirés, bots ajoutés |
+| `🔨┆mod-logs` | Bannissements, débannissements, expulsions, sourdines, nettoyages, règles et blocages AutoMod |
+| `🎙┆voice-logs` | Arrivées, départs et déplacements, micros coupés, casques coupés, diffusions et caméra |
+| `📁┆channel-logs` | Salons, fils, permissions de salon, scènes |
+| `🎭┆role-logs` | Rôles créés, modifiés et supprimés, avec les changements |
+| `⚙┆server-logs` | Réglages du serveur, invitations, webhooks, émojis, autocollants, événements, intégrations et toute autre entrée de l'audit log |
+
+Chaque entrée de l'audit log est publiée, donc rien n'est perdu : une action sans salon dédié va dans `server-logs`. Chaque entrée montre qui l'a faite, la cible, la raison et ce qui a changé. Tu peux pointer n'importe quel type vers un salon que tu as déjà, ignorer certains salons et ignorer les bots.
+
+Le bot a besoin de la permission **Voir les logs du serveur** (View Audit Log), et **Gérer les salons** pour l'installation en un clic. Le texte des messages n'est disponible que pour les messages envoyés pendant que le bot tournait, et avec `MESSAGE_CONTENT=1` (voir [Réglages](/docs/config)).
 
 ## La boutique de modules
 

@@ -104,13 +104,32 @@ function GuildModules({ gid }) {
         <button className="btn ghost sm" onClick={() => setOpen(new Set(shown.map((m) => m.name)))}>⊞ {t('expandAll')}</button>
         <button className="btn ghost sm" onClick={() => setOpen(new Set())}>⊟ {t('collapseAll')}</button>
       </div>
-      {shown.map((m) => <ModuleCard key={m.name} gid={gid} mod={m} meta={meta.data} open={open.has(m.name)} onToggle={() => toggle(m.name)} onState={(v) => setOn((s) => ({ ...s, [m.name]: v }))} />)}
+      {shown.map((m) => <ModuleCard key={m.name} gid={gid} mod={m} meta={meta.data} onSetup={() => { meta.reload(); mods.reload(); }} open={open.has(m.name)} onToggle={() => toggle(m.name)} onState={(v) => setOn((s) => ({ ...s, [m.name]: v }))} />)}
       {shown.length === 0 && <div className="empty">{t('modNone')}</div>}
     </>
   );
 }
 
-function ModuleCard({ gid, mod, meta, open, onToggle, onState }) {
+function LogSetup({ gid, cfg, onDone }) {
+  const { t } = useApp();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(null);
+  const set = ["messages", "members", "moderation", "voice", "channels", "roles", "server"].filter((k) => cfg[k]).length;
+  const run = async () => {
+    setBusy(true); setErr(null);
+    try { await api(`/admin/guilds/${gid}/logging/setup`, { method: 'POST', body: {} }); onDone(); } catch (e) { setErr(e.data?.message ?? e.message ?? t("error")); } finally { setBusy(false); }
+  };
+  return (
+    <div className="mod-quick">
+      <div className="grow"><b>{t("logQuick")}</b><p className="muted">{t("logQuickHelp")}</p></div>
+      <span className={`tag ${set === 7 ? 't-core' : 't-family'}`}>{set}/7 {t("logSet")}</span>
+      <button type="button" className="btn primary" disabled={busy} onClick={run}>{busy ? t("logBusy") : set === 7 ? t("logRepair") : t("logCreate")}</button>
+      {err && <div className="alert">{err}</div>}
+    </div>
+  );
+}
+
+function ModuleCard({ gid, mod, meta, open, onToggle, onState, onSetup }) {
   const { t, locale } = useApp();
   const [enabled, setEnabled] = useState(mod.enabled);
   const [cfg, setCfg] = useState(mod.config);
@@ -141,6 +160,7 @@ function ModuleCard({ gid, mod, meta, open, onToggle, onState }) {
           <b className={`mod-state ${enabled ? 'on' : 'off'}`}>{enabled ? t('modOn') : t('modOff')}</b>
         </div>
       </div>
+      {mod.name === "logging" && <LogSetup gid={gid} cfg={cfg} onDone={onSetup} />}
       {mod.fields.length > 0 && <button type="button" className="mod-toggle" aria-expanded={open} aria-controls={id} onClick={onToggle}>
         <span className="chev" aria-hidden="true">▸</span>
         <span>{open ? t('modHide') : t('modConfigure')}</span>

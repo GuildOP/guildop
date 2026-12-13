@@ -3,7 +3,7 @@ import { config } from './config.js';
 
 export const client = new Client({
   // GuildMembers is a privileged intent: enable it in the Developer Portal (Bot > Privileged Gateway Intents).
-  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildMessageReactions, ...(config.MESSAGE_CONTENT ? [GatewayIntentBits.MessageContent] : [])],
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildMessageReactions, GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildModeration, ...(config.MESSAGE_CONTENT ? [GatewayIntentBits.MessageContent] : [])],
   partials: [Partials.GuildMember, Partials.Message, Partials.Channel, Partials.Reaction],
   allowedMentions: { parse: [] },
 });

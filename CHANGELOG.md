@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.0
+
+- New built-in Logging module: every entry of Discord's audit log is posted in the right one of seven log channels, plus message edits and deletes with their text, joins, leaves and voice activity. One click in Admin, Modules creates the private LOGS category and the channels. The bot now also uses the Guild Moderation and Guild Voice States intents (neither needs approval).
+- The Modules page has a new look with colored tags, clear collapsibles, filters and expand all.
+
 ## 1.5.0
 
 - Docs: "Let Claude or ChatGPT set it up for you!", a complete prompt that walks an AI assistant through the whole install. Code blocks in the docs now have a Copy button.

@@ -1,4 +1,4 @@
-import { Events, Routes } from 'discord.js';
+import { Events, Guild, Routes } from 'discord.js';
 import { get, run } from '../db.js';
 import { client, isConfiguredGuild, rest } from '../discord.js';
 import { config } from '../config.js';
@@ -7,10 +7,11 @@ import autoroles from './autoroles.js';
 import levels from './levels.js';
 import moderation from './moderation.js';
 import embeds from './embeds.js';
+import logging from './logging.js';
 
 // To add a module: create server/modules/<name>.js and list it here.
 // Built-in modules ship with GuildOP. Installed modules live in data/modules and load at start (see installed.js).
-export const modules = [embeds, welcome, autoroles, levels, moderation];
+export const modules = [logging, embeds, welcome, autoroles, levels, moderation];
 export const findModule = (name) => modules.find((m) => m.name === name);
 
 export function getModule(guildId, mod) {
@@ -29,7 +30,7 @@ export function saveModule(guildId, mod, enabled, input) {
   return { enabled, config: cfg };
 }
 
-const guildOf = (args) => args[0]?.guild?.id ?? args[0]?.guildId ?? args[0]?.message?.guildId;
+const guildOf = (args) => args[0]?.guild?.id ?? args[0]?.guildId ?? args[0]?.message?.guildId ?? args[1]?.guild?.id ?? (args[1] instanceof Guild ? args[1].id : undefined);
 
 export function attachModules() {
   for (const mod of modules) {
