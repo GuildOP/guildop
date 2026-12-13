@@ -222,37 +222,21 @@ html[data-hero='minimal'] .hero { background: none; padding: 72px 0 52px; border
 .codeblock .copy { position: absolute; top: 8px; right: 8px; z-index: 1; padding: 3px 10px; font-size: .78rem; font-weight: 600; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--card); color: var(--muted); cursor: pointer; }
 .codeblock .copy:hover { color: var(--text); background: var(--hover); }
 
-/* Modules: technical cards with colored tags */
-.mod-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); }
-.mod-stat { display: flex; align-items: baseline; gap: 8px; font-family: ui-monospace, 'JetBrains Mono', Consolas, monospace; } .mod-stat b { font-size: 1.5rem; color: var(--accent); } .mod-stat span { color: var(--muted); font-size: .85rem; }
-.mod-meter { position: relative; width: 90px; height: 6px; border-radius: 99px; background: var(--input); overflow: hidden; align-self: center; } .mod-meter u { position: absolute; inset: 0 auto 0 0; background: var(--accent); border-radius: 99px; transition: width .25s; }
-.btn.sm { padding: 5px 12px; font-size: .82rem; }
-.module { --fam: #8b93a7; position: relative; padding: 0; margin-bottom: 14px; overflow: hidden; transition: border-color .15s, box-shadow .15s; }
-.module.fam-guard { --fam: #f0556a; } .module.fam-social { --fam: #4da3ff; } .module.fam-fun { --fam: #f0b232; } .module.fam-extra { --fam: #a78bfa; }
-.module::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--fam); opacity: .35; transition: opacity .15s; }
-.module.is-on::before { opacity: 1; } .module.is-on { border-color: color-mix(in srgb, var(--fam) 40%, var(--line)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--fam) 12%, transparent), 0 6px 22px -14px var(--fam); }
-.module .module-head { padding: 18px 18px 14px 24px; align-items: flex-start; gap: 16px; }
-.mod-glyph { flex: none; width: 46px; height: 46px; display: grid; place-items: center; font-size: 1.35rem; border-radius: var(--r-sm); color: var(--fam); background: color-mix(in srgb, var(--fam) 14%, var(--input)); border: 1px solid color-mix(in srgb, var(--fam) 35%, var(--line)); font-family: ui-monospace, Consolas, monospace; }
-.mod-main { flex: 1; min-width: 0; } .mod-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .mod-title strong { font-size: 1.08rem; margin-right: 2px; }
-.tag { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 4px; font: 700 .68rem/1.5 ui-monospace, 'JetBrains Mono', Consolas, monospace; letter-spacing: .06em; text-transform: uppercase; border: 1px solid transparent; }
-.tag.t-family { color: var(--fam); background: color-mix(in srgb, var(--fam) 14%, transparent); border-color: color-mix(in srgb, var(--fam) 40%, transparent); }
-.tag.t-core { color: #5fd38d; background: rgba(35,165,89,.13); border-color: rgba(35,165,89,.4); }
-.tag.t-store { color: #b79cff; background: rgba(139,92,246,.14); border-color: rgba(139,92,246,.45); }
-.tag.t-cmd { color: #5cc8ff; background: rgba(0,168,252,.12); border-color: rgba(0,168,252,.4); }
-.mod-cmds { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; } .mod-cmds code { padding: 2px 8px; font-size: .8rem; color: var(--text); background: var(--input); border: 1px solid var(--line); border-left: 2px solid var(--fam); border-radius: 4px; }
-.mod-side { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: none; }
-.switch.big { width: 54px; height: 28px; } .mod-state { font: 700 .66rem/1 ui-monospace, Consolas, monospace; letter-spacing: .1em; } .mod-state.on { color: #3fcf7b; } .mod-state.off { color: var(--faint); }
-.switch.big.on span { background: #23a559; box-shadow: 0 0 12px rgba(35,165,89,.55); }
-.mod-toggle { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 18px 11px 24px; border: 0; border-top: 1px dashed var(--line); background: color-mix(in srgb, var(--fam) 5%, transparent); color: var(--muted); font-weight: 600; font-size: .86rem; font-family: inherit; cursor: pointer; text-align: left; transition: background .12s, color .12s; }
-.mod-toggle:hover { background: color-mix(in srgb, var(--fam) 12%, transparent); color: var(--text); }
-.mod-toggle .chev { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 5px; font-size: .8rem; color: var(--fam); background: color-mix(in srgb, var(--fam) 16%, transparent); border: 1px solid color-mix(in srgb, var(--fam) 35%, transparent); transition: transform .18s; }
-.module.is-open .mod-toggle .chev { transform: rotate(90deg); } .module.is-open .mod-toggle { color: var(--text); border-bottom: 1px solid var(--line); }
-.mod-count { margin-left: auto; font: 600 .72rem ui-monospace, Consolas, monospace; color: var(--faint); letter-spacing: .04em; }
-.module .mod-form { margin: 0; padding: 18px 18px 20px 24px; border: 0; background: color-mix(in srgb, var(--fam) 3%, var(--bg)); }
-@media (max-width: 640px) { .module .module-head { flex-wrap: wrap; } .mod-side { flex-direction: row; margin-left: auto; } .mod-meter { display: none; } }
-html[data-theme='light'] .tag.t-core { color: #14783c; } html[data-theme='light'] .tag.t-store { color: #6d3fd1; } html[data-theme='light'] .tag.t-cmd { color: #0a6ea3; }
-html[data-theme='light'] .module.fam-guard { --fam: #d4243d; } html[data-theme='light'] .module.fam-social { --fam: #1d74d6; } html[data-theme='light'] .module.fam-fun { --fam: #b27a00; } html[data-theme='light'] .module.fam-extra { --fam: #6d3fd1; }
-html[data-theme='light'] .mod-state.on { color: #14783c; } html[data-theme='light'] .mod-toggle { color: var(--text); }
-
-.mod-quick { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 18px 14px 24px; padding: 12px 14px; border: 1px dashed color-mix(in srgb, var(--fam) 55%, var(--line)); border-radius: var(--r-sm); background: color-mix(in srgb, var(--fam) 7%, transparent); }
-.mod-quick p { margin: 2px 0 0; font-size: .85rem; } .mod-quick .alert { flex-basis: 100%; margin: 0; }
+/* Modules (plain list, grouped) */
+.mod-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 22px; font-size: .9rem; }
+.linkbtn { background: none; border: 0; padding: 0; color: var(--muted); font: inherit; font-size: .85rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); } .linkbtn:hover { color: var(--text); }
+.mod-group { margin-bottom: 26px; } .mod-group h3 { margin: 0 0 8px; font-size: .78rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+.mod-list { border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--card); overflow: hidden; }
+.mod-row + .mod-row { border-top: 1px solid var(--line); }
+.mod-line { display: flex; align-items: flex-start; gap: 20px; padding: 16px 18px; }
+.mod-info { flex: 1; min-width: 0; } .mod-info p { margin: 3px 0 0; font-size: .9rem; line-height: 1.5; }
+.mod-name { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; } .mod-name strong { font-size: 1rem; }
+.mod-meta { font-size: .78rem; color: var(--faint); }
+.mod-cmds { display: flex; flex-wrap: wrap; gap: 4px 12px; } .mod-cmds code { padding: 0; background: none; font-size: .8rem; color: var(--muted); }
+.mod-ctl { display: flex; align-items: center; gap: 14px; flex: none; padding-top: 1px; }
+.mod-open { display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border: 1px solid var(--line); border-radius: var(--r-sm); background: transparent; color: var(--text); font: inherit; font-size: .84rem; font-weight: 600; cursor: pointer; } .mod-open:hover { background: var(--hover); }
+.mod-open svg { transition: transform .15s; } .mod-row.is-open .mod-open svg { transform: rotate(180deg); } .mod-row.is-open .mod-open { background: var(--hover); }
+.mod-row .switch { width: 40px; height: 22px; } .mod-row .switch.on span, .mod-row .switch input:checked + span { background: var(--accent); }
+.mod-row .mod-form { margin: 0; padding: 4px 18px 20px; border: 0; }
+.mod-note { display: flex; align-items: center; gap: 16px; margin: 0 18px 14px; padding: 12px 14px; border-left: 3px solid var(--accent); background: var(--input); border-radius: 0 var(--r-sm) var(--r-sm) 0; } .mod-note p { margin: 3px 0 0; font-size: .85rem; } .mod-note .err { color: #f0556a; }
+@media (max-width: 640px) { .mod-line { flex-direction: column; gap: 12px; } .mod-ctl { width: 100%; justify-content: space-between; } .mod-note { flex-direction: column; align-items: stretch; } }

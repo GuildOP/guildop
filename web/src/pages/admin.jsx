@@ -71,17 +71,16 @@ function Modules() {
   );
 }
 
-// Each module gets a family (color) and a glyph. Unknown modules from the store fall back to "extra".
+// Modules are grouped by what they do. Unknown modules from the store go to "Extra".
 const FAMILY = {
-  moderation: 'guard', automod: 'guard', logs: 'guard', verification: 'guard',
+  logging: 'guard', moderation: 'guard', automod: 'guard', logs: 'guard', verification: 'guard',
   welcome: 'social', autoroles: 'social', levels: 'social', birthdays: 'social', rolebuttons: 'social', starboard: 'social',
   giveaways: 'fun', polls: 'fun', suggestions: 'fun', tickets: 'fun', reminders: 'fun', tags: 'fun', embeds: 'fun',
 };
-const GLYPH = { moderation: '⚔', automod: '🛡', logs: '☰', verification: '✔', welcome: '👋', autoroles: '⚑', levels: '▲', birthdays: '🎂', rolebuttons: '◉', starboard: '★', giveaways: '🎁', polls: '▤', suggestions: '💡', tickets: '🎫', reminders: '⏰', tags: '#', embeds: '▣' };
-const FAMILY_LABEL = { guard: { en: 'Safety', fr: 'Sécurité' }, social: { en: 'Community', fr: 'Communauté' }, fun: { en: 'Engagement', fr: 'Engagement' }, extra: { en: 'Extra', fr: 'Extra' } };
+const FAMILIES = [['guard', { en: 'Safety and logs', fr: 'Sécurité et journaux' }], ['social', { en: 'Community', fr: 'Communauté' }], ['fun', { en: 'Engagement and tools', fr: 'Engagement et outils' }], ['extra', { en: 'Extra', fr: 'Extra' }]];
 
 function GuildModules({ gid }) {
-  const { t } = useApp();
+  const { t, locale } = useApp();
   const meta = useAsync(() => api(`/admin/guilds/${gid}/meta`), [gid]);
   const mods = useAsync(() => api(`/admin/guilds/${gid}/modules`), [gid]);
   const [filter, setFilter] = useState('all');
@@ -96,15 +95,26 @@ function GuildModules({ gid }) {
     <>
       {meta.data.channels.length === 0 && <div className="alert">{t('botOffline')}</div>}
       <div className="mod-bar">
-        <div className="mod-stat"><b>{count}</b><span>/ {mods.data.length} {t('modActive')}</span><i className="mod-meter"><u style={{ width: `${(count / Math.max(1, mods.data.length)) * 100}%` }} /></i></div>
+        <span className="muted">{count} / {mods.data.length} {t('modActive')}</span>
         <div className="seg" role="group">
           {[['all', t('modAll')], ['on', t('modOn')], ['off', t('modOff')]].map(([k, l]) => <button key={k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>{l}</button>)}
         </div>
-        <div className="grow" />
-        <button className="btn ghost sm" onClick={() => setOpen(new Set(shown.map((m) => m.name)))}>⊞ {t('expandAll')}</button>
-        <button className="btn ghost sm" onClick={() => setOpen(new Set())}>⊟ {t('collapseAll')}</button>
+        <span className="grow" />
+        <button type="button" className="linkbtn" onClick={() => setOpen(new Set(shown.map((m) => m.name)))}>{t('expandAll')}</button>
+        <button type="button" className="linkbtn" onClick={() => setOpen(new Set())}>{t('collapseAll')}</button>
       </div>
-      {shown.map((m) => <ModuleCard key={m.name} gid={gid} mod={m} meta={meta.data} onSetup={() => { meta.reload(); mods.reload(); }} open={open.has(m.name)} onToggle={() => toggle(m.name)} onState={(v) => setOn((s) => ({ ...s, [m.name]: v }))} />)}
+      {FAMILIES.map(([fam, label]) => {
+        const list = shown.filter((m) => (FAMILY[m.name] ?? 'extra') === fam);
+        if (!list.length) return null;
+        return (
+          <section key={fam} className="mod-group">
+            <h3>{label[locale] ?? label.en}</h3>
+            <div className="mod-list">
+              {list.map((m) => <ModuleRow key={m.name} gid={gid} mod={m} meta={meta.data} onSetup={() => { meta.reload(); mods.reload(); }} open={open.has(m.name)} onToggle={() => toggle(m.name)} onState={(v) => setOn((s) => ({ ...s, [m.name]: v }))} />)}
+            </div>
+          </section>
+        );
+      })}
       {shown.length === 0 && <div className="empty">{t('modNone')}</div>}
     </>
   );
@@ -114,65 +124,57 @@ function LogSetup({ gid, cfg, onDone }) {
   const { t } = useApp();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
-  const set = ["messages", "members", "moderation", "voice", "channels", "roles", "server"].filter((k) => cfg[k]).length;
+  const set = ['messages', 'members', 'moderation', 'voice', 'channels', 'roles', 'server'].filter((k) => cfg[k]).length;
   const run = async () => {
     setBusy(true); setErr(null);
-    try { await api(`/admin/guilds/${gid}/logging/setup`, { method: 'POST', body: {} }); onDone(); } catch (e) { setErr(e.data?.message ?? e.message ?? t("error")); } finally { setBusy(false); }
+    try { await api(`/admin/guilds/${gid}/logging/setup`, { method: 'POST', body: {} }); onDone(); } catch (e) { setErr(e.data?.message ?? e.message ?? t('error')); } finally { setBusy(false); }
   };
   return (
-    <div className="mod-quick">
-      <div className="grow"><b>{t("logQuick")}</b><p className="muted">{t("logQuickHelp")}</p></div>
-      <span className={`tag ${set === 7 ? 't-core' : 't-family'}`}>{set}/7 {t("logSet")}</span>
-      <button type="button" className="btn primary" disabled={busy} onClick={run}>{busy ? t("logBusy") : set === 7 ? t("logRepair") : t("logCreate")}</button>
-      {err && <div className="alert">{err}</div>}
+    <div className="mod-note">
+      <div className="grow"><b>{t('logQuick')}</b> <span className="muted">{set}/7 {t('logSet')}</span><p className="muted">{t('logQuickHelp')}</p>{err && <p className="err">{err}</p>}</div>
+      <button type="button" className="btn primary" disabled={busy} onClick={run}>{busy ? t('logBusy') : set === 7 ? t('logRepair') : t('logCreate')}</button>
     </div>
   );
 }
 
-function ModuleCard({ gid, mod, meta, open, onToggle, onState, onSetup }) {
+function ModuleRow({ gid, mod, meta, open, onToggle, onState, onSetup }) {
   const { t, locale } = useApp();
   const [enabled, setEnabled] = useState(mod.enabled);
   const [cfg, setCfg] = useState(mod.config);
   const [s, save] = useSaved();
   const L = (o) => o[locale] ?? o.en;
-  const family = FAMILY[mod.name] ?? 'extra';
   const put = (body) => save(() => api(`/admin/guilds/${gid}/modules/${mod.name}`, { method: 'PUT', body }));
   const submit = (e) => { e.preventDefault(); put({ enabled, config: cfg }); };
   const flip = (v) => { setEnabled(v); onState(v); put({ enabled: v, config: cfg }); };
   const id = `mod-${mod.name}`;
+  const meta_ = [mod.installed ? `${t('modStore')} v${mod.version ?? '1'}` : t('modBuiltin'), mod.commands.length ? `${mod.commands.length} ${mod.commands.length === 1 ? t('modCmd') : t('modCmds')}` : null].filter(Boolean).join(' · ');
   return (
-    <section className={`card module fam-${family}${enabled ? ' is-on' : ''}${open ? ' is-open' : ''}`}>
-      <div className="module-head">
-        <span className="mod-glyph" aria-hidden="true">{GLYPH[mod.name] ?? '⬢'}</span>
-        <div className="mod-main">
-          <div className="mod-title"><strong>{L(mod.title)}</strong>
-            <span className="tag t-family">{L(FAMILY_LABEL[family])}</span>
-            {mod.installed ? <span className="tag t-store">{t('modStore')} v{mod.version ?? '1'}</span> : <span className="tag t-core">{t('modBuiltin')}</span>}
-            {mod.commands.length > 0 && <span className="tag t-cmd">{mod.commands.length} {mod.commands.length === 1 ? t('modCmd') : t('modCmds')}</span>}
-          </div>
+    <div className={`mod-row${enabled ? ' is-on' : ''}${open ? ' is-open' : ''}`}>
+      <div className="mod-line">
+        <div className="mod-info">
+          <div className="mod-name"><strong>{L(mod.title)}</strong><span className="mod-meta">{meta_}</span></div>
           <p className="muted">{L(mod.description)}</p>
-          {mod.commands.length > 0 && <div className="mod-cmds">{mod.commands.map((c) => <code key={c}>/{c}</code>)}</div>}
+          {mod.commands.length > 0 && <p className="mod-cmds">{mod.commands.map((c) => <code key={c}>/{c}</code>)}</p>}
         </div>
-        <div className="mod-side">
-          <label className={`switch big${enabled ? ' on' : ''}`} title={enabled ? t('modOn') : t('modOff')}>
+        <div className="mod-ctl">
+          {mod.fields.length > 0 && (
+            <button type="button" className="mod-open" aria-expanded={open} aria-controls={id} onClick={onToggle}>
+              {t('modSettingsBtn')}<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </button>
+          )}
+          <label className="switch" title={enabled ? t('modOn') : t('modOff')}>
             <input type="checkbox" checked={enabled} onChange={(e) => flip(e.target.checked)} aria-label={L(mod.title)} /><span />
           </label>
-          <b className={`mod-state ${enabled ? 'on' : 'off'}`}>{enabled ? t('modOn') : t('modOff')}</b>
         </div>
       </div>
-      {mod.name === "logging" && <LogSetup gid={gid} cfg={cfg} onDone={onSetup} />}
-      {mod.fields.length > 0 && <button type="button" className="mod-toggle" aria-expanded={open} aria-controls={id} onClick={onToggle}>
-        <span className="chev" aria-hidden="true">▸</span>
-        <span>{open ? t('modHide') : t('modConfigure')}</span>
-        <span className="mod-count">{mod.fields.length} {t('modSettings')}</span>
-      </button>}
+      {mod.name === 'logging' && <LogSetup gid={gid} cfg={cfg} onDone={onSetup} />}
       {open && mod.fields.length > 0 && (
         <form id={id} className="form mod-form" onSubmit={submit}>
           {mod.fields.map((f) => <Field key={f.key} f={f} value={cfg[f.key]} meta={meta} onChange={(v) => setCfg({ ...cfg, [f.key]: v })} />)}
           <div className="row"><button className="btn primary">{t('save')}</button><SaveState s={s} /></div>
         </form>
       )}
-    </section>
+    </div>
   );
 }
 
