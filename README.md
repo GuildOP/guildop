@@ -19,14 +19,24 @@
 | | |
 | --- | --- |
 | **Sign in with Discord** | Members log in and get their own profile: bio, links, color, level and rank. Only people in your server get in. |
-| **A real website** | Home, news, staff page, member list, leaderboard and your own pages. Renamed and recolored in two clicks. Dark, Discord-style, phone friendly. |
+| **A real website** | Home, news, staff page, member list, leaderboard, built-in docs and your own pages. Dark, semi-dark and light modes, color presets, layouts and fonts. Phone friendly. |
 | **Channel feeds** | Pick a Discord channel and its latest messages appear on your home page, news page or on their own page. |
 | **Embed editor** | Build, send and edit embeds with a live preview, templates, fields, link buttons and import. Edit an old bot message by right-clicking it. |
 | **A bot that works** | Welcome and goodbye, auto roles, levels with role rewards, and moderation (warn, timeout, kick, ban) with a history. Turn each one on or off. |
+| **Module store** | Twelve more modules install from the admin in one click: suggestions, polls, tickets, giveaways, starboard, birthdays, reminders, role buttons, logs, automod, verification and tags. |
+| **GitHub in Discord** | Commits, merged pull requests and releases posted in your channels. See [docs](docs/github.md). |
 | **Simple to run** | One Node process, SQLite, no other services. Free HTTPS. About **5 $/month** for the server. |
 | **Yours** | One guild, plus up to 2 extra (like a staff server). English and French. MIT license, no subscription, no tracking. |
 
 <table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/docs.png" alt="Built-in documentation"><br><sub><b>Built-in docs</b> in English and French</sub></td>
+    <td width="50%"><img src="docs/screenshots/admin-store.png" alt="Module store"><br><sub><b>Module store</b> with one-click install</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/appearance.png" alt="Appearance settings"><br><sub><b>Appearance</b>: modes, colors, layout, fonts</sub></td>
+    <td><img src="docs/screenshots/mobile.png" alt="On a phone" height="260"><br><sub><b>On a phone</b></sub></td>
+  </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/embed-editor.png" alt="Embed editor"><br><sub><b>Embed editor</b> with live preview</sub></td>
     <td width="50%"><img src="docs/screenshots/profile.png" alt="Member profile"><br><sub><b>Member profile</b> with level and links</sub></td>
@@ -36,6 +46,10 @@
     <td><img src="docs/screenshots/admin-modules.png" alt="Admin panel"><br><sub><b>Admin panel</b> for the bot modules</sub></td>
   </tr>
 </table>
+
+## Documentation
+
+The docs are part of the app: open **Docs** on your own site, in English and French. The same pages are in [docs/site](docs/site): getting started, the admin panel, commands, modules, GitHub in Discord, settings and troubleshooting.
 
 ## Install
 

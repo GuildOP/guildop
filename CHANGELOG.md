@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.0
+
+- Built-in documentation: a Docs page on every site with seven guides in English and French (getting started, admin panel, commands, modules, GitHub in Discord, settings, troubleshooting). The pages are markdown files in docs/site.
+- New README screenshots.
+
 ## 1.4.0
 
 - Say hello: a new install sends one message (random id, version, server name, member count) to the GuildOP community the first time it is online. Documented in the README, off with ANNOUNCE_INSTANCE=0.

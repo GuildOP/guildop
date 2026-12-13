@@ -7,6 +7,7 @@ import { Home, News, Post, CmsPage, FeedPage, NotFound } from './pages/public.js
 import Staff from './pages/staff.jsx';
 import { Members, Member, Leaderboard } from './pages/members.jsx';
 import Profile from './pages/profile.jsx';
+import Docs from './pages/docs.jsx';
 import Admin from './pages/admin.jsx';
 
 const MODES = [['dark', '🌙', 'Dark'], ['semi', '◐', 'Semi-dark'], ['light', '☀', 'Light']];
@@ -49,6 +50,8 @@ function Pages() {
       <Route path="/news" element={<News />} />
       <Route path="/news/:slug" element={<Post />} />
       <Route path="/feed/:id" element={<FeedPage />} />
+      <Route path="/docs" element={<Docs />} />
+      <Route path="/docs/:slug" element={<Docs />} />
       <Route path="/staff" element={<Staff />} />
       <Route path="/p/:slug" element={<CmsPage />} />
       <Route path="/members" element={<Members />} />
@@ -78,8 +81,8 @@ function useLinks() {
   const { site, t, names } = useApp();
   const pages = site.nav.map((p) => [`/p/${p.slug}`, p.title, '§']);
   const community = [['/staff', names.staff, '🛡'], ['/members', t('members'), '👥'], ['/leaderboard', t('leaderboard'), '🏆'], ...site.feeds.map((f) => [`/feed/${f.id}`, f.title, '#'])];
-  const inline = [['/', t('home'), '⌂'], ['/news', names.news, '✎'], ...pages.slice(0, 2)];
-  const more = pages.slice(2);
+  const inline = [['/', t('home'), '⌂'], ['/news', names.news, '✎'], ['/docs', t('docs'), '?'], ...pages.slice(0, 1)];
+  const more = pages.slice(1);
   return { inline, community, more, all: [...inline, ...community, ...more] };
 }
 

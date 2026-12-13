@@ -208,3 +208,12 @@ html[data-hero='minimal'] .hero { background: none; padding: 72px 0 52px; border
 .topnav { overflow: visible; } .user-dd .dd-btn { padding: 3px 8px 3px 4px; border-radius: 99px; color: var(--text); } .uname { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .admin-btn { padding: 8px 16px; background: var(--card); border: 1px solid var(--line); font-size: .9rem; } .admin-btn span { color: var(--green); font-size: 1.1rem; line-height: 1; }
 @media (max-width: 900px) { .topbar .user-area .admin-btn { display: none; } .topbar .user-area .uname { display: none; } }
+
+/* Documentation */
+.docs { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 32px; align-items: start; }
+.docs-nav { position: sticky; top: 76px; display: flex; flex-direction: column; gap: 2px; }
+.docs-nav a { padding: 7px 12px; border-radius: var(--r, 8px); color: var(--muted); text-decoration: none; font-size: 14px; }
+.docs-nav a:hover { color: var(--text); background: var(--hover, rgba(255,255,255,.05)); }
+.docs-nav a.on { color: var(--text); background: var(--hover, rgba(255,255,255,.07)); font-weight: 600; }
+.docs-body { max-width: 760px; }
+@media (max-width: 800px) { .docs { grid-template-columns: 1fr; gap: 16px; } .docs-nav { position: static; flex-direction: row; flex-wrap: wrap; } }
