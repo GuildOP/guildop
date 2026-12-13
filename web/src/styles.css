@@ -309,3 +309,33 @@ html[data-theme='light'] .mod-head { background-image: repeating-linear-gradient
 
 @media (max-width: 640px) { .mod-stage { padding: 12px; } .mod-grid { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .blip .dot::after { animation: none; } }
+
+/* Modules: polish + expanded sheet */
+.mod-card.can-open { cursor: pointer; }
+.mod-card.is-on .mod-in { background: radial-gradient(120% 90% at 0 0, color-mix(in srgb, var(--accent) 13%, transparent), transparent 60%), linear-gradient(180deg, color-mix(in srgb, var(--card) 95%, #fff 5%), var(--card)); }
+.mod-card:not(.sheet):hover { transform: translateY(-2px); }
+.mod-card { transition: background .15s, transform .18s; }
+.mod-head::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 5px; pointer-events: none; background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--accent) 45%, transparent) 0 1px, transparent 1px 8px); opacity: 0; transition: opacity .2s; -webkit-mask: linear-gradient(90deg, #000, transparent 70%); mask: linear-gradient(90deg, #000, transparent 70%); }
+.mod-head { position: relative; } .mod-card:hover .mod-head::after, .sheet .mod-head::after { opacity: 1; }
+.mod-card.is-on .mod-idx { color: var(--accent); }
+.mod-open svg { transition: transform .18s; } .mod-open:hover svg { transform: translate(2px, -2px); }
+
+.sheet-back { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; padding: 4vh 3vw; background: rgba(3,5,9,.66); backdrop-filter: blur(7px); animation: sheetfade .28s both; }
+.sheet-back.out { animation: sheetfade .22s reverse both; }
+@keyframes sheetfade { from { opacity: 0; } to { opacity: 1; } }
+.sheet { --cut: 24px; width: min(900px, 100%); max-height: 92vh; display: flex; transform-origin: 0 0; outline: 0; box-shadow: none; filter: drop-shadow(0 30px 60px rgba(0,0,0,.6)); }
+.sheet.mod-card:hover { transform: none; }
+.sheet .mod-in { flex: 1; min-height: 0; }
+.sheet .mod-head { padding-right: 18px; } .sheet .mod-tab { padding: 14px 40px 14px 18px; } .sheet .mod-tab strong { font-size: 1rem; }
+.sheet-x { align-self: center; width: 30px; height: 30px; display: grid; place-items: center; border: 0; background: var(--hover); color: var(--text); font-size: .85rem; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+.sheet-x:hover { background: var(--red); color: #fff; }
+.sheet-scroll { display: flex; flex-direction: column; gap: 14px; padding: 20px 22px 0; overflow: auto; min-height: 0; }
+.sheet-scroll > *, .sheet .mod-form > * { animation: rise .45s cubic-bezier(.2,.8,.2,1) both; }
+.sheet-scroll > :nth-child(2) { animation-delay: .06s; } .sheet-scroll > :nth-child(3) { animation-delay: .1s; } .sheet-scroll > :nth-child(4) { animation-delay: .14s; }
+.sheet .mod-form > :nth-child(2) { animation-delay: .18s; } .sheet .mod-form > :nth-child(3) { animation-delay: .22s; } .sheet .mod-form > :nth-child(4) { animation-delay: .26s; } .sheet .mod-form > :nth-child(n+5) { animation-delay: .3s; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.sheet .blips { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.sheet .mod-form { padding: 6px 0 0; border: 0; }
+.sheet-actions { position: sticky; bottom: 0; margin: 0 -22px; padding: 14px 22px; background: var(--card); border-top: 1px solid var(--line); z-index: 2; }
+html[data-theme='light'] .sheet-back { background: rgba(30,40,80,.4); }
+@media (prefers-reduced-motion: reduce) { .sheet-scroll > *, .sheet .mod-form > * { animation: none; } }

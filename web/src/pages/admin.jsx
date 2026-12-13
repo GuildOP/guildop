@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { NavLink, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useApp } from '../app.jsx';
@@ -106,13 +107,11 @@ function GuildModules({ gid }) {
   const meta = useAsync(() => api(`/admin/guilds/${gid}/meta`), [gid]);
   const mods = useAsync(() => api(`/admin/guilds/${gid}/modules`), [gid]);
   const [filter, setFilter] = useState('all');
-  const [open, setOpen] = useState(() => new Set());
   const [on, setOn] = useState({});
   if (meta.loading || mods.loading) return <Loading />;
   const isOn = (m) => on[m.name] ?? m.enabled;
   const shown = mods.data.filter((m) => filter === 'all' || (filter === 'on') === isOn(m));
   const count = mods.data.filter(isOn).length;
-  const toggle = (name) => setOpen((s) => { const n = new Set(s); n.has(name) ? n.delete(name) : n.add(name); return n; });
   return (
     <>
       {meta.data.channels.length === 0 && <div className="alert">{t('botOffline')}</div>}
@@ -123,8 +122,6 @@ function GuildModules({ gid }) {
           {[['all', t('modAll')], ['on', t('modOn')], ['off', t('modOff')]].map(([k, l]) => <button key={k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>{l}</button>)}
         </div>
         <span className="grow" />
-        <button type="button" className="linkbtn" onClick={() => setOpen(new Set(shown.map((m) => m.name)))}>{t('expandAll')}</button>
-        <button type="button" className="linkbtn" onClick={() => setOpen(new Set())}>{t('collapseAll')}</button>
       </div>
       {FAMILIES.map(([fam, label]) => {
         const list = shown.filter((m) => (FAMILY[m.name] ?? 'extra') === fam);
@@ -133,7 +130,7 @@ function GuildModules({ gid }) {
           <section key={fam} className="mod-group">
             <h3><span>{label[locale] ?? label.en}</span><em>{String(list.length).padStart(2, '0')}</em></h3>
             <div className="mod-grid">
-              {list.map((m) => <ModuleRow key={m.name} idx={mods.data.indexOf(m) + 1} gid={gid} mod={m} meta={meta.data} onSetup={() => { meta.reload(); mods.reload(); }} open={open.has(m.name)} onToggle={() => toggle(m.name)} onState={(v) => setOn((s) => ({ ...s, [m.name]: v }))} />)}
+              {list.map((m) => <ModuleRow key={m.name} idx={mods.data.indexOf(m) + 1} gid={gid} mod={m} meta={meta.data} onSetup={() => { meta.reload(); mods.reload(); }} onState={(v) => setOn((s) => ({ ...s, [m.name]: v }))} />)}
             </div>
           </section>
         );
@@ -165,7 +162,10 @@ function Blip({ kind, title, text, mono }) {
   return <div className={`blip ${kind}`}><span className="dot" /><div><b>{title}</b><span className={mono ? 'mono' : ''}>{text}</span></div></div>;
 }
 
-function ModuleRow({ idx, gid, mod, meta, open, onToggle, onState, onSetup }) {
+function ModuleRow({ idx, gid, mod, meta, onState, onSetup }) {
+  const [open, setOpen] = useState(false);
+  const card = useRef(null);
+  const editable = mod.fields.length > 0;
   const { t, locale } = useApp();
   const [enabled, setEnabled] = useState(mod.enabled);
   const [cfg, setCfg] = useState(mod.config);
@@ -177,44 +177,92 @@ function ModuleRow({ idx, gid, mod, meta, open, onToggle, onState, onSetup }) {
   const id = `mod-${mod.name}`;
   const meta_ = mod.installed ? `${t('modStore')} v${mod.version ?? '1'}` : t('modBuiltin');
   const logSet = mod.name === 'logging' ? ['messages', 'members', 'moderation', 'voice', 'channels', 'roles', 'server'].filter((k) => cfg[k]).length : 0;
+  const Tab = ({ children }) => (
+    <div className="mod-tab">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICON[mod.name] ?? ICON_DEFAULT} /></svg>
+      <strong>{L(mod.title)}</strong>{children}
+    </div>
+  );
+  const toggle = (
+    <label className="hw" title={enabled ? t('modOn') : t('modOff')}>
+      <input type="checkbox" checked={enabled} onChange={(e) => flip(e.target.checked)} aria-label={L(mod.title)} /><i />
+    </label>
+  );
+  const blips = (
+    <div className="blips">
+      <Blip kind={enabled ? 'ok' : 'mute'} title={enabled ? t('blipOnT') : t('blipOffT')} text={enabled ? t('blipOnD') : t('blipOffD')} />
+      {mod.commands.length > 0 && <Blip kind="info" title={`${mod.commands.length} ${mod.commands.length === 1 ? t('modCmd') : t('modCmds')}`} text={mod.commands.map((c) => '/' + c).join('  ')} mono />}
+      {mod.name === 'logging' && <Blip kind={logSet === 7 ? 'ok' : 'warn'} title={logSet === 7 ? t('blipLogOkT') : t('blipLogWarnT')} text={`${logSet}/7 ${t('logSet')}`} />}
+    </div>
+  );
+  const idxText = String(idx).padStart(2, '0');
+  const onCard = (e) => { if (editable && !e.target.closest('.hw, button, a, input')) setOpen(true); };
   return (
-    <div className={`mod-card${enabled ? ' is-on' : ''}${open ? ' is-open' : ''}`}>
+    <div ref={card} className={`mod-card${enabled ? ' is-on' : ''}${editable ? ' can-open' : ''}`} onClick={onCard}>
       <div className="mod-in">
-        <div className="mod-head">
-          <div className="mod-tab">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICON[mod.name] ?? ICON_DEFAULT} /></svg>
-            <strong>{L(mod.title)}</strong>
-          </div>
-          <span className="mod-idx">{String(idx).padStart(2, '0')}</span>
-          <label className="hw" title={enabled ? t('modOn') : t('modOff')}>
-            <input type="checkbox" checked={enabled} onChange={(e) => flip(e.target.checked)} aria-label={L(mod.title)} /><i />
-          </label>
-        </div>
-        <div className="mod-body">
-          <p className="mod-desc">{L(mod.description)}</p>
-          <div className="blips">
-            <Blip kind={enabled ? 'ok' : 'mute'} title={enabled ? t('blipOnT') : t('blipOffT')} text={enabled ? t('blipOnD') : t('blipOffD')} />
-            {mod.commands.length > 0 && <Blip kind="info" title={`${mod.commands.length} ${mod.commands.length === 1 ? t('modCmd') : t('modCmds')}`} text={mod.commands.map((c) => '/' + c).join('  ')} mono />}
-            {mod.name === 'logging' && <Blip kind={logSet === 7 ? 'ok' : 'warn'} title={logSet === 7 ? t('blipLogOkT') : t('blipLogWarnT')} text={`${logSet}/7 ${t('logSet')}`} />}
-          </div>
-          {mod.name === 'logging' && <LogSetup gid={gid} cfg={cfg} onDone={onSetup} />}
-        </div>
+        <div className="mod-head"><Tab /><span className="mod-idx">{idxText}</span>{toggle}</div>
+        <div className="mod-body"><p className="mod-desc">{L(mod.description)}</p>{blips}</div>
         <div className="mod-foot">
           <span className="mod-src">{meta_}</span>
-          {mod.fields.length > 0 && (
-            <button type="button" className="mod-open" aria-expanded={open} aria-controls={id} onClick={onToggle}>
-              {t('modSettingsBtn')}<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            </button>
-          )}
+          {editable && <button type="button" className="mod-open" onClick={() => setOpen(true)}>{t('modSettingsBtn')}<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2h6v6M10 2 3 9" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg></button>}
         </div>
-        {open && mod.fields.length > 0 && (
-          <form id={id} className="form mod-form" onSubmit={submit}>
-            {mod.fields.map((f) => <Field key={f.key} f={f} value={cfg[f.key]} meta={meta} onChange={(v) => setCfg({ ...cfg, [f.key]: v })} />)}
-            <div className="row"><button className="btn primary">{t('save')}</button><SaveState s={s} /></div>
-          </form>
-        )}
       </div>
+      {open && (
+        <Sheet origin={card} onClose={() => setOpen(false)} on={enabled}>
+          {(close) => (
+            <>
+              <div className="mod-head"><Tab /><span className="mod-idx">{idxText}</span>{toggle}<button type="button" className="sheet-x" onClick={close} aria-label={t('close')}>✕</button></div>
+              <div className="sheet-scroll">
+                <p className="mod-desc">{L(mod.description)}</p>
+                {blips}
+                {mod.name === 'logging' && <LogSetup gid={gid} cfg={cfg} onDone={onSetup} />}
+                <form className="form mod-form" onSubmit={submit}>
+                  {mod.fields.map((f) => <Field key={f.key} f={f} value={cfg[f.key]} meta={meta} onChange={(v) => setCfg({ ...cfg, [f.key]: v })} />)}
+                  <div className="row sheet-actions"><button className="btn primary">{t('save')}</button><SaveState s={s} /></div>
+                </form>
+              </div>
+            </>
+          )}
+        </Sheet>
+      )}
     </div>
+  );
+}
+
+// Expands from the card to a large panel (FLIP animation), closes on Esc, backdrop click or the X.
+function Sheet({ origin, on, onClose, children }) {
+  const el = useRef(null);
+  const back = useRef(null);
+  const closing = useRef(false);
+  const fly = (reverse) => {
+    const to = el.current.getBoundingClientRect();
+    const from = origin.current.getBoundingClientRect();
+    const a = `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`;
+    const frames = [{ transform: a, opacity: 1 }, { transform: 'none', opacity: 1 }];
+    return el.current.animate(reverse ? frames.reverse() : frames, { duration: reverse ? 220 : 380, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' });
+  };
+  useLayoutEffect(() => { fly(false); }, []);
+  const close = () => {
+    if (closing.current) return;
+    closing.current = true;
+    back.current.classList.add('out');
+    fly(true).finished.then(onClose, onClose);
+  };
+  useEffect(() => {
+    const key = (e) => e.key === 'Escape' && close();
+    document.addEventListener('keydown', key);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    el.current.focus();
+    return () => { document.removeEventListener('keydown', key); document.body.style.overflow = prev; };
+  }, []);
+  return createPortal(
+    <div ref={back} className="sheet-back" onMouseDown={(e) => e.target === e.currentTarget && close()}>
+      <div ref={el} className={`mod-card sheet${on ? ' is-on' : ''}`} role="dialog" aria-modal="true" tabIndex={-1}>
+        <div className="mod-in">{children(close)}</div>
+      </div>
+    </div>,
+    document.body,
   );
 }
 
