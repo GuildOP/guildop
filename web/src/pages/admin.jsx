@@ -133,7 +133,7 @@ function GuildModules({ gid }) {
           <section key={fam} className="mod-group">
             <h3><span>{label[locale] ?? label.en}</span><em>{String(list.length).padStart(2, '0')}</em></h3>
             <div className="mod-grid">
-              {list.map((m) => <ModuleRow key={m.name} gid={gid} mod={m} meta={meta.data} onSetup={() => { meta.reload(); mods.reload(); }} open={open.has(m.name)} onToggle={() => toggle(m.name)} onState={(v) => setOn((s) => ({ ...s, [m.name]: v }))} />)}
+              {list.map((m) => <ModuleRow key={m.name} idx={mods.data.indexOf(m) + 1} gid={gid} mod={m} meta={meta.data} onSetup={() => { meta.reload(); mods.reload(); }} open={open.has(m.name)} onToggle={() => toggle(m.name)} onState={(v) => setOn((s) => ({ ...s, [m.name]: v }))} />)}
             </div>
           </section>
         );
@@ -161,7 +161,11 @@ function LogSetup({ gid, cfg, onDone }) {
   );
 }
 
-function ModuleRow({ gid, mod, meta, open, onToggle, onState, onSetup }) {
+function Blip({ kind, title, text, mono }) {
+  return <div className={`blip ${kind}`}><span className="dot" /><div><b>{title}</b><span className={mono ? 'mono' : ''}>{text}</span></div></div>;
+}
+
+function ModuleRow({ idx, gid, mod, meta, open, onToggle, onState, onSetup }) {
   const { t, locale } = useApp();
   const [enabled, setEnabled] = useState(mod.enabled);
   const [cfg, setCfg] = useState(mod.config);
@@ -171,21 +175,26 @@ function ModuleRow({ gid, mod, meta, open, onToggle, onState, onSetup }) {
   const submit = (e) => { e.preventDefault(); put({ enabled, config: cfg }); };
   const flip = (v) => { setEnabled(v); onState(v); put({ enabled: v, config: cfg }); };
   const id = `mod-${mod.name}`;
-  const meta_ = [mod.installed ? `${t('modStore')} v${mod.version ?? '1'}` : t('modBuiltin'), mod.commands.length ? `${mod.commands.length} ${mod.commands.length === 1 ? t('modCmd') : t('modCmds')}` : null].filter(Boolean).join(' · ');
+  const meta_ = mod.installed ? `${t('modStore')} v${mod.version ?? '1'}` : t('modBuiltin');
+  const logSet = mod.name === 'logging' ? ['messages', 'members', 'moderation', 'voice', 'channels', 'roles', 'server'].filter((k) => cfg[k]).length : 0;
   return (
     <div className={`mod-card${enabled ? ' is-on' : ''}${open ? ' is-open' : ''}`}>
+      <div className="mod-banner"><em>{meta_}</em><span>{String(idx).padStart(2, '0')}</span></div>
       <div className="mod-top">
         <span className="mod-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={ICON[mod.name] ?? ICON_DEFAULT} /></svg></span>
-        <div className="mod-id"><strong>{L(mod.title)}</strong><span className="mod-meta">{meta_}</span></div>
+        <div className="mod-id"><strong>{L(mod.title)}</strong></div>
         <label className="hw" title={enabled ? t('modOn') : t('modOff')}>
           <input type="checkbox" checked={enabled} onChange={(e) => flip(e.target.checked)} aria-label={L(mod.title)} /><i />
         </label>
       </div>
       <p className="mod-desc">{L(mod.description)}</p>
-      {mod.commands.length > 0 && <p className="mod-cmds">{mod.commands.map((c) => <code key={c}>/{c}</code>)}</p>}
+      <div className="blips">
+        <Blip kind={enabled ? 'ok' : 'mute'} title={enabled ? t('blipOnT') : t('blipOffT')} text={enabled ? t('blipOnD') : t('blipOffD')} />
+        {mod.commands.length > 0 && <Blip kind="info" title={`${mod.commands.length} ${mod.commands.length === 1 ? t('modCmd') : t('modCmds')}`} text={mod.commands.map((c) => '/' + c).join('  ')} mono />}
+        {mod.name === 'logging' && <Blip kind={logSet === 7 ? 'ok' : 'warn'} title={logSet === 7 ? t('blipLogOkT') : t('blipLogWarnT')} text={`${logSet}/7 ${t('logSet')}`} />}
+      </div>
       {mod.name === 'logging' && <LogSetup gid={gid} cfg={cfg} onDone={onSetup} />}
       <div className="mod-foot">
-        <span className="mod-state"><span className="led" />{enabled ? t('modOn') : t('modOff')}</span>
         {mod.fields.length > 0 && (
           <button type="button" className="mod-open" aria-expanded={open} aria-controls={id} onClick={onToggle}>
             {t('modSettingsBtn')}<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
