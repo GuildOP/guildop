@@ -6,7 +6,7 @@ import { adminGuard, mainAdminGuard } from '../guards.js';
 import { client, guildMeta, guildSummary } from '../discord.js';
 import { setupLogChannels } from '../modules/logging.js';
 import { SITE_DEFAULTS, saveSiteSettings } from '../settings.js';
-import { findModule, getModule, modules, saveModule, syncCommands } from '../modules/index.js';
+import { findModule, getModule, modules, postsOf, runAction, saveModule, syncCommands } from '../modules/index.js';
 import { color, httpsUrl, id as idSchema, now, slugify } from '../util.js';
 
 const slugOf = (table, base, ownId = 0) => {
@@ -37,7 +37,7 @@ export default async function adminRoutes(app) {
   app.get('/api/admin/guilds/:gid/modules', async (req, reply) => {
     const gid = guildParam(req, reply);
     if (!gid) return;
-    return modules.map((m) => ({ name: m.name, title: m.title, description: m.description, fields: m.fields, installed: !!m.installed, version: m.version ?? null, commands: (m.commands ?? []).map((c) => c.data.name), ...getModule(gid, m) }));
+    return modules.map((m) => ({ name: m.name, title: m.title, description: m.description, fields: m.fields, installed: !!m.installed, version: m.version ?? null, commands: (m.commands ?? []).map((c) => c.data.name), actions: (m.actions ?? []).map((a) => ({ key: a.key, label: a.label, help: a.help ?? null, channel: !!a.channel, fields: a.fields ?? [] })), posts: postsOf(gid, m), ...getModule(gid, m) }));
   });
 
   // Builds the LOGS category and the log channels, then turns the Logging module on.
@@ -60,6 +60,19 @@ export default async function adminRoutes(app) {
     const saved = saveModule(gid, mod, d.enabled, d.config);
     await syncCommands(gid);
     return saved;
+  });
+
+  // Runs a panel action of a module (post a panel, draw a winner...). The saved config is used, so save first.
+  app.post('/api/admin/guilds/:gid/modules/:name/actions/:key', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req, reply) => {
+    const gid = guildParam(req, reply);
+    if (!gid) return;
+    const mod = findModule(req.params.name);
+    if (!mod) return reply.code(404).send({ error: 'not_found' });
+    try {
+      return await runAction(gid, mod, req.params.key, z.object({ channelId: z.string().optional() }).passthrough().parse(req.body ?? {}));
+    } catch (e) {
+      return reply.code(e.code ?? 400).send({ error: 'action', message: e.message });
+    }
   });
 
   // ---- Site settings ------------------------------------------------------

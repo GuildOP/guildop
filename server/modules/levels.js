@@ -2,6 +2,7 @@ import { EmbedBuilder, SlashCommandBuilder } from 'discord.js';
 import { z } from 'zod';
 import { all, get, run } from '../db.js';
 import { fill, tr } from '../i18n.js';
+import { v2 } from '../v2.js';
 
 const snowflake = z.string().regex(/^\d{17,20}$/);
 
@@ -35,6 +36,12 @@ export default {
     announceMessage: z.string().max(500).default('GG {user}, you reached **level {level}**!'),
     rewards: z.array(z.object({ level: z.number().int().min(1).max(500), roleId: snowflake })).max(25).default([]),
     ignoredChannels: z.array(snowflake).max(25).default([]),
+    noXpRoles: z.array(snowflake).max(10).default([]),
+    boostRoles: z.array(snowflake).max(10).default([]),
+    boostFactor: z.number().min(1).max(5).default(1.5),
+    stackRewards: z.boolean().default(true),
+    style: z.enum(['card', 'text']).default('card'),
+    color: z.string().regex(/^#[0-9a-f]{6}$/i).default('#5865f2'),
   }),
   fields: [
     { key: 'xpMin', type: 'number', label: { en: 'Minimum XP per message', fr: 'XP minimum par message' } },
@@ -43,17 +50,36 @@ export default {
     { key: 'announce', type: 'bool', label: { en: 'Announce level ups', fr: 'Annoncer les montées de niveau' } },
     { key: 'announceChannel', type: 'channel', label: { en: 'Announcement channel (empty = same channel)', fr: "Salon d'annonce (vide = même salon)" } },
     { key: 'announceMessage', type: 'textarea', label: { en: 'Announcement message', fr: "Message d'annonce" }, help: { en: 'Variables: {user} {level}', fr: 'Variables : {user} {level}' } },
+    { key: 'style', type: 'select', label: { en: 'Level-up message look', fr: 'Apparence du message de niveau' }, options: [{ value: 'card', label: { en: 'Card (Components V2)', fr: 'Carte (Components V2)' } }, { value: 'text', label: { en: 'Plain text', fr: 'Texte simple' } }] },
+    { key: 'color', type: 'color', label: { en: 'Card color', fr: 'Couleur de la carte' } },
+    { key: 'noXpRoles', type: 'roles', label: { en: 'Roles that earn no XP', fr: "Rôles qui ne gagnent pas d'XP" } },
+    { key: 'boostRoles', type: 'roles', label: { en: 'Roles that earn more XP (boosters, supporters)', fr: "Rôles qui gagnent plus d'XP (boosters, soutiens)" } },
+    { key: 'boostFactor', type: 'number', label: { en: 'XP multiplier for those roles (1 to 5)', fr: "Multiplicateur d'XP pour ces rôles (1 à 5)" } },
+    { key: 'stackRewards', type: 'bool', label: { en: 'Keep older reward roles (off = only the highest one)', fr: 'Garder les anciens rôles de récompense (désactivé = seulement le plus haut)' } },
     { key: 'rewards', type: 'rewards', label: { en: 'Role rewards', fr: 'Rôles en récompense' } },
     { key: 'ignoredChannels', type: 'channels', label: { en: 'Channels that give no XP', fr: "Salons sans XP" } },
   ],
+  actions: [{
+    key: 'leaderboard',
+    channel: true,
+    label: { en: 'Post the leaderboard', fr: 'Publier le classement' },
+    help: { en: 'Posts the top 10. Publish again in the same channel to refresh it.', fr: 'Publie le top 10. Publie de nouveau dans le même salon pour le rafraîchir.' },
+    async run({ cfg, guildId, publish }) {
+      const rows = leaderboard(guildId, 10);
+      const medal = ['🥇', '🥈', '🥉'];
+      const lines = rows.map((r, n) => `${medal[n] ?? `**${n + 1}.**`} <@${r.user_id}> · ${tr({ en: 'Level', fr: 'Niveau' })} ${r.level} · ${r.xp} XP`).join('\n') || '—';
+      await publish(v2.msg(v2.card({ color: v2.hex(cfg.color), parts: [v2.text(`## 🏆 ${tr({ en: 'Leaderboard', fr: 'Classement' })}\n${lines}`), v2.text(`-# ${tr({ en: 'Updated', fr: 'Mis à jour' })} <t:${Math.floor(Date.now() / 1000)}:R>`)] })));
+    },
+  }],
   events: {
     async messageCreate({ cfg, guildId }, message) {
-      if (message.author.bot || !message.member || cfg.ignoredChannels.includes(message.channelId)) return;
+      if (message.author.bot || !message.member || cfg.ignoredChannels.includes(message.channelId) || cfg.noXpRoles.some((r) => message.member.roles.cache.has(r))) return;
       const now = Math.floor(Date.now() / 1000);
       const row = get('SELECT xp, level, last_xp_at FROM levels WHERE guild_id = ? AND user_id = ?', guildId, message.author.id);
       if (row && now - row.last_xp_at < cfg.cooldown) return;
       const lo = Math.min(cfg.xpMin, cfg.xpMax);
-      const gain = lo + Math.floor(Math.random() * (Math.max(cfg.xpMin, cfg.xpMax) - lo + 1));
+      const base = lo + Math.floor(Math.random() * (Math.max(cfg.xpMin, cfg.xpMax) - lo + 1));
+      const gain = Math.round(base * (cfg.boostRoles.some((r) => message.member.roles.cache.has(r)) ? cfg.boostFactor : 1));
       const xp = (row?.xp ?? 0) + gain;
       const level = progress(xp).level;
       run(
@@ -63,10 +89,20 @@ export default {
       );
       if (level <= (row?.level ?? 0)) return;
       const earned = cfg.rewards.filter((r) => r.level <= level && message.guild.roles.cache.has(r.roleId)).map((r) => r.roleId);
-      if (earned.length) await message.member.roles.add(earned, 'GuildOP level reward').catch(() => {});
+      const top = cfg.rewards.filter((r) => r.level <= level && message.guild.roles.cache.has(r.roleId)).sort((a, b) => b.level - a.level)[0]?.roleId;
+      const give = cfg.stackRewards ? earned : (top ? [top] : []);
+      if (give.length) await message.member.roles.add(give, 'GuildOP level reward').catch(() => {});
+      if (!cfg.stackRewards) {
+        const old = cfg.rewards.map((r) => r.roleId).filter((r) => r !== top && message.member.roles.cache.has(r));
+        if (old.length) await message.member.roles.remove(old, 'GuildOP level reward').catch(() => {});
+      }
       if (cfg.announce) {
         const ch = (cfg.announceChannel && message.guild.channels.cache.get(cfg.announceChannel)) || message.channel;
-        await ch.send({ content: fill(cfg.announceMessage, { user: `<@${message.author.id}>`, level }), allowedMentions: { users: [message.author.id] } }).catch(() => {});
+        const body = fill(cfg.announceMessage, { user: `<@${message.author.id}>`, level });
+        const payload = cfg.style === 'card'
+          ? v2.msg(v2.card({ color: v2.hex(cfg.color), parts: [v2.section(`### ⬆️ ${tr({ en: 'Level', fr: 'Niveau' })} ${level}\n${body}`, v2.thumb(message.author.displayAvatarURL({ size: 128 })))] }), { users: [message.author.id] })
+          : { content: body, allowedMentions: { users: [message.author.id] } };
+        await ch.send(payload).catch(() => {});
       }
     },
   },

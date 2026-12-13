@@ -100,6 +100,12 @@ const migrations = [
   `
   CREATE TABLE module_migrations (module TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (module, n));
   `,
+  `
+  CREATE TABLE module_posts (
+    guild_id TEXT NOT NULL, module TEXT NOT NULL, key TEXT NOT NULL, channel_id TEXT NOT NULL, message_id TEXT NOT NULL,
+    PRIMARY KEY (guild_id, module, key)
+  );
+  `,
 ];
 
 const version = get('PRAGMA user_version').user_version;

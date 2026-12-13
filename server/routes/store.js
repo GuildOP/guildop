@@ -3,6 +3,7 @@ import { mainAdminGuard } from '../guards.js';
 import { catalog, install, installedOnDisk, uninstall, validName } from '../installer.js';
 import { loadErrors } from '../installed.js';
 import { modules } from '../modules/index.js';
+import { restartBot } from '../bot.js';
 
 const BUILTIN = new Set(['embeds', 'welcome', 'autoroles', 'levels', 'moderation']);
 const limit = { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } };
@@ -24,7 +25,7 @@ export default async function storeRoutes(app) {
       items: items.map((m) => ({ ...m, installed: onDisk.has(m.name), active: loaded().includes(m.name) })),
       errors: loadErrors,
       restartNeeded: restartNeeded(),
-      canRestart: !!process.env.INVOCATION_ID,
+      canRestart: true,
       builtin: [...BUILTIN],
     };
   });
@@ -41,10 +42,9 @@ export default async function storeRoutes(app) {
     return { ok: true };
   });
 
-  // Under systemd the service comes straight back (Restart=always).
-  app.post('/api/admin/restart', { ...pre, ...limit }, async (req, reply) => {
-    if (!process.env.INVOCATION_ID) return reply.code(400).send({ error: 'manual', message: 'Restart GuildOP yourself: sudo systemctl restart guildop' });
-    setTimeout(() => process.exit(0), 300);
+  // Restarts the bot only: the website keeps answering.
+  app.post('/api/admin/restart', { ...pre, ...limit }, async () => {
+    await restartBot();
     return { ok: true };
   });
 }

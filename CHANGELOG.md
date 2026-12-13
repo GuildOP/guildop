@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.7.0
+
+- Restart now restarts only the bot: modules are reloaded from disk and the website keeps answering.
+- Modules are managed from the panel, not with slash commands. A module can list panel actions (post a panel, start a giveaway, create a poll) and the panel shows them at the top of its settings.
+- Components V2 for modules: a small helper (v2) gives modules cards, sections, galleries and buttons.
+- New field types in module settings: dropdown, color, single role, repeatable lists, and tabs.
+- The Modules page uses compact tiles with search.
+- Welcome, Levels and Auto roles got more options (card style, banner, role ping, boosts, delay, leaderboard post).
+
 ## 1.6.0
 
 - New built-in Logging module: every entry of Discord's audit log is posted in the right one of seven log channels, plus message edits and deletes with their text, joins, leaves and voice activity. One click in Admin, Modules creates the private LOGS category and the channels. The bot now also uses the Guild Moderation and Guild Voice States intents (neither needs approval).

@@ -63,7 +63,7 @@ export async function startBot(onReady) {
     console.warn('DISCORD_TOKEN is empty: the website runs, the bot does not.');
     return;
   }
-  client.once('clientReady', async () => {
+  const onClientReady = async () => {
     console.log(`Bot online as ${client.user.tag}`);
     for (const id of config.guilds) {
       const g = client.guilds.cache.get(id);
@@ -71,7 +71,7 @@ export async function startBot(onReady) {
       else await g.members.fetch().catch((e) => console.warn(`Member list of ${g.name}: ${e.message}`));
     }
     await onReady?.();
-  });
+  };
+  client.once('clientReady', onClientReady);
   await client.login(config.DISCORD_TOKEN);
 }
-
