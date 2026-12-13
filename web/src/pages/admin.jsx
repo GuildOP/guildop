@@ -179,34 +179,41 @@ function ModuleRow({ idx, gid, mod, meta, open, onToggle, onState, onSetup }) {
   const logSet = mod.name === 'logging' ? ['messages', 'members', 'moderation', 'voice', 'channels', 'roles', 'server'].filter((k) => cfg[k]).length : 0;
   return (
     <div className={`mod-card${enabled ? ' is-on' : ''}${open ? ' is-open' : ''}`}>
-      <div className="mod-banner"><em>{meta_}</em><span>{String(idx).padStart(2, '0')}</span></div>
-      <div className="mod-top">
-        <span className="mod-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={ICON[mod.name] ?? ICON_DEFAULT} /></svg></span>
-        <div className="mod-id"><strong>{L(mod.title)}</strong></div>
-        <label className="hw" title={enabled ? t('modOn') : t('modOff')}>
-          <input type="checkbox" checked={enabled} onChange={(e) => flip(e.target.checked)} aria-label={L(mod.title)} /><i />
-        </label>
-      </div>
-      <p className="mod-desc">{L(mod.description)}</p>
-      <div className="blips">
-        <Blip kind={enabled ? 'ok' : 'mute'} title={enabled ? t('blipOnT') : t('blipOffT')} text={enabled ? t('blipOnD') : t('blipOffD')} />
-        {mod.commands.length > 0 && <Blip kind="info" title={`${mod.commands.length} ${mod.commands.length === 1 ? t('modCmd') : t('modCmds')}`} text={mod.commands.map((c) => '/' + c).join('  ')} mono />}
-        {mod.name === 'logging' && <Blip kind={logSet === 7 ? 'ok' : 'warn'} title={logSet === 7 ? t('blipLogOkT') : t('blipLogWarnT')} text={`${logSet}/7 ${t('logSet')}`} />}
-      </div>
-      {mod.name === 'logging' && <LogSetup gid={gid} cfg={cfg} onDone={onSetup} />}
-      <div className="mod-foot">
-        {mod.fields.length > 0 && (
-          <button type="button" className="mod-open" aria-expanded={open} aria-controls={id} onClick={onToggle}>
-            {t('modSettingsBtn')}<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          </button>
+      <div className="mod-in">
+        <div className="mod-head">
+          <div className="mod-tab">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICON[mod.name] ?? ICON_DEFAULT} /></svg>
+            <strong>{L(mod.title)}</strong>
+          </div>
+          <span className="mod-idx">{String(idx).padStart(2, '0')}</span>
+          <label className="hw" title={enabled ? t('modOn') : t('modOff')}>
+            <input type="checkbox" checked={enabled} onChange={(e) => flip(e.target.checked)} aria-label={L(mod.title)} /><i />
+          </label>
+        </div>
+        <div className="mod-body">
+          <p className="mod-desc">{L(mod.description)}</p>
+          <div className="blips">
+            <Blip kind={enabled ? 'ok' : 'mute'} title={enabled ? t('blipOnT') : t('blipOffT')} text={enabled ? t('blipOnD') : t('blipOffD')} />
+            {mod.commands.length > 0 && <Blip kind="info" title={`${mod.commands.length} ${mod.commands.length === 1 ? t('modCmd') : t('modCmds')}`} text={mod.commands.map((c) => '/' + c).join('  ')} mono />}
+            {mod.name === 'logging' && <Blip kind={logSet === 7 ? 'ok' : 'warn'} title={logSet === 7 ? t('blipLogOkT') : t('blipLogWarnT')} text={`${logSet}/7 ${t('logSet')}`} />}
+          </div>
+          {mod.name === 'logging' && <LogSetup gid={gid} cfg={cfg} onDone={onSetup} />}
+        </div>
+        <div className="mod-foot">
+          <span className="mod-src">{meta_}</span>
+          {mod.fields.length > 0 && (
+            <button type="button" className="mod-open" aria-expanded={open} aria-controls={id} onClick={onToggle}>
+              {t('modSettingsBtn')}<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </button>
+          )}
+        </div>
+        {open && mod.fields.length > 0 && (
+          <form id={id} className="form mod-form" onSubmit={submit}>
+            {mod.fields.map((f) => <Field key={f.key} f={f} value={cfg[f.key]} meta={meta} onChange={(v) => setCfg({ ...cfg, [f.key]: v })} />)}
+            <div className="row"><button className="btn primary">{t('save')}</button><SaveState s={s} /></div>
+          </form>
         )}
       </div>
-      {open && mod.fields.length > 0 && (
-        <form id={id} className="form mod-form" onSubmit={submit}>
-          {mod.fields.map((f) => <Field key={f.key} f={f} value={cfg[f.key]} meta={meta} onChange={(v) => setCfg({ ...cfg, [f.key]: v })} />)}
-          <div className="row"><button className="btn primary">{t('save')}</button><SaveState s={s} /></div>
-        </form>
-      )}
     </div>
   );
 }
