@@ -14,6 +14,7 @@ export const dict = {
     staffEmpty: 'No staff to show yet.', openInDiscord: 'Open in Discord', previewHidden: 'Messages look empty: turn on "Message Content Intent" in the Developer Portal, set MESSAGE_CONTENT=1 in .env and restart.',
     // admin
     modules: 'Modules', siteSettings: 'Site', pages: 'Pages', blogPosts: 'News posts', feeds: 'Channel feeds', embeds: 'Embeds',
+    modActive: 'active', modAll: 'All', modOn: 'ON', modOff: 'OFF', modNone: 'No module here.', expandAll: 'Expand all', collapseAll: 'Collapse all', modStore: 'store', modBuiltin: 'built-in', modCmd: 'command', modCmds: 'commands', modConfigure: 'Configure', modHide: 'Hide settings', modSettings: 'settings',
     enabled: 'Enabled', newItem: 'New', published: 'Published', draft: 'Draft', inNav: 'Show in menu', body: 'Content (Markdown)', excerpt: 'Summary', cover: 'Cover image URL (https)', position: 'Order',
     siteName: 'Site name', tagline: 'Tagline', description: 'Description', accentColor: 'Accent color', invite: 'Discord invite link', footer: 'Footer text', siteLanguage: 'Language of the site and the bot',
     newsName: 'Name of the news section', newsNameHelp: 'Empty = "News". Call it Blog, Announcements, Updates…', staffName: 'Name of the staff page', staffRoles: 'Staff roles to show (in this order)', staffPublic: 'Staff page visible to everyone', membersPublic: 'Members list visible to everyone',
@@ -44,6 +45,7 @@ export const dict = {
     notFound: 'Page introuvable', serverError: 'Une erreur est survenue.', loading: 'Chargement…', previous: 'Précédent', next: 'Suivant', page: 'Page',
     staffEmpty: "Aucun membre de l'équipe à afficher.", openInDiscord: 'Ouvrir dans Discord', previewHidden: 'Les messages semblent vides : active « Message Content Intent » dans le portail développeur, mets MESSAGE_CONTENT=1 dans .env et redémarre.',
     modules: 'Modules', siteSettings: 'Site', pages: 'Pages', blogPosts: 'Articles', feeds: 'Fils de salons', embeds: 'Embeds',
+    modActive: 'actifs', modAll: 'Tous', modOn: 'ACTIF', modOff: 'INACTIF', modNone: 'Aucun module ici.', expandAll: 'Tout ouvrir', collapseAll: 'Tout fermer', modStore: 'boutique', modBuiltin: 'intégré', modCmd: 'commande', modCmds: 'commandes', modConfigure: 'Configurer', modHide: 'Masquer les réglages', modSettings: 'réglages',
     enabled: 'Activé', newItem: 'Nouveau', published: 'Publié', draft: 'Brouillon', inNav: 'Afficher dans le menu', body: 'Contenu (Markdown)', excerpt: 'Résumé', cover: "URL de l'image de couverture (https)", position: 'Ordre',
     siteName: 'Nom du site', tagline: 'Slogan', description: 'Description', accentColor: "Couleur d'accent", invite: "Lien d'invitation Discord", footer: 'Texte du pied de page', siteLanguage: 'Langue du site et du bot',
     newsName: 'Nom de la section nouvelles', newsNameHelp: 'Vide = « Actualités ». Appelle-la Blogue, Annonces, Mises à jour…', staffName: "Nom de la page d'équipe", staffRoles: "Rôles d'équipe à afficher (dans cet ordre)", staffPublic: "Page d'équipe visible par tous", membersPublic: 'Liste des membres visible par tous',

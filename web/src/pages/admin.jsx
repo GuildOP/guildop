@@ -71,40 +71,88 @@ function Modules() {
   );
 }
 
+// Each module gets a family (color) and a glyph. Unknown modules from the store fall back to "extra".
+const FAMILY = {
+  moderation: 'guard', automod: 'guard', logs: 'guard', verification: 'guard',
+  welcome: 'social', autoroles: 'social', levels: 'social', birthdays: 'social', rolebuttons: 'social', starboard: 'social',
+  giveaways: 'fun', polls: 'fun', suggestions: 'fun', tickets: 'fun', reminders: 'fun', tags: 'fun', embeds: 'fun',
+};
+const GLYPH = { moderation: '⚔', automod: '🛡', logs: '☰', verification: '✔', welcome: '👋', autoroles: '⚑', levels: '▲', birthdays: '🎂', rolebuttons: '◉', starboard: '★', giveaways: '🎁', polls: '▤', suggestions: '💡', tickets: '🎫', reminders: '⏰', tags: '#', embeds: '▣' };
+const FAMILY_LABEL = { guard: { en: 'Safety', fr: 'Sécurité' }, social: { en: 'Community', fr: 'Communauté' }, fun: { en: 'Engagement', fr: 'Engagement' }, extra: { en: 'Extra', fr: 'Extra' } };
+
 function GuildModules({ gid }) {
   const { t } = useApp();
   const meta = useAsync(() => api(`/admin/guilds/${gid}/meta`), [gid]);
   const mods = useAsync(() => api(`/admin/guilds/${gid}/modules`), [gid]);
+  const [filter, setFilter] = useState('all');
+  const [open, setOpen] = useState(() => new Set());
+  const [on, setOn] = useState({});
   if (meta.loading || mods.loading) return <Loading />;
+  const isOn = (m) => on[m.name] ?? m.enabled;
+  const shown = mods.data.filter((m) => filter === 'all' || (filter === 'on') === isOn(m));
+  const count = mods.data.filter(isOn).length;
+  const toggle = (name) => setOpen((s) => { const n = new Set(s); n.has(name) ? n.delete(name) : n.add(name); return n; });
   return (
     <>
       {meta.data.channels.length === 0 && <div className="alert">{t('botOffline')}</div>}
-      {mods.data.map((m) => <ModuleCard key={m.name} gid={gid} mod={m} meta={meta.data} />)}
+      <div className="mod-bar">
+        <div className="mod-stat"><b>{count}</b><span>/ {mods.data.length} {t('modActive')}</span><i className="mod-meter"><u style={{ width: `${(count / Math.max(1, mods.data.length)) * 100}%` }} /></i></div>
+        <div className="seg" role="group">
+          {[['all', t('modAll')], ['on', t('modOn')], ['off', t('modOff')]].map(([k, l]) => <button key={k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>{l}</button>)}
+        </div>
+        <div className="grow" />
+        <button className="btn ghost sm" onClick={() => setOpen(new Set(shown.map((m) => m.name)))}>⊞ {t('expandAll')}</button>
+        <button className="btn ghost sm" onClick={() => setOpen(new Set())}>⊟ {t('collapseAll')}</button>
+      </div>
+      {shown.map((m) => <ModuleCard key={m.name} gid={gid} mod={m} meta={meta.data} open={open.has(m.name)} onToggle={() => toggle(m.name)} onState={(v) => setOn((s) => ({ ...s, [m.name]: v }))} />)}
+      {shown.length === 0 && <div className="empty">{t('modNone')}</div>}
     </>
   );
 }
 
-function ModuleCard({ gid, mod, meta }) {
+function ModuleCard({ gid, mod, meta, open, onToggle, onState }) {
   const { t, locale } = useApp();
-  const [open, setOpen] = useState(false);
   const [enabled, setEnabled] = useState(mod.enabled);
   const [cfg, setCfg] = useState(mod.config);
   const [s, save] = useSaved();
   const L = (o) => o[locale] ?? o.en;
-  const submit = (e) => { e.preventDefault(); save(() => api(`/admin/guilds/${gid}/modules/${mod.name}`, { method: 'PUT', body: { enabled, config: cfg } })); };
+  const family = FAMILY[mod.name] ?? 'extra';
+  const put = (body) => save(() => api(`/admin/guilds/${gid}/modules/${mod.name}`, { method: 'PUT', body }));
+  const submit = (e) => { e.preventDefault(); put({ enabled, config: cfg }); };
+  const flip = (v) => { setEnabled(v); onState(v); put({ enabled: v, config: cfg }); };
+  const id = `mod-${mod.name}`;
   return (
-    <div className="card module">
+    <section className={`card module fam-${family}${enabled ? ' is-on' : ''}${open ? ' is-open' : ''}`}>
       <div className="module-head">
-        <div onClick={() => setOpen(!open)} className="grow pointer"><strong>{L(mod.title)}</strong><p className="muted">{L(mod.description)}</p></div>
-        <label className="switch"><input type="checkbox" checked={enabled} onChange={(e) => { setEnabled(e.target.checked); save(() => api(`/admin/guilds/${gid}/modules/${mod.name}`, { method: 'PUT', body: { enabled: e.target.checked, config: cfg } })); }} /><span /></label>
+        <span className="mod-glyph" aria-hidden="true">{GLYPH[mod.name] ?? '⬢'}</span>
+        <div className="mod-main">
+          <div className="mod-title"><strong>{L(mod.title)}</strong>
+            <span className="tag t-family">{L(FAMILY_LABEL[family])}</span>
+            {mod.installed ? <span className="tag t-store">{t('modStore')} v{mod.version ?? '1'}</span> : <span className="tag t-core">{t('modBuiltin')}</span>}
+            {mod.commands.length > 0 && <span className="tag t-cmd">{mod.commands.length} {mod.commands.length === 1 ? t('modCmd') : t('modCmds')}</span>}
+          </div>
+          <p className="muted">{L(mod.description)}</p>
+          {mod.commands.length > 0 && <div className="mod-cmds">{mod.commands.map((c) => <code key={c}>/{c}</code>)}</div>}
+        </div>
+        <div className="mod-side">
+          <label className={`switch big${enabled ? ' on' : ''}`} title={enabled ? t('modOn') : t('modOff')}>
+            <input type="checkbox" checked={enabled} onChange={(e) => flip(e.target.checked)} aria-label={L(mod.title)} /><span />
+          </label>
+          <b className={`mod-state ${enabled ? 'on' : 'off'}`}>{enabled ? t('modOn') : t('modOff')}</b>
+        </div>
       </div>
-      {open && (
-        <form className="form" onSubmit={submit}>
+      {mod.fields.length > 0 && <button type="button" className="mod-toggle" aria-expanded={open} aria-controls={id} onClick={onToggle}>
+        <span className="chev" aria-hidden="true">▸</span>
+        <span>{open ? t('modHide') : t('modConfigure')}</span>
+        <span className="mod-count">{mod.fields.length} {t('modSettings')}</span>
+      </button>}
+      {open && mod.fields.length > 0 && (
+        <form id={id} className="form mod-form" onSubmit={submit}>
           {mod.fields.map((f) => <Field key={f.key} f={f} value={cfg[f.key]} meta={meta} onChange={(v) => setCfg({ ...cfg, [f.key]: v })} />)}
           <div className="row"><button className="btn primary">{t('save')}</button><SaveState s={s} /></div>
         </form>
       )}
-    </div>
+    </section>
   );
 }
 
