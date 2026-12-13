@@ -79,6 +79,28 @@ const FAMILY = {
 };
 const FAMILIES = [['guard', { en: 'Safety and logs', fr: 'Sécurité et journaux' }], ['social', { en: 'Community', fr: 'Communauté' }], ['fun', { en: 'Engagement and tools', fr: 'Engagement et outils' }], ['extra', { en: 'Extra', fr: 'Extra' }]];
 
+const ICON = {
+  logging: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
+  logs: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5zM14 3v5h5M9 13h6M9 17h6',
+  moderation: 'M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z',
+  automod: 'M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3zM12 8v5M12 16h.01',
+  verification: 'M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3zM9 12l2 2 4-4',
+  welcome: 'M15 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM19 8v6M16 11h6',
+  autoroles: 'M3 12V4h8l10 10-8 8L3 12zM7.5 8.5h.01',
+  levels: 'M5 20V10M12 20V4M19 20v-7',
+  birthdays: 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7S10.5 3 8 4s-1 3 4 3zM12 7s1.5-4 4-3 1 3-4 3z',
+  giveaways: 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7S10.5 3 8 4s-1 3 4 3zM12 7s1.5-4 4-3 1 3-4 3z',
+  rolebuttons: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  starboard: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z',
+  polls: 'M4 6h10M4 12h16M4 18h7',
+  suggestions: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z',
+  tickets: 'M3 9V6h18v3a3 3 0 0 0 0 6v3H3v-3a3 3 0 0 0 0-6zM14 6v12',
+  reminders: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
+  tags: 'M5 9h14M5 15h14M10 3L8 21M16 3l-2 18',
+  embeds: 'M4 4h16v16H4zM4 9h16M9 9v11',
+};
+const ICON_DEFAULT = 'M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3zM12 12l8-4.5M12 12v9M12 12L4 7.5';
+
 function GuildModules({ gid }) {
   const { t, locale } = useApp();
   const meta = useAsync(() => api(`/admin/guilds/${gid}/meta`), [gid]);
@@ -94,8 +116,9 @@ function GuildModules({ gid }) {
   return (
     <>
       {meta.data.channels.length === 0 && <div className="alert">{t('botOffline')}</div>}
+      <div className="mod-stage">
       <div className="mod-bar">
-        <span className="muted">{count} / {mods.data.length} {t('modActive')}</span>
+        <div className="mod-read"><b>{String(count).padStart(2, '0')}</b><i>/ {String(mods.data.length).padStart(2, '0')}</i><span>{t('modActive')}</span></div>
         <div className="seg" role="group">
           {[['all', t('modAll')], ['on', t('modOn')], ['off', t('modOff')]].map(([k, l]) => <button key={k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>{l}</button>)}
         </div>
@@ -108,14 +131,15 @@ function GuildModules({ gid }) {
         if (!list.length) return null;
         return (
           <section key={fam} className="mod-group">
-            <h3>{label[locale] ?? label.en}</h3>
-            <div className="mod-list">
+            <h3><span>{label[locale] ?? label.en}</span><em>{String(list.length).padStart(2, '0')}</em></h3>
+            <div className="mod-grid">
               {list.map((m) => <ModuleRow key={m.name} gid={gid} mod={m} meta={meta.data} onSetup={() => { meta.reload(); mods.reload(); }} open={open.has(m.name)} onToggle={() => toggle(m.name)} onState={(v) => setOn((s) => ({ ...s, [m.name]: v }))} />)}
             </div>
           </section>
         );
       })}
       {shown.length === 0 && <div className="empty">{t('modNone')}</div>}
+      </div>
     </>
   );
 }
@@ -149,25 +173,25 @@ function ModuleRow({ gid, mod, meta, open, onToggle, onState, onSetup }) {
   const id = `mod-${mod.name}`;
   const meta_ = [mod.installed ? `${t('modStore')} v${mod.version ?? '1'}` : t('modBuiltin'), mod.commands.length ? `${mod.commands.length} ${mod.commands.length === 1 ? t('modCmd') : t('modCmds')}` : null].filter(Boolean).join(' · ');
   return (
-    <div className={`mod-row${enabled ? ' is-on' : ''}${open ? ' is-open' : ''}`}>
-      <div className="mod-line">
-        <div className="mod-info">
-          <div className="mod-name"><strong>{L(mod.title)}</strong><span className="mod-meta">{meta_}</span></div>
-          <p className="muted">{L(mod.description)}</p>
-          {mod.commands.length > 0 && <p className="mod-cmds">{mod.commands.map((c) => <code key={c}>/{c}</code>)}</p>}
-        </div>
-        <div className="mod-ctl">
-          {mod.fields.length > 0 && (
-            <button type="button" className="mod-open" aria-expanded={open} aria-controls={id} onClick={onToggle}>
-              {t('modSettingsBtn')}<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            </button>
-          )}
-          <label className="switch" title={enabled ? t('modOn') : t('modOff')}>
-            <input type="checkbox" checked={enabled} onChange={(e) => flip(e.target.checked)} aria-label={L(mod.title)} /><span />
-          </label>
-        </div>
+    <div className={`mod-card${enabled ? ' is-on' : ''}${open ? ' is-open' : ''}`}>
+      <div className="mod-top">
+        <span className="mod-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={ICON[mod.name] ?? ICON_DEFAULT} /></svg></span>
+        <div className="mod-id"><strong>{L(mod.title)}</strong><span className="mod-meta">{meta_}</span></div>
+        <label className="hw" title={enabled ? t('modOn') : t('modOff')}>
+          <input type="checkbox" checked={enabled} onChange={(e) => flip(e.target.checked)} aria-label={L(mod.title)} /><i />
+        </label>
       </div>
+      <p className="mod-desc">{L(mod.description)}</p>
+      {mod.commands.length > 0 && <p className="mod-cmds">{mod.commands.map((c) => <code key={c}>/{c}</code>)}</p>}
       {mod.name === 'logging' && <LogSetup gid={gid} cfg={cfg} onDone={onSetup} />}
+      <div className="mod-foot">
+        <span className="mod-state"><span className="led" />{enabled ? t('modOn') : t('modOff')}</span>
+        {mod.fields.length > 0 && (
+          <button type="button" className="mod-open" aria-expanded={open} aria-controls={id} onClick={onToggle}>
+            {t('modSettingsBtn')}<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </button>
+        )}
+      </div>
       {open && mod.fields.length > 0 && (
         <form id={id} className="form mod-form" onSubmit={submit}>
           {mod.fields.map((f) => <Field key={f.key} f={f} value={cfg[f.key]} meta={meta} onChange={(v) => setCfg({ ...cfg, [f.key]: v })} />)}
