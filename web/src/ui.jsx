@@ -19,9 +19,21 @@ export function useAsync(fn, deps) {
 
 export const Avatar = ({ src, size = 40, alt = '' }) => <img className="avatar" src={src} width={size} height={size} alt={alt} loading="lazy" />;
 
+// A code block with a Copy button, so a command or a prompt can be taken in one click.
+const textOf = (node) => (node == null || typeof node === 'boolean' ? '' : typeof node === 'object' ? (Array.isArray(node) ? node.map(textOf).join('') : textOf(node.props?.children)) : String(node));
+
+function CodeBlock({ children }) {
+  const [done, setDone] = useState(false);
+  const text = textOf(children).replace(/\n$/, '');
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(text); setDone(true); setTimeout(() => setDone(false), 1500); } catch { /* clipboard blocked: the text can still be selected */ }
+  };
+  return <div className="codeblock"><button type="button" className="copy" onClick={copy}>{done ? '✓' : 'Copy'}</button><pre>{children}</pre></div>;
+}
+
 export const Markdown = ({ children }) => (
   <div className="md">
-    <ReactMarkdown remarkPlugins={[remarkGfm]} components={{ a: ({ href = '', ...p }) => (href.startsWith('/') ? <a href={href} {...p} /> : <a href={href} {...p} target="_blank" rel="noopener noreferrer nofollow" />) }}>{children}</ReactMarkdown>
+    <ReactMarkdown remarkPlugins={[remarkGfm]} components={{ pre: CodeBlock, a: ({ href = '', ...p }) => (href.startsWith('/') ? <a href={href} {...p} /> : <a href={href} {...p} target="_blank" rel="noopener noreferrer nofollow" />) }}>{children}</ReactMarkdown>
   </div>
 );
 

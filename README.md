@@ -131,7 +131,9 @@ Do not want it? Put `ANNOUNCE_INSTANCE=0` in `.env` before the first start. It i
 - *Site does not load over HTTPS*: wait a minute after setup, and check the Cloudflare record is **DNS only** and points to your IP. `sudo journalctl -u caddy -n 50`.
 - *"You must be a member of our Discord server"*: you must be in the server whose ID is `GUILD_ID`.
 
-## Let Claude do it
+## Let Claude or ChatGPT do it
+A more complete prompt, covering the server check, DNS, the Discord application, dependencies, backups and verification, is in the docs: **Docs, Let Claude or ChatGPT set it up for you!** ([docs/site/08-ai-setup.md](docs/site/08-ai-setup.md)). The short version:
+
 Do you use Claude Code (or another AI assistant with a terminal)? Open it on the server and paste this:
 
 ```text
