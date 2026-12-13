@@ -342,6 +342,8 @@ function Store() {
   const [data, setData] = useState(null);
   const [err, setErr] = useState(null);
   const [busy, setBusy] = useState(null);
+  const [filter, setFilter] = useState('all');
+  const [query, setQuery] = useState('');
   const load = () => api('/admin/store').then(setData).catch((e) => setErr(e));
   useEffect(() => { load(); }, []);
   const act = async (name, fn) => { setBusy(name); try { await fn(); await load(); } catch (e) { setErr(e); } setBusy(null); };
@@ -349,10 +351,20 @@ function Store() {
   if (err && !data) return <div className="alert">{t('storeUnavailable')} ({err.message ?? err.status})</div>;
   if (!data) return <div className="center-block"><div className="spinner" /></div>;
   const pick = (o) => o?.[locale] ?? o?.en;
+  const q = query.trim().toLowerCase();
+  const shown = data.items.filter((m) => (filter === 'all' || (filter === 'in') === !!m.installed) && (!q || `${m.name} ${pick(m.title)} ${pick(m.description)}`.toLowerCase().includes(q)));
   return (
     <div>
       <h2>{t('store')}</h2>
       <p className="muted">{t('storeHelp')}</p>
+      <div className="mod-bar">
+        <div className="mod-read"><b>{String(data.items.filter((m) => m.installed).length).padStart(2, '0')}</b><i>/ {String(data.items.length).padStart(2, '0')}</i><span>{t('stInstalled')}</span></div>
+        <div className="seg" role="group">
+          {[['all', t('modAll')], ['in', t('stInstalled')], ['out', t('stAvailable')]].map(([k, l]) => <button key={k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>{l}</button>)}
+        </div>
+        <span className="grow" />
+        <input className="input search" placeholder={t('stSearch')} value={query} onChange={(e) => setQuery(e.target.value)} />
+      </div>
       {err && <div className="alert">{err.message}</div>}
       {data.restartNeeded && (
         <div className="alert">
@@ -360,21 +372,33 @@ function Store() {
         </div>
       )}
       {data.errors.map((e) => <div className="alert" key={e.name}>{e.name}: {e.error}</div>)}
-      <div className="grid">
-        {data.items.map((m) => (
-          <div className="card pad" key={m.name}>
-            <h3>{pick(m.title)} <span className="pill">v{m.version}</span>{m.active && <span className="pill on">{t('active')}</span>}</h3>
-            <p className="muted">{pick(m.description)}</p>
-            {m.commands?.length > 0 && <p className="small mono">{m.commands.join('  ')}</p>}
-            <details><summary>{t('howToSetup')}</summary><ol>{pick(m.setup)?.map((x, i) => <li key={i}>{x}</li>)}</ol>{m.botPermissions?.length > 0 && <p className="small">{t('needsPerms')}: {m.botPermissions.join(', ')}</p>}</details>
-            <div className="row">
-              {m.installed
-                ? <button className="btn ghost" disabled={busy === m.name} onClick={() => act(m.name, () => api(`/admin/store/${m.name}`, { method: 'DELETE' }))}>{t('uninstall')}</button>
-                : <button className="btn primary" disabled={busy === m.name} onClick={() => act(m.name, () => api(`/admin/store/${m.name}/install`, { method: 'POST' }))}>{t('install')}</button>}
+      <div className="mod-grid st-grid">
+        {shown.map((m) => (
+          <div className={`mod-card st-card${m.installed ? ' is-on' : ''}`} key={m.name}>
+            <div className="mod-in">
+              <div className="mod-head">
+                <div className="mod-tab">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICON[m.name] ?? ICON_DEFAULT} /></svg>
+                  <strong>{pick(m.title)}</strong>
+                </div>
+                <span className="mod-idx">v{m.version}</span>
+              </div>
+              <div className="mod-body">
+                <p className="mod-desc clamp">{pick(m.description)}</p>
+                {m.commands?.length > 0 && <p className="st-cmds">{m.commands.slice(0, 5).map((c) => <code key={c}>{c}</code>)}{m.commands.length > 5 && <code>+{m.commands.length - 5}</code>}</p>}
+                <details className="st-setup"><summary>{t('howToSetup')}</summary><ol>{pick(m.setup)?.map((x, i) => <li key={i}>{x}</li>)}</ol>{m.botPermissions?.length > 0 && <p className="small">{t('needsPerms')}: {m.botPermissions.join(', ')}</p>}</details>
+              </div>
+              <div className="mod-foot">
+                <span className="mod-src">{m.active ? t('active') : m.installed ? t('stInstalled') : t('stAvailable')}</span>
+                {m.installed
+                  ? <button className="mod-open" disabled={busy === m.name} onClick={() => act(m.name, () => api(`/admin/store/${m.name}`, { method: 'DELETE' }))}>{t('uninstall')}</button>
+                  : <button className="mod-open go" disabled={busy === m.name} onClick={() => act(m.name, () => api(`/admin/store/${m.name}/install`, { method: 'POST' }))}>{t('install')}</button>}
+              </div>
             </div>
           </div>
         ))}
       </div>
+      {shown.length === 0 && <div className="empty">{t('modNone')}</div>}
     </div>
   );
 }
