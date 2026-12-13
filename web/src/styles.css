@@ -339,3 +339,38 @@ html[data-theme='light'] .mod-head { background-image: repeating-linear-gradient
 .sheet-actions { position: sticky; bottom: 0; margin: 0 -22px; padding: 14px 22px; background: var(--card); border-top: 1px solid var(--line); z-index: 2; }
 html[data-theme='light'] .sheet-back { background: rgba(30,40,80,.4); }
 @media (prefers-reduced-motion: reduce) { .sheet-scroll > *, .sheet .mod-form > * { animation: none; } }
+
+/* Performance: no blend modes, blur or per-card grain on the modules page */
+.mod-stage { background-blend-mode: normal; }
+.mod-stage::before { mix-blend-mode: normal; opacity: .03; }
+.mod-in::before { display: none; }
+.mod-card, .mod-card:not(.sheet):hover { transition: none; transform: none; }
+.mod-card:hover { background: var(--accent); }
+.sheet-back { backdrop-filter: none; background: rgba(3,5,9,.8); }
+.sheet { filter: none; will-change: transform; }
+.blip.warn .dot::after, .blip.info .dot::after { animation: none; display: none; }
+html[data-theme='light'] .sheet-back { background: rgba(30,40,80,.55); }
+
+/* Global panel skin: chamfered surfaces, slanted tabs, mono labels. Applies to the whole app. */
+.card, .alert, .dash-nav {
+  --edge: var(--line); --k: 10px; border-color: var(--edge);
+  clip-path: polygon(0 0, calc(100% - var(--k)) 0, 100% var(--k), 100% 100%, var(--k) 100%, 0 calc(100% - var(--k)));
+  background-image:
+    linear-gradient(to bottom left, transparent calc(50% - .6px), var(--edge) calc(50% - .6px), var(--edge) calc(50% + .6px), transparent calc(50% + .6px)),
+    linear-gradient(to bottom left, transparent calc(50% - .6px), var(--edge) calc(50% - .6px), var(--edge) calc(50% + .6px), transparent calc(50% + .6px));
+  background-position: top right, bottom left; background-size: var(--k) var(--k); background-repeat: no-repeat;
+}
+a.card:hover { --edge: var(--accent); transform: none; box-shadow: none; }
+.alert { --edge: var(--red); }
+.card.pad, .card .card { --k: 8px; }
+
+.btn { border-radius: 2px; letter-spacing: .03em; --k: 7px; clip-path: polygon(var(--k) 0, 100% 0, calc(100% - var(--k)) 100%, 0 100%); padding-left: 22px; padding-right: 22px; }
+.btn.ghost { border-color: transparent; background: var(--hover); }
+.input { border-radius: 2px; }
+.seg, .seg button { border-radius: 2px; }
+
+.dash-nav .dash-link { border-radius: 0; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; }
+.dash-nav .dash-link.on { color: var(--on); background: var(--accent); font-style: italic; clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
+.dash-body h2 { font: 700 .95rem var(--mono); letter-spacing: .14em; text-transform: uppercase; } .dash-body h2::before { content: '// '; color: var(--accent); }
+.page-head h1 { font-style: italic; text-transform: uppercase; letter-spacing: .05em; font-size: 1.45rem; }
+.page-head h1 .hash, .page-head .hash { font-style: normal; }

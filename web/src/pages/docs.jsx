@@ -19,7 +19,7 @@ export default function Docs() {
           {list.data.map((d) => <NavLink key={d.slug} to={`/docs/${d.slug}`} className={({ isActive }) => (isActive ? 'on' : '')}>{d.title}</NavLink>)}
         </nav>
         <article className="docs-body">
-          {doc.loading ? <Loading /> : doc.error ? <ErrorView error={doc.error} /> : <Markdown>{doc.data.body}</Markdown>}
+          {doc.loading || (!doc.data && !doc.error) ? <Loading /> : doc.error ? <ErrorView error={doc.error} /> : <Markdown>{doc.data.body}</Markdown>}
         </article>
       </div>
     </>
