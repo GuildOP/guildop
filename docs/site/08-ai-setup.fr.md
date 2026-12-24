@@ -75,7 +75,7 @@ Guide-moi dans le Portail développeur https://discord.com/developers/applicatio
 - Dis-moi de taper / dans mon serveur Discord et de vérifier que les commandes du bot apparaissent.
 
 ÉTAPE 7. Sauvegarde de nuit
-- Ajoute cette ligne à mon crontab (crontab -e), en gardant les lignes existantes : 0 4 * * * cd ~/guildop && node scripts/backup.mjs
+- Rien à régler : le bot copie sa base de données chaque jour tout seul.
 - Dis-moi que les sauvegardes vont dans ~/guildop/data/backups et que je dois copier ce dossier ailleurs de temps en temps.
 
 ÉTAPE 8. Terminer

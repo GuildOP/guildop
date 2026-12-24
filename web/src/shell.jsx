@@ -1,14 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { api } from './api.js';
 import { useApp } from './app.jsx';
-import { Avatar } from './ui.jsx';
+import { Avatar, Loading } from './ui.jsx';
 import { Home, News, Post, CmsPage, FeedPage, NotFound } from './pages/public.jsx';
 import Staff from './pages/staff.jsx';
 import { Members, Member, Leaderboard } from './pages/members.jsx';
 import Profile from './pages/profile.jsx';
-import Docs from './pages/docs.jsx';
-import Admin from './pages/admin.jsx';
+
+// Most visitors never open these: they load when needed.
+const Docs = lazy(() => import('./pages/docs.jsx'));
+const Admin = lazy(() => import('./pages/admin.jsx'));
 
 const MODES = [['dark', '🌙', 'Dark'], ['semi', '◐', 'Semi-dark'], ['light', '☀', 'Light']];
 
@@ -45,7 +47,7 @@ function Dropdown({ label, children, className = '', align = 'left' }) {
 
 function Pages() {
   return (
-    <Routes>
+    <Suspense fallback={<Loading />}><Routes>
       <Route path="/" element={<Home />} />
       <Route path="/news" element={<News />} />
       <Route path="/news/:slug" element={<Post />} />
@@ -60,7 +62,7 @@ function Pages() {
       <Route path="/me" element={<Profile />} />
       <Route path="/admin/*" element={<Admin />} />
       <Route path="*" element={<NotFound />} />
-    </Routes>
+    </Routes></Suspense>
   );
 }
 
@@ -87,12 +89,12 @@ function useLinks() {
 }
 
 function UserArea() {
-  const { me, t, toggleLang, reloadMe } = useApp();
+  const { me, t, locale, toggleLang, reloadMe } = useApp();
   const logout = async () => { await api('/auth/logout', { method: 'POST' }); await reloadMe(); };
   return (
     <div className="user-area">
       <ThemeSwitch />
-      <button className="icon" onClick={toggleLang} title={t('language')} aria-label={t('language')}>🌐</button>
+      <button className="icon" onClick={toggleLang} title={t('language')} aria-label={t('language')}><b className="lang" aria-hidden="true">{locale === 'fr' ? 'EN' : 'FR'}</b></button>
       {me.admin && <Link to="/admin" className="btn admin-btn"><span aria-hidden="true">⚙</span> {t('admin')}</Link>}
       {me.user ? (
         <Dropdown className="user-dd" align="right" label={<><Avatar src={me.user.avatarUrl} size={26} /><span className="uname">{me.user.username}</span></>}>
@@ -137,7 +139,7 @@ function TopShell() {
         </div>
         {open && <nav className="mobile-nav">{links.all.map(item)}{me.admin && <NavLink to="/admin" className="navlink">⚙ {t('admin')}</NavLink>}</nav>}
       </header>
-      <main className="main"><Pages /></main>
+      <main className="main" id="main" tabIndex={-1}><Pages /></main>
       <Footer />
     </div>
   );
@@ -166,7 +168,7 @@ function SideShell() {
       </aside>
       <div className="main-wrap">
         <button className="burger" onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open}>☰</button>
-        <main className="main"><Pages /></main>
+        <main className="main" id="main" tabIndex={-1}><Pages /></main>
         <Footer />
       </div>
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
@@ -174,7 +176,26 @@ function SideShell() {
   );
 }
 
+// Shown once: there is nothing to accept, because nothing is tracked.
+function CookieNote() {
+  const { t } = useApp();
+  const [seen, setSeen] = useState(() => localStorage.getItem('cookieNote') === '1');
+  if (seen) return null;
+  return (
+    <aside className="cookie-note" aria-label={t('privacy')}>
+      <p>{t('cookieNote')} <Link to="/p/privacy">{t('privacy')}</Link></p>
+      <button type="button" className="btn primary" onClick={() => { localStorage.setItem('cookieNote', '1'); setSeen(true); }}>OK</button>
+    </aside>
+  );
+}
+
 export default function Shell() {
-  const { site } = useApp();
-  return site.settings.theme.layout === 'side' ? <SideShell /> : <TopShell />;
+  const { site, t } = useApp();
+  return (
+    <>
+      <a className="skip" href="#main">{t('skip')}</a>
+      {site.settings.theme.layout === 'side' ? <SideShell /> : <TopShell />}
+      <CookieNote />
+    </>
+  );
 }

@@ -23,7 +23,7 @@
 | **Channel feeds** | Pick a Discord channel and its latest messages appear on your home page, news page or on their own page. |
 | **Embed editor** | Build, send and edit embeds with a live preview, templates, fields, link buttons and import. Edit an old bot message by right-clicking it. |
 | **A bot that works** | Welcome and goodbye, auto roles, levels with role rewards, and moderation (warn, timeout, kick, ban) with a history. Turn each one on or off. |
-| **Module store** | Twelve more modules install from the admin in one click: suggestions, polls, tickets, giveaways, starboard, birthdays, reminders, role buttons, logs, automod, verification and tags. |
+| **Module store** | 43 more modules install from the admin in one click: tickets, forms, giveaways, polls, suggestions, anti-raid, anti-nuke, automod, temporary voice, invites, Twitch and Kick alerts, FiveM and RedM status, free games, mini-games and [more](https://github.com/GuildOP/guildop-modules) |
 | **GitHub in Discord** | Commits, merged pull requests and releases posted in your channels. See [docs](docs/github.md). |
 | **Simple to run** | One Node process, SQLite, no other services. Free HTTPS. About **5 $/month** for the server. |
 | **Yours** | One guild, plus up to 2 extra (like a staff server). English and French. MIT license, no subscription, no tracking. |
@@ -69,7 +69,7 @@ Any VPS works (AWS Lightsail, Hetzner, DigitalOcean…). Choose Ubuntu 24.04. Op
 3. **Bot**: click **Reset Token**, copy the **token**. Turn on **Server Members Intent**. Save.
 4. **OAuth2**: copy the **Client Secret**. Under **Redirects**, add `https://YOUR-DOMAIN/api/auth/callback`.
 5. Invite the bot to your server (replace `YOUR_APP_ID`):
-   `https://discord.com/oauth2/authorize?client_id=YOUR_APP_ID&scope=bot+applications.commands&permissions=1099780148230`
+   `https://discord.com/oauth2/authorize?client_id=YOUR_APP_ID&scope=bot+applications.commands&permissions=1426224180470`
 6. In Discord: Settings > Advanced > turn on **Developer Mode**. Right-click your server icon > **Copy Server ID**.
 
 ### 4. Install on the server
@@ -101,15 +101,14 @@ Open `https://YOUR-DOMAIN`, click **Sign in with Discord**. Server owners and an
 | Check your Discord settings | `node scripts/check.mjs` |
 | Back up the database now | `npm run backup` |
 
-Backup every night (run `crontab -e`, add the line): `0 4 * * * cd ~/guildop && node scripts/backup.mjs`
-Backups go to `data/backups/`. Copy that folder somewhere safe now and then.
+A backup is made every day in `data/backups/` (the last 14 are kept). Copy that folder and `data/secret.key` somewhere safe now and then.
 
 ## Good to know
 - **Roles with a 🔒 in the admin panel** are above the bot's role. In Discord: Server Settings > Roles, drag the **GuildOP** role above every role it must give.
 - **Channel feeds** only show channels that everyone can read, so a private channel never leaks. To show messages written by people, turn on **Message Content Intent** in the Developer Portal, add `MESSAGE_CONTENT=1` to `.env` and restart.
 - **Rename things**: the news section, the staff page, the site name, the colors and the language are in Admin > Site. Defaults for a fresh install are in `brand.config.json`.
 - **Extra servers** (like a staff server): invite the bot there too and put the IDs in `.env` as `EXTRA_GUILD_IDS=ID1,ID2`, then `sudo systemctl restart guildop`. Each server gets its own module settings. The website belongs to the main server.
-- **Privacy** (Quebec Law 25 / GDPR): a privacy page is created for you (edit it in Admin > Pages). Members can download or delete their own data from their profile. No trackers, one login cookie, and one optional hello message when a new install first starts (see [Say hello](#say-hello)). If you use Cloudflare, turn off *Web Analytics* so that stays true.
+- **Privacy** (Quebec Law 25): a privacy page is written for you from the modules that are on, members can download or erase their data with `/privacy` or from their profile, and old data goes away by itself. Fill in **Admin > Privacy**, and read [Privacy and Law 25](docs/site/09-privacy.md) for what stays your job.
 - **More modules** (games and more) are separate repos in https://github.com/GuildOP. See [docs/modules.md](docs/modules.md) to write your own.
 - **Run on your own computer** to hack on it: `cp dev.env.example .env`, `npm ci`, `npm run dev`, then open http://localhost:5173/api/dev/login?as=admin (sign-in without Discord, development only).
 

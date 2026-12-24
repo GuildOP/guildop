@@ -29,7 +29,7 @@ if (e.DISCORD_TOKEN) {
 
 if (e.DISCORD_CLIENT_ID) {
   console.log('\nInvite the bot to your server (open this link):');
-  console.log(`  https://discord.com/oauth2/authorize?client_id=${e.DISCORD_CLIENT_ID}&scope=bot+applications.commands&permissions=1099780148230`);
+  console.log(`  https://discord.com/oauth2/authorize?client_id=${e.DISCORD_CLIENT_ID}&scope=bot+applications.commands&permissions=1426224180470`);
   console.log('\nIn the Developer Portal > OAuth2 > Redirects, add exactly:');
   console.log(`  ${e.PUBLIC_URL}/api/auth/callback`);
   console.log('In Bot > Privileged Gateway Intents, turn on: Server Members Intent');

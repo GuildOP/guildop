@@ -8,7 +8,7 @@ export async function adminGuard(req, reply) {
   if (!req.acc.admin) return reply.code(403).send({ error: 'forbidden' });
 }
 export async function mainAdminGuard(req, reply) {
-  const stop = await adminGuard(req, reply);
-  if (stop) return stop;
+  await adminGuard(req, reply);
+  if (reply.sent) return reply; // awaiting a reply gives undefined, so its value cannot be used here
   if (!canAdminGuild(req.acc, config.mainGuild)) return reply.code(403).send({ error: 'forbidden' });
 }

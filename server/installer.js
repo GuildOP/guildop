@@ -49,7 +49,7 @@ export async function install(name) {
     mkdirSync(MODULES_DIR, { recursive: true });
     const dest = join(MODULES_DIR, name);
     rmSync(dest, { recursive: true, force: true });
-    cpSync(src, dest, { recursive: true });
+    cpSync(src, dest, { recursive: true, dereference: false });
     return manifest;
   } finally {
     rmSync(tmp, { recursive: true, force: true });
@@ -62,5 +62,6 @@ export function uninstall(name) {
   rmSync(join(MODULES_DIR, name), { recursive: true, force: true });
 }
 
+export const installedVersion = (name) => { try { return readManifest(join(MODULES_DIR, name)).version; } catch { return null; } };
 export const installedOnDisk = () =>
   existsSync(MODULES_DIR) ? readdirSync(MODULES_DIR, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name) : [];

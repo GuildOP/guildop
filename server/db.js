@@ -7,9 +7,22 @@ mkdirSync(config.dataDir, { recursive: true });
 export const db = new DatabaseSync(join(config.dataDir, 'guildop.sqlite'));
 db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
 
-export const run = (sql, ...p) => db.prepare(sql).run(...p);
-export const get = (sql, ...p) => db.prepare(sql).get(...p);
-export const all = (sql, ...p) => db.prepare(sql).all(...p);
+// Statements are compiled once and reused: this is the hot path of every message and request.
+const statements = new Map();
+const prepare = (sql) => {
+  let s = statements.get(sql);
+  if (!s) {
+    if (statements.size >= 500) statements.delete(statements.keys().next().value);
+    statements.set(sql, (s = db.prepare(sql)));
+  }
+  return s;
+};
+// Runs schema changes. Compiled statements may describe the old shape of a table, so they are dropped.
+export const execSchema = (sql) => { statements.clear(); db.exec(sql); };
+
+export const run = (sql, ...p) => prepare(sql).run(...p);
+export const get = (sql, ...p) => prepare(sql).get(...p);
+export const all = (sql, ...p) => prepare(sql).all(...p);
 export const tx = (fn) => {
   db.exec('BEGIN');
   try {
@@ -106,12 +119,27 @@ const migrations = [
     PRIMARY KEY (guild_id, module, key)
   );
   `,
+  // Privacy (Law 25): where modules keep data about people, who left when, and the incident register.
+  `
+  CREATE TABLE user_data (
+    module TEXT NOT NULL, tbl TEXT NOT NULL, col TEXT NOT NULL, on_delete TEXT NOT NULL DEFAULT 'delete',
+    label TEXT NOT NULL DEFAULT '{}', PRIMARY KEY (tbl, col)
+  );
+  CREATE TABLE departures (guild_id TEXT NOT NULL, user_id TEXT NOT NULL, left_at INTEGER NOT NULL, PRIMARY KEY (guild_id, user_id));
+  CREATE TABLE incidents (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, happened_at TEXT NOT NULL, known_at TEXT NOT NULL,
+    description TEXT NOT NULL, data TEXT NOT NULL DEFAULT '', people INTEGER NOT NULL DEFAULT 0,
+    serious INTEGER NOT NULL DEFAULT 0, notified TEXT NOT NULL DEFAULT '', measures TEXT NOT NULL DEFAULT '',
+    created_by TEXT NOT NULL, created_at INTEGER NOT NULL
+  );
+  CREATE INDEX mod_age ON mod_actions(created_at);
+  `,
 ];
 
 const version = get('PRAGMA user_version').user_version;
 for (let v = version; v < migrations.length; v++) {
   tx(() => {
-    db.exec(migrations[v]);
+    execSchema(migrations[v]);
     db.exec(`PRAGMA user_version = ${v + 1}`);
   });
 }

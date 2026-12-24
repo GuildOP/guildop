@@ -20,6 +20,9 @@ Le fichier `.env` dans le dossier de GuildOP contient les réglages. Redémarre 
 | `ADMIN_USER_IDS` | vide | ID d'utilisateurs Discord qui sont admins même sans la permission Administrateur |
 | `DEFAULT_LOCALE` | `en` | `en` ou `fr`. Les visiteurs peuvent changer pour eux-mêmes |
 | `MESSAGE_CONTENT` | `0` | Mets `1` pour afficher les messages écrits par des gens dans les flux et les logs. Active d'abord **Message Content Intent** dans le Portail développeur |
+| `LOCAL_HOSTS` | vide | Adresses de ta machine ou de ton réseau que les modules peuvent appeler, séparées par des virgules (un panneau AMP, un serveur de jeu). Sinon, toute adresse privée est refusée |
+| `BACKUP_KEEP` | `14` | Nombre de copies quotidiennes de la base à garder. `0` les désactive |
+| `HOSTED_BY` | vide | Si tu héberges GuildOP pour quelqu'un d'autre : ton nom et l'endroit où sont les serveurs, affichés dans la politique de confidentialité |
 | `ANNOUNCE_INSTANCE` | `1` | Mets `0` pour sauter le message de bienvenue unique. Voir plus bas |
 | `GITHUB_WEBHOOK_SECRET`, `GITHUB_CHANGELOG_CHANNEL_ID`, `GITHUB_RELEASES_CHANNEL_ID` | vide | Voir [GitHub dans Discord](/docs/github) |
 
@@ -34,11 +37,7 @@ Le fichier `.env` dans le dossier de GuildOP contient les réglages. Redémarre 
 
 ## Sauvegardes
 
-```bash
-0 4 * * * cd ~/guildop && node scripts/backup.mjs
-```
-
-Ajoute cette ligne avec `crontab -e` pour une sauvegarde chaque nuit dans `data/backups/`. Copie ce dossier ailleurs de temps en temps.
+GuildOP copie sa base de données dans `data/backups/` chaque jour et garde les 14 dernières (`BACKUP_KEEP`). `npm run backup` en fait une tout de suite, et le propriétaire du serveur Discord peut en télécharger une dans **Admin, Confidentialité**. Les copies sont sur la même machine : apportes-en une ailleurs de temps en temps, avec `data/secret.key`, qui ouvre les clés que tu as écrites dans les réglages des modules.
 
 ## Le message de bienvenue
 

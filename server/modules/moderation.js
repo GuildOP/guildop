@@ -27,10 +27,13 @@ async function record(i, cfg, user, action, reason, extra = '') {
 
 const reasonOpt = (o) => o.setName('reason').setDescription('Reason').setDescriptionLocalizations({ fr: 'Raison' }).setMaxLength(400);
 const userOpt = (o) => o.setName('user').setDescription('Member').setDescriptionLocalizations({ fr: 'Membre' }).setRequired(true);
+// Same rule as Discord itself: nobody acts on someone placed at their level or above.
+const outranks = (i, member) => i.user.id === i.guild.ownerId || (member.id !== i.guild.ownerId && i.member.roles.highest.comparePositionTo(member.roles.highest) > 0);
 const done = (i, text) => i.reply({ content: text, flags: 64 });
 
 export default {
   name: 'moderation',
+  botPermissions: ['Moderate Members', 'Kick Members', 'Ban Members'],
   title: { en: 'Moderation', fr: 'Modération' },
   description: { en: 'Warn, kick, ban and timeout with a case history and a log channel.', fr: 'Avertir, expulser, bannir et mettre en sourdine, avec historique et salon de logs.' },
   schema: z.object({
@@ -74,7 +77,7 @@ export default {
         const member = i.options.getMember('user');
         const minutes = i.options.getInteger('minutes');
         const reason = i.options.getString('reason') ?? '';
-        if (!member?.moderatable) return done(i, tr({ en: 'I cannot timeout this member.', fr: 'Je ne peux pas mettre ce membre en sourdine.' }));
+        if (!member?.moderatable || !outranks(i, member)) return done(i, tr({ en: 'I cannot timeout this member.', fr: 'Je ne peux pas mettre ce membre en sourdine.' }));
         await member.timeout(minutes * 60_000, reason || undefined);
         const id = await record(i, cfg, member.user, 'timeout', reason, ` (${minutes} min)`);
         await done(i, `✅ ${member.user.username} — timeout #${id}`);
@@ -86,7 +89,7 @@ export default {
       async execute(i, { cfg }) {
         const member = i.options.getMember('user');
         const reason = i.options.getString('reason') ?? '';
-        if (!member?.kickable) return done(i, tr({ en: 'I cannot kick this member.', fr: 'Je ne peux pas expulser ce membre.' }));
+        if (!member?.kickable || !outranks(i, member)) return done(i, tr({ en: 'I cannot kick this member.', fr: 'Je ne peux pas expulser ce membre.' }));
         if (cfg.dmUser) await member.send(`👢 ${tr({ en: 'You were kicked from', fr: 'Tu as été expulsé de' })} **${i.guild.name}**: ${reason || '—'}`).catch(() => {});
         await member.kick(reason || undefined);
         const id = await record(i, cfg, member.user, 'kick', reason);
@@ -102,7 +105,7 @@ export default {
         const user = i.options.getUser('user');
         const member = i.options.getMember('user');
         const reason = i.options.getString('reason') ?? '';
-        if (member && !member.bannable) return done(i, tr({ en: 'I cannot ban this member.', fr: 'Je ne peux pas bannir ce membre.' }));
+        if (member && (!member.bannable || !outranks(i, member))) return done(i, tr({ en: 'I cannot ban this member.', fr: 'Je ne peux pas bannir ce membre.' }));
         if (member && cfg.dmUser) await member.send(`🔨 ${tr({ en: 'You were banned from', fr: 'Tu as été banni de' })} **${i.guild.name}**: ${reason || '—'}`).catch(() => {});
         await i.guild.members.ban(user, { reason: reason || undefined, deleteMessageSeconds: (i.options.getInteger('delete_days') ?? 0) * 86400 });
         const id = await record(i, cfg, user, 'ban', reason);

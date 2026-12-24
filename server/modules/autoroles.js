@@ -4,6 +4,7 @@ const snowflake = z.string().regex(/^\d{17,20}$/);
 
 export default {
   name: 'autoroles',
+  botPermissions: ['Manage Roles'],
   title: { en: 'Auto roles', fr: 'Rôles automatiques' },
   description: { en: 'Give roles to members and bots as soon as they join.', fr: 'Donne des rôles aux membres et aux bots dès leur arrivée.' },
   schema: z.object({

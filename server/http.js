@@ -6,6 +6,7 @@ import rateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
 import { ZodError } from 'zod';
 import { ROOT, config } from './config.js';
+import { clientIp } from './net.js';
 import { COOKIE, access, userFromToken } from './auth.js';
 import publicRoutes from './routes/public.js';
 import authRoutes from './routes/auth.js';
@@ -18,13 +19,17 @@ import storeRoutes from './routes/store.js';
 import docsRoutes from './routes/docs.js';
 import githubRoutes from './routes/github.js';
 import adminRoutes from './routes/admin.js';
+import privacyRoutes from './routes/privacy.js';
 
-const CSP = "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+const CSP = "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'";
+
+const ORIGIN = new URL(config.PUBLIC_URL).origin;
+const HTTPS = ORIGIN.startsWith('https:');
 
 export async function buildApp() {
-  const app = Fastify({ logger: { level: config.dev ? 'info' : 'warn' }, trustProxy: true, bodyLimit: 512 * 1024 });
+  const app = Fastify({ logger: { level: config.dev ? 'info' : 'warn' }, trustProxy: 'loopback', bodyLimit: 512 * 1024 });
   await app.register(cookie);
-  await app.register(rateLimit, { max: 300, timeWindow: '1 minute' });
+  await app.register(rateLimit, { max: 300, timeWindow: '1 minute', keyGenerator: clientIp });
 
   app.decorateRequest('user', null);
   app.decorateRequest('acc', null);
@@ -34,16 +39,19 @@ export async function buildApp() {
     req.user = userFromToken(req.cookies?.[COOKIE]);
     let cached;
     req.access = () => (cached ??= access(req.user));
-    // CSRF: a write must come from our own site.
-    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
-      const origin = req.headers.origin;
-      if (origin && origin !== config.PUBLIC_URL && !config.dev) return reply.code(403).send({ error: 'bad_origin' });
+    // CSRF: a write must prove it comes from our own site. Browsers always send at least one of these headers.
+    // The GitHub webhook has no browser behind it: its signature is the proof.
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !config.dev && req.routeOptions.url !== '/api/github/webhook') {
+      const { origin } = req.headers;
+      if (origin ? origin !== ORIGIN : req.headers['sec-fetch-site'] !== 'same-origin') return reply.code(403).send({ error: 'bad_origin' });
     }
   });
   app.addHook('onSend', async (req, reply, payload) => {
-    reply.header('Content-Security-Policy', CSP).header('X-Content-Type-Options', 'nosniff').header('Referrer-Policy', 'same-origin').header('X-Frame-Options', 'DENY');
+    reply.header('Content-Security-Policy', CSP).header('X-Content-Type-Options', 'nosniff').header('Referrer-Policy', 'same-origin').header('X-Frame-Options', 'DENY')
+      .header('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()').header('Cross-Origin-Opener-Policy', 'same-origin');
+    if (HTTPS) reply.header('Strict-Transport-Security', 'max-age=31536000');
     if (req.url.startsWith('/api/')) reply.header('Cache-Control', 'no-store');
-    else if (req.url.startsWith('/assets/')) reply.header('Cache-Control', 'public, max-age=31536000, immutable');
+    else if (req.url.startsWith('/assets/') && reply.statusCode === 200) reply.header('Cache-Control', 'public, max-age=31536000, immutable');
     return payload;
   });
 
@@ -54,12 +62,12 @@ export async function buildApp() {
     reply.code(500).send({ error: 'server' });
   });
 
-  for (const r of [publicRoutes, authRoutes, accountRoutes, memberRoutes, staffRoutes, feedRoutes, embedRoutes, storeRoutes, docsRoutes, githubRoutes, adminRoutes]) await app.register(r);
+  for (const r of [publicRoutes, authRoutes, accountRoutes, memberRoutes, staffRoutes, feedRoutes, embedRoutes, storeRoutes, docsRoutes, githubRoutes, adminRoutes, privacyRoutes]) await app.register(r);
 
   const dist = resolve(ROOT, 'web/dist');
   if (existsSync(dist)) {
     await app.register(fastifyStatic, { root: dist, wildcard: false });
-    app.setNotFoundHandler((req, reply) => (req.url.startsWith('/api/') ? reply.code(404).send({ error: 'not_found' }) : reply.sendFile('index.html')));
+    app.setNotFoundHandler((req, reply) => (/^\/(api|assets)\//.test(req.url) ? reply.code(404).send({ error: 'not_found' }) : reply.sendFile('index.html')));
   } else {
     app.setNotFoundHandler((req, reply) => reply.code(404).send({ error: 'not_found', hint: 'The website is not built. Run: npm run build' }));
   }

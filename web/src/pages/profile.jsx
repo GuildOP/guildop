@@ -5,7 +5,7 @@ import { useApp } from '../app.jsx';
 import { Loading, PageHeader, ErrorView } from '../ui.jsx';
 
 export default function Profile() {
-  const { me, t, reloadMe } = useApp();
+  const { me, t, locale, reloadMe } = useApp();
   const [p, setP] = useState(null);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState(null);
@@ -32,7 +32,8 @@ export default function Profile() {
   };
   const del = async () => {
     if (!confirm(t('deleteConfirm'))) return;
-    await api('/me', { method: 'DELETE' });
+    const { kept } = await api('/me', { method: 'DELETE' });
+    if (kept?.length) alert(`${t('keptData')}\n${kept.map((k) => `- ${k.about[locale] ?? k.about.en}`).join('\n')}`);
     await reloadMe();
     location.assign('/');
   };

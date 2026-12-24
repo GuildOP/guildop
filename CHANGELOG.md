@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.8.0
+
+Everyone has to sign in to the website once more after this update: the session cookie changed name.
+
+- **31 new modules** in the store: anti-nuke, anti-raid, word filter, honeypot, ban appeals, role backup, role actions, forms, voice support, temporary voice, invites, activity, confessions, custom commands, word triggers, counter channels, server builder, cross-server roles, Twitch, Kick, GitHub, free games, patch notes, FiveM, RedM, AMP, esport teams, mini-games, Bastion, Farm and Mechanic. The store shows when an update is available and can erase a module's data when you remove it.
+- **Privacy (Quebec Law 25)**: `/privacy`, a policy written from the modules that are on, automatic erasure after a delay, export and erasure that cover every module, an incident register and an Admin, Privacy page.
+- **Security**: API keys are encrypted at rest and masked in the panel, modules can no longer reach private addresses, an admin cannot hand out a role above their own, moderation commands respect the role order, stricter protection against requests from other sites, visitor addresses cannot be forged, HSTS and `__Host-` cookies.
+- **Speed**: settings and module states stay in memory, one listener per Discord event, commands are sent to Discord only when they change, prepared statements are reused, and the admin and docs pages load on demand.
+- **Backups**: the database is copied every day, and the owner of the Discord server can download it from Admin, Privacy. A cron job for `scripts/backup.mjs` is no longer needed.
+- The panel warns when the bot lacks a permission a module needs, with a link to fix it. New field types: `secret`, `voice`, `voices`.
+- A new home page, a skip link, keyboard access to module settings and reduced motion.
+- Module API: `http`, `posts`, `send`, `dynamicCommands`, `userData`, `tables`, `thirdParties`, `onErase`. Older modules keep working.
+- `npm test` runs every module on a pretend Discord and checks the website's security.
+
+
 ## 1.7.0
 
 - Restart now restarts only the bot: modules are reloaded from disk and the website keeps answering.

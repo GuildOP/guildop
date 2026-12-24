@@ -71,8 +71,36 @@ export function FeedPage() {
   );
 }
 
+// The way in to the rest of the site. Icons are 24x24 line paths.
+const DOORS = [
+  ['/members', 'members', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1M16 4.5a3.5 3.5 0 0 1 0 6M18 14.5a5 5 0 0 1 3 4.5v1'],
+  ['/leaderboard', 'leaderboard', 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 4 3 4M17 6h3c0 3-1 4-3 4M12 14v4M8 20h8'],
+  ['/staff', 'staff', 'M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3zM9 12l2 2 4-4'],
+  ['/docs', 'docs', 'M6 3h9l4 4v14H6zM15 3v4h4M9.5 12h6M9.5 16h6'],
+];
+
+function StatusCard({ posts }) {
+  const { site, t, locale, names } = useApp();
+  const { guild, settings } = site;
+  const n = (x) => new Intl.NumberFormat(locale).format(x);
+  const rows = [
+    guild.memberCount > 0 && [t('members'), n(guild.memberCount)],
+    posts?.total > 0 && [names.news, n(posts.total)],
+    posts?.items?.[0] && [t('lastPost'), fmtDate(posts.items[0].published_at, locale)],
+  ].filter(Boolean);
+  return (
+    <aside className="hero-card">
+      <div className="hero-card-head">
+        {guild.icon ? <img src={guild.icon} alt="" width="52" height="52" /> : <span className="brand-fallback">{settings.name.slice(0, 2)}</span>}
+        <div><strong>{settings.name}</strong><span className={guild.online ? 'live on' : 'live'}>{guild.online ? t('botOn') : t('botOff')}</span></div>
+      </div>
+      {rows.length > 0 && <dl>{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+    </aside>
+  );
+}
+
 export function Home() {
-  const { site, t } = useApp();
+  const { site, t, names } = useApp();
   const [params] = useSearchParams();
   const posts = useAsync(() => api('/posts?page=1'), []);
   const err = ERRORS[params.get('error')];
@@ -80,16 +108,26 @@ export function Home() {
   return (
     <>
       <div className="hero" style={settings.theme.hero === 'banner' && guild.banner ? { backgroundImage: `linear-gradient(90deg, color-mix(in srgb, var(--bg) 90%, transparent), color-mix(in srgb, var(--bg) 55%, transparent)), url(${guild.banner})` } : undefined}>
-        <div className="hero-in">
+        <div className="hero-in hero-two"><div>
         {err && <div className="alert">{t(err)}</div>}
         <h1>{settings.name}</h1>
         <p className="lead">{settings.tagline}</p>
         <p className="muted">{settings.description}</p>
         <div className="row">
-          {settings.inviteUrl && <a className="btn primary" href={settings.inviteUrl}>{settings.inviteLabel || 'Discord'}</a>}
+          {settings.inviteUrl && <a className="btn primary big" href={settings.inviteUrl}>{settings.inviteLabel || t('joinDiscord')}</a>}
+          <Link className="btn ghost big" to="/news">{names.news}</Link>
         </div>
+        </div><StatusCard posts={posts.data} />
         </div>
       </div>
+      <nav className="doors" aria-label={t('community')}>
+        {DOORS.map(([to, key, d]) => (
+          <Link key={to} to={to}>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+            <span><b>{names[key] ?? t(key)}</b><small>{t(`door_${key}`)}</small></span>
+          </Link>
+        ))}
+      </nav>
       <section className="content">
         {settings.homeBody && <div className="home-body"><Markdown>{settings.homeBody}</Markdown></div>}
         <Feeds placement="home" />
@@ -138,7 +176,8 @@ export function Post() {
 
 export function CmsPage() {
   const { slug } = useParams();
-  const { data, error, loading } = useAsync(() => api(`/pages/${slug}`), [slug]);
+  const { locale } = useApp();
+  const { data, error, loading } = useAsync(() => api(`/pages/${slug}?lang=${locale}`), [slug, locale]);
   if (loading) return <Loading />;
   if (error) return <ErrorView error={error} />;
   return (

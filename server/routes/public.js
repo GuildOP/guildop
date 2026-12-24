@@ -4,6 +4,7 @@ import { config } from '../config.js';
 import { client, guildSummary } from '../discord.js';
 import { siteSettings } from '../settings.js';
 import { avatarUrl } from '../auth.js';
+import { isOldDefaultPage, policy } from '../privacy.js';
 import { page, person } from '../util.js';
 
 export default async function publicRoutes(app) {
@@ -39,6 +40,11 @@ export default async function publicRoutes(app) {
   app.get('/api/pages/:slug', async (req, reply) => {
     const { slug } = z.object({ slug: z.string().max(100) }).parse(req.params);
     const r = get('SELECT slug, title, body, updated_at FROM pages WHERE slug = ? AND published = 1', slug);
+    if (slug === 'privacy') {
+      // Generated from what is really on. A page the owner wrote comes first, then the generated part.
+      const auto = policy(req.query.lang === 'fr' || (req.query.lang !== 'en' && siteSettings().locale === 'fr') ? 'fr' : 'en');
+      return r && !isOldDefaultPage(r.body) ? { ...r, body: `${r.body}\n\n---\n\n${auto.body}` } : auto;
+    }
     return r ?? reply.code(404).send({ error: 'not_found' });
   });
 }

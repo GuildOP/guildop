@@ -8,6 +8,7 @@ Slash commands are registered per server, only for the modules that are turned o
 | --- | --- | --- | --- |
 | `/rank [user]` | Levels | Everyone | Shows your level and XP, or someone else's |
 | `/leaderboard` | Levels | Everyone | Top members by XP |
+| `/privacy` | Privacy | Everyone | Read the policy, download or erase your own data |
 | `/embed` | Embed editor | Manage Server | Opens the embed editor |
 | **Edit in GuildOP** | Embed editor | Manage Server | Right-click a bot message, then Apps, to edit it |
 | `/warn user [reason]` | Moderation | Moderate Members | Warns a member and keeps a case |
@@ -20,7 +21,20 @@ Moderation commands are limited by Discord permissions, so only people who can a
 
 ## From modules
 
-Modules from the store add their own commands, for example `/suggest`, `/poll`, `/giveaway`, `/remind`, `/tag` and `/birthday`. The store page and the [module catalog](https://github.com/GuildOP/guildop-modules) list the commands of each one.
+Most modules from the store work with panels and buttons that you post from the admin. These add a command:
+
+| Command | Module |
+| --- | --- |
+| `/activity` | Activity report |
+| `/quarantine`, `/release` | Anti-nuke |
+| `/bastion` | Bastion |
+| `/farm` | Farm |
+| `/game` | Mini-games |
+| `/invites` | Invite tracker |
+| `/garage` | Mechanic |
+| `/role` | Role actions |
+
+**Custom commands** lets you create your own.
 
 ## Welcome and auto roles
 

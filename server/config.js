@@ -28,6 +28,12 @@ const schema = z.object({
   ADMIN_USER_IDS: list(20),
   // Says hello to the GuildOP community once when a new install first comes online. Set 0 to turn it off.
   ANNOUNCE_INSTANCE: z.enum(['0', '1']).default('1').transform((v) => v === '1'),
+  // Machines on the owner's own network that modules may call (an AMP panel, a game server), comma separated.
+  LOCAL_HOSTS: z.string().default('').transform((v) => v.toLowerCase().split(',').map((s) => s.trim()).filter(Boolean)),
+  // Set by a hosting service: its name and where its servers are, shown in the privacy policy.
+  HOSTED_BY: z.string().max(120).default(''),
+  // How many daily copies of the database to keep in DATA_DIR/backups. 0 turns them off.
+  BACKUP_KEEP: z.coerce.number().int().min(0).max(365).default(14),
   // Optional: show GitHub commits, merged pull requests and releases in Discord. See docs/github.md.
   GITHUB_WEBHOOK_SECRET: z.string().default(''),
   GITHUB_CHANGELOG_CHANNEL_ID: z.string().default('').pipe(z.union([snowflake, z.literal('')])),

@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import { useApp } from '../app.jsx';
 import { ErrorView, Loading, PageHeader, useAsync } from '../ui.jsx';
 import { EmbedEditor, EmbedList } from './embeds.jsx';
+import { PrivacyAdmin } from './privacy-admin.jsx';
 
 export default function Admin() {
   const { me, t, names } = useApp();
@@ -22,6 +23,7 @@ export default function Admin() {
         {item('/admin/feeds', '📡', t('feeds'))}
         {item('/admin/posts', '✎', names.news)}
         {item('/admin/pages', '§', t('pages'))}
+        {item('/admin/privacy', '🔒', t('privacy'))}
       </aside>
       <section className="dash-body">
         <Routes>
@@ -36,6 +38,7 @@ export default function Admin() {
           <Route path="posts/:id" element={<PostEditor />} />
           <Route path="embeds" element={<EmbedList />} />
           <Route path="embeds/:id" element={<EmbedEditor />} />
+          <Route path="privacy" element={<PrivacyAdmin />} />
           <Route path="feeds" element={<Feeds />} />
         </Routes>
       </section>
@@ -45,7 +48,7 @@ export default function Admin() {
 
 const useSaved = () => {
   const [state, set] = useState(null);
-  return [state, async (fn) => { set('…'); try { await fn(); set('ok'); } catch (e) { set(e.data?.issues?.[0] ? `${e.data.issues[0].path}: ${e.data.issues[0].message}` : 'error'); } }];
+  return [state, async (fn) => { set('…'); try { await fn(); set('ok'); } catch (e) { set(e.data?.issues?.[0] ? `${e.data.issues[0].path}: ${e.data.issues[0].message}` : e.data?.message ?? 'error'); } }];
 };
 const SaveState = ({ s }) => {
   const { t } = useApp();
@@ -76,8 +79,12 @@ const FAMILY = {
   logging: 'guard', moderation: 'guard', automod: 'guard', logs: 'guard', verification: 'guard',
   welcome: 'social', autoroles: 'social', levels: 'social', birthdays: 'social', rolebuttons: 'social', starboard: 'social',
   giveaways: 'fun', polls: 'fun', suggestions: 'fun', tickets: 'fun', reminders: 'fun', tags: 'fun', embeds: 'fun',
+  privacy: 'guard', antinuke: 'guard', antiraid: 'guard', appeals: 'guard', honeypot: 'guard', wordfilter: 'guard', rolebackup: 'guard', rolemanager: 'guard',
+  activity: 'social', confessions: 'social', invites: 'social', tempvoice: 'social', twitch: 'social', kick: 'social', crossroles: 'social',
+  forms: 'fun', voicesupport: 'fun', customcommands: 'fun', cashtags: 'fun', channels: 'fun', chanstats: 'fun', github: 'fun',
+  games: 'play', bastion: 'play', farm: 'play', mechanic: 'play', esport: 'play', fivem: 'play', redm: 'play', amp: 'play', freegames: 'play', patchnotes: 'play',
 };
-const FAMILIES = [['guard', { en: 'Safety and logs', fr: 'Sécurité et journaux' }], ['social', { en: 'Community', fr: 'Communauté' }], ['fun', { en: 'Engagement and tools', fr: 'Engagement et outils' }], ['extra', { en: 'Extra', fr: 'Extra' }]];
+const FAMILIES = [['guard', { en: 'Safety and logs', fr: 'Sécurité et journaux' }], ['social', { en: 'Community', fr: 'Communauté' }], ['fun', { en: 'Engagement and tools', fr: 'Engagement et outils' }], ['play', { en: 'Games', fr: 'Jeux' }], ['extra', { en: 'Extra', fr: 'Extra' }]];
 
 const ICON = {
   logging: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
@@ -98,6 +105,38 @@ const ICON = {
   reminders: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
   tags: 'M5 9h14M5 15h14M10 3L8 21M16 3l-2 18',
   embeds: 'M4 4h16v16H4zM4 9h16M9 9v11',
+  privacy: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3M12 14.5v2',
+  antinuke: 'M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3zM9 9l6 6M15 9l-6 6',
+  antiraid: 'M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3zM13 7l-3 5h4l-3 5',
+  appeals: 'M12 4v16M7 20h10M5 7h14M5 7l-2.5 6h5L5 7zM19 7l-2.5 6h5L19 7z',
+  honeypot: 'M7 7h10l1.5 4v6a3 3 0 0 1-3 3h-7a3 3 0 0 1-3-3v-6L7 7zM8 4h8M6 12c2 2 4-1 6 1s4-1 6-1',
+  wordfilter: 'M4 5h16v11H9l-5 4zM8 10.5h8',
+  rolebackup: 'M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4M12 8v4l3 2',
+  rolemanager: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20v-1a5 5 0 0 1 5-5h2M14 17l2 2 4-4',
+  activity: 'M3 12h4l3-8 4 16 3-8h4',
+  confessions: 'M4 5h16v11H9l-5 4zM10 9a2 2 0 1 1 2 2v1M12 14h.01',
+  invites: 'M3 6h18v12H3zM3 7l9 7 9-7',
+  tempvoice: 'M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zM6 11a6 6 0 0 0 12 0M12 17v4M19 3v4M17 5h4',
+  twitch: 'M5 3h15v11l-4 4h-4l-3 3v-3H5zM11 7.5v5M15.5 7.5v5',
+  kick: 'M3 6h12v12H3zM15 10l6-3v10l-6-3z',
+  crossroles: 'M4 8h13l-3-3M20 16H7l3 3',
+  forms: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h3',
+  voicesupport: 'M4 14v-2a8 8 0 0 1 16 0v2M4 13h3v6H4zM17 13h3v6h-3zM19 19a4 4 0 0 1-4 2h-2',
+  customcommands: 'M4 5h16v14H4zM8 10l3 2-3 2M13 15h3',
+  cashtags: 'M12 3v18M16.5 7.5C16 6 14.3 5.5 12 5.500c-2.5 0-4.5 1-4.5 3.2 0 4.3 9.5 2.3 9.5 6.6 0 2.2-2 3.2-5 3.2-2.5 0-4.5-.8-5-2.7',
+  channels: 'M4 4h7v5H4zM4 15h7v5H4zM11 6.500h4v11h-4M15 12h5',
+  chanstats: 'M4 20V9M9.3 20V4M14.7 20v-8M20 20V7',
+  github: 'M6 4v12M6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 8c0 5-12 3-12 8',
+  games: 'M7 8h10a4 4 0 0 1 4 4v2a3 3 0 0 1-5.5 1.500h-7A3 3 0 0 1 3 14v-2a4 4 0 0 1 4-4zM8 10.500v3M6.5 12h3M16 12h.01',
+  bastion: 'M5 21V8h3V5h2v3h4V5h2v3h3v13zM10 21v-5h4v5',
+  farm: 'M12 21v-9M12 12c0-4 3-6 7-6 0 4-3 6-7 6zM12 15c0-3-2.5-5-6-5 0 3.5 2.5 5 6 5z',
+  mechanic: 'M14 7a4.5 4.5 0 0 0-6 5.500L3.5 17 7 20.5 11.5 16A4.5 4.5 0 0 0 17 10l-3 3-3-3z',
+  esport: 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 4 3 4M17 6h3c0 3-1 4-3 4M12 14v4M8 20h8',
+  fivem: 'M4 16v-4l2.5-5h11L20 12v4zM4 12h16M7 16v2M17 16v2M7.5 14h.01M16.5 14h.01',
+  redm: 'M3 15c3 2.5 15 2.5 18 0-1-1.5-3-2-4-2l-1.5-6c-1-1-2.5 0-3.5 0s-2.5-1-3.5 0L7 13c-1 0-3 .500-4 2z',
+  amp: 'M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01M12 7h5M12 17h5',
+  freegames: 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M9.5 3.500L12 7l2.5-3.5',
+  patchnotes: 'M6 3h9l4 4v14H6zM15 3v4h4M9.5 13h5M12 10.500v5M9.5 18h5',
 };
 const ICON_DEFAULT = 'M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3zM12 12l8-4.5M12 12v9M12 12L4 7.5';
 
@@ -157,8 +196,6 @@ function LogSetup({ gid, cfg, onDone }) {
   );
 }
 
-const MODULE_BUILTIN = new Set(['logging', 'embeds', 'welcome', 'autoroles', 'levels', 'moderation']);
-
 function ModuleTile({ gid, mod, meta, onState, onSetup }) {
   const [open, setOpen] = useState(false);
   const card = useRef(null);
@@ -169,9 +206,10 @@ function ModuleTile({ gid, mod, meta, onState, onSetup }) {
   const [s, save] = useSaved();
   const L = (o) => o[locale] ?? o.en;
   const editable = mod.fields.length > 0 || (mod.actions?.length ?? 0) > 0 || mod.name === 'logging';
-  const put = (body) => save(() => api(`/admin/guilds/${gid}/modules/${mod.name}`, { method: 'PUT', body }));
+  // The answer holds the settings as stored (cleaned up, secrets masked).
+  const put = (body) => save(async () => setCfg((await api(`/admin/guilds/${gid}/modules/${mod.name}`, { method: 'PUT', body })).config));
   const submit = (e) => { e.preventDefault(); put({ enabled, config: cfg }); };
-  const flip = (v) => { setEnabled(v); onState(v); put({ enabled: v, config: cfg }); };
+  const flip = (v) => { setEnabled(v); onState(v); if (v && editable) setOpen(true); put({ enabled: v, config: cfg }); };
   const icon = (size) => <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICON[mod.name] ?? ICON_DEFAULT} /></svg>;
   const toggle = (
     <label className="hw" title={enabled ? t('modOn') : t('modOff')}>
@@ -194,11 +232,12 @@ function ModuleTile({ gid, mod, meta, onState, onSetup }) {
         <span className="mt-desc">{L(mod.description)}</span>
         {mod.installed && <span className="mt-src">v{mod.version ?? '1'}</span>}
         {toggle}
-        {editable && <span className="mt-chev" aria-hidden="true">›</span>}
+        {editable && <button type="button" className="mt-chev" aria-expanded={open} aria-label={`${t('settings2')} ${L(mod.title)}`} onClick={(e) => { e.stopPropagation(); setOpen(!open); }}>›</button>}
       </div>
       {open && (
         <div className="mt-body">
           <p className="mod-desc mt-fulldesc">{L(mod.description)}</p>
+          {mod.missing?.length > 0 && <div className="alert">{t('missingPerms')} <b>{mod.missing.join(', ')}</b>. {meta.invite && <a href={meta.invite} target="_blank" rel="noopener">{t('fixPerms')}</a>}</div>}
           {mod.name === 'logging' && <LogSetup gid={gid} cfg={cfg} onDone={onSetup} />}
           {mod.actions?.length > 0 && <Actions gid={gid} mod={mod} cfg={cfg} meta={meta} save={() => api(`/admin/guilds/${gid}/modules/${mod.name}`, { method: 'PUT', body: { enabled, config: cfg } })} />}
           <form className="form mod-form" onSubmit={submit}>
@@ -249,8 +288,8 @@ function ActionBox({ gid, mod, a, cfg, meta, save, L }) {
             <select className="input" value={channelId} onChange={(e) => setChannelId(e.target.value)}><option value="">{t('pickChannel')}</option>{meta.channels.map((c) => <option key={c.id} value={c.id}>#{c.name}</option>)}</select>
           </label>
         )}
-        {state?.err && <p className="err">{state.err}</p>}
-        {state?.ok && <p className="ok-text">✓ {state.ok}</p>}
+        {state?.err && <p className="err pre" role="alert">{state.err}</p>}
+        {state?.ok && <p className="ok-text pre" role="status">✓ {state.ok}</p>}
       </div>
       <button type="button" className="btn primary" disabled={state?.busy || (a.channel && !channelId)} onClick={run}>{state?.busy ? '…' : posted && a.channel ? (locale === 'fr' ? 'Mettre à jour' : 'Update') : (locale === 'fr' ? 'Lancer' : 'Run')}</button>
     </div>
@@ -274,6 +313,9 @@ function Field({ f, value, onChange, meta }) {
     case 'number': input = <input className="input" type="number" value={value} onChange={(e) => onChange(Number(e.target.value))} />; break;
     case 'textarea': input = <textarea className="input" rows={3} value={value} onChange={(e) => onChange(e.target.value)} />; break;
     case 'channel': input = <select className="input" value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}><option value="">{t('pickChannel')}</option>{channelOpts}</select>; break;
+    case 'secret': input = <input className="input" type="password" autoComplete="new-password" value={value ?? ''} onFocus={(e) => e.target.select()} onChange={(e) => onChange(e.target.value)} />; break;
+    case 'voice': input = <select className="input" value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}><option value="">{t('pickChannel')}</option>{meta.voice?.map((c) => <option key={c.id} value={c.id}>🔊 {c.name}</option>)}</select>; break;
+    case 'voices': input = <>{chips(value, (id) => onChange(value.filter((x) => x !== id)), (id) => `🔊 ${meta.voice?.find((c) => c.id === id)?.name ?? id}`)}<select className="input" value="" onChange={(e) => addTo(e.target.value)}><option value="">{t('pickChannel')}</option>{meta.voice?.map((c) => <option key={c.id} value={c.id}>🔊 {c.name}</option>)}</select></>; break;
     case 'category': input = <select className="input" value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}><option value="">{t('pickChannel')}</option>{meta.categories?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>; break;
     case 'role': input = <select className="input" value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}><option value="">{t('pickRole')}</option>{meta.roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>; break;
     case 'channels': input = <>{chips(value, (id) => onChange(value.filter((x) => x !== id)), (id) => `#${meta.channels.find((c) => c.id === id)?.name ?? id}`)}<select className="input" value="" onChange={(e) => addTo(e.target.value)}><option value="">{t('pickChannel')}</option>{channelOpts}</select></>; break;
@@ -310,8 +352,8 @@ function ListField({ f, value, onChange, meta, label, help }) {
       {value.map((item, n) => (
         <div key={item[f.idKey] ?? n} className={`mt-item${openAt === n ? ' open' : ''}`}>
           <div className="mt-item-head" onClick={() => setOpenAt(openAt === n ? null : n)}>
-            <span>{item[f.itemLabel] || '…'}</span>
-            <button type="button" className="icon" aria-label="Remove" onClick={(e) => { e.stopPropagation(); onChange(value.filter((_, k) => k !== n)); setOpenAt(null); }}>✕</button>
+            <button type="button" className="mt-item-name" aria-expanded={openAt === n}>{item[f.itemLabel] || '…'}</button>
+            <button type="button" className="icon" aria-label={L({ en: 'Remove', fr: 'Retirer' })} onClick={(e) => { e.stopPropagation(); onChange(value.filter((_, k) => k !== n)); setOpenAt(null); }}>✕</button>
           </div>
           {openAt === n && <div className="mt-item-body">{f.fields.map((sub) => <Field key={sub.key} f={sub} value={item[sub.key]} meta={meta} onChange={(v) => patch(n, sub.key, v)} />)}</div>}
         </div>
@@ -364,6 +406,7 @@ function Store() {
   const [busy, setBusy] = useState(null);
   const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
+  const [going, setGoing] = useState(null);
   const load = () => api('/admin/store').then(setData).catch((e) => setErr(e));
   useEffect(() => { load(); }, []);
   const act = async (name, fn) => { setBusy(name); try { await fn(); await load(); } catch (e) { setErr(e); } setBusy(null); };
@@ -410,10 +453,12 @@ function Store() {
               </div>
               <div className="mod-foot">
                 <span className="mod-src">{m.active ? t('active') : m.installed ? t('stInstalled') : t('stAvailable')}</span>
+                {m.update && <button className="mod-open go" disabled={busy === m.name} onClick={() => act(m.name, () => api(`/admin/store/${m.name}/install`, { method: 'POST' }))}>{t('updateTo')} {m.version}</button>}
                 {m.installed
-                  ? <button className="mod-open" disabled={busy === m.name} onClick={() => act(m.name, () => api(`/admin/store/${m.name}`, { method: 'DELETE' }))}>{t('uninstall')}</button>
+                  ? <button className="mod-open" disabled={busy === m.name} onClick={() => setGoing(going === m.name ? null : m.name)} aria-expanded={going === m.name}>{t('uninstall')}</button>
                   : <button className="mod-open go" disabled={busy === m.name} onClick={() => act(m.name, () => api(`/admin/store/${m.name}/install`, { method: 'POST' }))}>{t('install')}</button>}
               </div>
+              {going === m.name && <div className="st-remove"><button className="btn ghost" onClick={() => { setGoing(null); act(m.name, () => api(`/admin/store/${m.name}`, { method: 'DELETE' })); }}>{t('removeKeep')}</button><button className="btn danger" onClick={() => { setGoing(null); act(m.name, () => api(`/admin/store/${m.name}?erase=1`, { method: 'DELETE' })); }}>{t('removeErase')}</button></div>}
             </div>
           </div>
         ))}

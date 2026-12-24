@@ -1,11 +1,20 @@
-import { Client, GatewayIntentBits, Partials, PermissionFlagsBits, REST } from 'discord.js';
+import { Client, GatewayIntentBits, Options, Partials, PermissionFlagsBits, PermissionsBitField, REST } from 'discord.js';
 import { config } from './config.js';
+
+// What the bot asks for when it is invited, by the names Discord shows. Administrator is never needed.
+export const BOT_PERMISSIONS = new PermissionsBitField([
+  'ViewChannel', 'SendMessages', 'SendMessagesInThreads', 'CreatePublicThreads', 'EmbedLinks', 'AttachFiles', 'AddReactions', 'UseExternalEmojis',
+  'ReadMessageHistory', 'ManageMessages', 'ManageChannels', 'ManageRoles', 'ManageThreads', 'ViewAuditLog', 'ManageGuild',
+  'KickMembers', 'BanMembers', 'ModerateMembers', 'Connect', 'MoveMembers', 'DeafenMembers',
+]).bitfield.toString();
 
 export const client = new Client({
   // GuildMembers is a privileged intent: enable it in the Developer Portal (Bot > Privileged Gateway Intents).
-  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildMessageReactions, GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildModeration, ...(config.MESSAGE_CONTENT ? [GatewayIntentBits.MessageContent] : [])],
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildMessageReactions, GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildModeration, GatewayIntentBits.GuildInvites, ...(config.MESSAGE_CONTENT ? [GatewayIntentBits.MessageContent] : [])],
   partials: [Partials.GuildMember, Partials.Message, Partials.Channel, Partials.Reaction],
   allowedMentions: { parse: [] },
+  // Messages are kept in memory only, for the edit and delete logs, and never for more than three days.
+  sweepers: { ...Options.DefaultSweeperSettings, messages: { interval: 3600, lifetime: 3 * 86400 } },
 });
 export const rest = new REST({ version: '10' }).setToken(config.DISCORD_TOKEN || 'missing');
 
@@ -41,10 +50,18 @@ export function guildSummary(guildId) {
   };
 }
 
+// Module manifests name permissions the way Discord shows them ("Manage Channels"). Lists the ones the bot lacks.
+const flagOf = (name) => ({ ManageServer: 'ManageGuild', TimeoutMembers: 'ModerateMembers' })[name.replaceAll(' ', '')] ?? name.replaceAll(' ', '');
+export function missingPermissions(guildId, mod) {
+  const me = client.guilds.cache.get(guildId)?.members.me;
+  if (!me) return [];
+  return (mod.botPermissions ?? []).filter((p) => flagOf(p) in PermissionFlagsBits && !me.permissions.has(PermissionFlagsBits[flagOf(p)]));
+}
+
 // Text-ish channels and assignable roles, for the admin pickers.
 export function guildMeta(guildId) {
   const g = client.guilds.cache.get(guildId);
-  if (!g) return { channels: [], categories: [], roles: [] };
+  if (!g) return { channels: [], voice: [], categories: [], roles: [] };
   const me = g.members.me;
   const channels = g.channels.cache
     .filter((c) => c.isTextBased() && !c.isThread() && !c.isVoiceBased())
@@ -55,7 +72,9 @@ export function guildMeta(guildId) {
     .map((r) => ({ id: r.id, name: r.name, color: r.hexColor, position: r.position, assignable: !!me && r.position < me.roles.highest.position }))
     .sort((a, b) => b.position - a.position);
   const categories = g.channels.cache.filter((c) => c.type === 4).map((c) => ({ id: c.id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name));
-  return { channels: [...channels], categories: [...categories], roles: [...roles] };
+  const voice = g.channels.cache.filter((c) => c.isVoiceBased()).map((c) => ({ id: c.id, name: c.name, position: c.rawPosition })).sort((a, b) => a.position - b.position);
+  const invite = `https://discord.com/oauth2/authorize?${new URLSearchParams({ client_id: config.DISCORD_CLIENT_ID, scope: 'bot applications.commands', permissions: BOT_PERMISSIONS, guild_id: guildId })}`;
+  return { channels: [...channels], voice: [...voice], categories: [...categories], roles: [...roles], invite };
 }
 
 export async function startBot(onReady) {

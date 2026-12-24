@@ -20,8 +20,10 @@ export const statsOf = (guildId, userId) => {
   const row = get('SELECT xp, messages FROM levels WHERE guild_id = ? AND user_id = ?', guildId, userId) ?? { xp: 0, messages: 0 };
   return { ...row, ...progress(row.xp), rank: row.xp ? rankOf(guildId, userId) : null };
 };
+export const statsHidden = (userId) => get('SELECT show_stats FROM profiles WHERE user_id = ?', userId)?.show_stats === 0;
 export const leaderboard = (guildId, limit = 10) =>
-  all('SELECT user_id, xp, messages FROM levels WHERE guild_id = ? ORDER BY xp DESC LIMIT ?', guildId, limit).map((r) => ({ ...r, ...progress(r.xp) }));
+  // People who hid their level on their profile are left out.
+  all('SELECT l.user_id, l.xp, l.messages FROM levels l LEFT JOIN profiles p ON p.user_id = l.user_id WHERE l.guild_id = ? AND COALESCE(p.show_stats, 1) = 1 ORDER BY l.xp DESC LIMIT ?', guildId, limit).map((r) => ({ ...r, ...progress(r.xp) }));
 
 export default {
   name: 'levels',
@@ -112,6 +114,7 @@ export default {
         .addUserOption((o) => o.setName('user').setDescription('Member').setDescriptionLocalizations({ fr: 'Membre' })).setContexts(0),
       async execute(i) {
         const user = i.options.getUser('user') ?? i.user;
+        if (user.id !== i.user.id && statsHidden(user.id)) return i.reply({ content: tr({ en: 'This member hides their level.', fr: 'Ce membre cache son niveau.' }), flags: 64 });
         const s = statsOf(i.guildId, user.id);
         const bar = '▰'.repeat(Math.round((s.into / s.needed) * 12)).padEnd(12, '▱');
         await i.reply({

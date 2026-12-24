@@ -8,8 +8,9 @@ Les commandes slash sont enregistrées par serveur, seulement pour les modules a
 | --- | --- | --- | --- |
 | `/rank [user]` | Niveaux | Tout le monde | Affiche ton niveau et ton XP, ou ceux de quelqu'un |
 | `/leaderboard` | Niveaux | Tout le monde | Meilleurs membres par XP |
+| `/privacy` | Confidentialité | Tout le monde | Lire la politique, télécharger ou effacer tes propres données |
 | `/embed` | Éditeur d'embeds | Gérer le serveur | Ouvre l'éditeur d'embeds |
-| **Edit in GuildOP** | Éditeur d'embeds | Gérer le serveur | Clic droit sur un message du bot, puis Apps, pour le modifier |
+| **Modifier dans GuildOP** | Éditeur d'embeds | Gérer le serveur | Clic droit sur un message du bot, puis Apps, pour le modifier |
 | `/warn user [reason]` | Modération | Modérer les membres | Avertit un membre et garde un dossier |
 | `/warnings user` | Modération | Modérer les membres | Affiche l'historique d'un membre |
 | `/timeout user minutes [reason]` | Modération | Modérer les membres | Met un membre en sourdine, jusqu'à 40320 minutes |
@@ -20,7 +21,20 @@ Les commandes de modération sont limitées par les permissions Discord : seules
 
 ## Des modules
 
-Les modules de la boutique ajoutent leurs propres commandes, par exemple `/suggest`, `/poll`, `/giveaway`, `/remind`, `/tag` et `/birthday`. La boutique et le [catalogue de modules](https://github.com/GuildOP/guildop-modules) listent les commandes de chacun.
+La plupart des modules de la boutique fonctionnent avec des panneaux et des boutons que tu publies depuis l'admin. Ceux-ci ajoutent une commande :
+
+| Commande | Module |
+| --- | --- |
+| `/activity` | Rapport d'activité |
+| `/quarantine`, `/release` | Anti-nuke |
+| `/bastion` | Bastion |
+| `/farm` | Ferme |
+| `/game` | Mini-jeux |
+| `/invites` | Suivi des invitations |
+| `/garage` | Mécano |
+| `/role` | Actions de rôle |
+
+**Commandes personnalisées** te permet de créer les tiennes.
 
 ## Bienvenue et rôles automatiques
 

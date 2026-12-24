@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { all, get, run, tx } from '../db.js';
-import { config } from '../config.js';
-import { COOKIE } from '../auth.js';
+import { get, run } from '../db.js';
+import { COOKIE, clearOpts } from '../auth.js';
+import { eraseUser, exportUser } from '../privacy.js';
 import { color, httpsUrl, now } from '../util.js';
 
 const profileSchema = z.object({
@@ -35,26 +35,15 @@ export default async function accountRoutes(app) {
   // Quebec Law 25 / GDPR: everything we hold about you, as a download.
   app.get('/api/me/export', async (req, reply) => {
     if (!req.user) return reply.code(401).send({ error: 'auth' });
-    const uid = req.user.id;
     reply.header('Content-Disposition', 'attachment; filename="my-data.json"');
-    return {
-      exportedAt: new Date().toISOString(),
-      user: get('SELECT id, username, avatar, created_at, last_login FROM users WHERE id = ?', uid),
-      profile: get('SELECT bio, accent, links, show_stats, updated_at FROM profiles WHERE user_id = ?', uid) ?? null,
-      levels: all('SELECT guild_id, xp, level, messages FROM levels WHERE user_id = ?', uid),
-      moderationHistory: all('SELECT guild_id, action, reason, created_at FROM mod_actions WHERE user_id = ?', uid),
-    };
+    return exportUser(req.user.id);
   });
 
-  // Deletes the account and its profile. Moderation history is kept (safety record).
+  // Deletes the account and everything modules keep about it. The answer lists what had to be kept (moderation).
   app.delete('/api/me', write, async (req, reply) => {
     if (!req.user) return reply.code(401).send({ error: 'auth' });
-    const uid = req.user.id;
-    tx(() => {
-      run('DELETE FROM levels WHERE user_id = ?', uid);
-      run('DELETE FROM users WHERE id = ?', uid);
-    });
-    reply.clearCookie(COOKIE, { path: '/' });
-    return { ok: true };
+    const kept = eraseUser(req.user.id);
+    reply.clearCookie(COOKIE, clearOpts);
+    return { ok: true, kept };
   });
 }

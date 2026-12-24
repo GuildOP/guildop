@@ -4,11 +4,13 @@ import { pathToFileURL } from 'node:url';
 import * as discord from 'discord.js';
 import { z } from 'zod';
 import { config } from './config.js';
-import { all, db, get, run, tx } from './db.js';
+import { all, execSchema, get, run, tx } from './db.js';
 import { client } from './discord.js';
 import { fill, tr } from './i18n.js';
-import { modules } from './modules/index.js';
+import { forgetStates, modules, publishPost, refreshPost } from './modules/index.js';
 import { now } from './util.js';
+import { registerUserData } from './privacy.js';
+import { checkUrl, json, request } from './safe-fetch.js';
 import { v2 } from './v2.js';
 
 export const MODULES_DIR = join(config.dataDir, 'modules');
@@ -16,9 +18,18 @@ export const API_VERSION = 1;
 export const loadErrors = [];
 
 // What an installed module may use. Modules never import GuildOP files directly, so they keep working across updates.
-const api = () => ({
+const api = (name) => ({
   z, discord, client, tr, fill, now, v2,
+  // http.json(url, options) and http.request(url, options): the only safe way to call the internet (see safe-fetch.js).
+  http: { json, request, checkUrl },
   db: { run, get, all, tx },
+  // A message the module keeps up to date: publish(guildId, slot, channel, payload), refresh(guildId, slot, payload).
+  posts: { publish: (guildId, slot, channel, payload) => publishPost(guildId, name, slot, channel, payload), refresh: (guildId, slot, payload) => refreshPost(guildId, name, slot, payload) },
+  // Sends to a channel of the guild. Null when the channel is gone or closed to the bot: never throws.
+  send: async (guildId, channelId, payload) => {
+    const ch = channelId && client.guilds.cache.get(guildId)?.channels.cache.get(channelId);
+    return ch?.isTextBased() ? ch.send(payload).catch(() => null) : null;
+  },
   config: { publicUrl: config.PUBLIC_URL, guilds: config.guilds, mainGuild: config.mainGuild },
 });
 
@@ -29,7 +40,7 @@ function migrate(name, migrations = []) {
   migrations.forEach((sql, n) => {
     if (done.has(n)) return;
     tx(() => {
-      db.exec(sql);
+      execSchema(sql);
       run('INSERT INTO module_migrations (module, n) VALUES (?, ?)', name, n);
     });
   });
@@ -40,6 +51,7 @@ function migrate(name, migrations = []) {
 export function unloadInstalledModules() {
   for (let n = modules.length - 1; n >= 0; n--) if (modules[n].installed) modules.splice(n, 1);
   loadErrors.length = 0;
+  forgetStates();
 }
 
 export async function loadInstalledModules() {
@@ -51,9 +63,10 @@ export async function loadInstalledModules() {
       if (manifest.api !== API_VERSION) throw new Error(`needs module API ${manifest.api}, this GuildOP has ${API_VERSION}`);
       if (modules.some((m) => m.name === manifest.name)) throw new Error('name already used');
       const factory = (await import(`${pathToFileURL(join(path, 'index.js')).href}?v=${Date.now()}`)).default;
-      const mod = factory(api());
+      const mod = factory(api(manifest.name));
       migrate(manifest.name, mod.migrations);
-      modules.push({ fields: [], ...mod, name: manifest.name, title: manifest.title, description: manifest.description, installed: true, version: manifest.version });
+      registerUserData(manifest.name, mod.userData);
+      modules.push({ fields: [], ...mod, name: manifest.name, title: manifest.title, description: manifest.description, installed: true, version: manifest.version, botPermissions: manifest.botPermissions ?? [], intents: manifest.intents ?? [] });
     } catch (e) {
       loadErrors.push({ name: dir.name, error: e.message });
       console.warn(`Module "${dir.name}" not loaded: ${e.message}`);

@@ -1,12 +1,12 @@
 {
   "name": "guildop",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "private": true,
   "type": "module",
   "description": "Bot, website, blog and forum for one Discord guild.",
   "license": "MIT",
   "engines": {
-    "node": ">=24"
+    "node": ">=22.16"
   },
   "scripts": {
     "start": "node server/index.js",
@@ -14,7 +14,8 @@
     "build": "vite build --config web/vite.config.js",
     "backup": "node scripts/backup.mjs",
     "brand": "node scripts/build-brand.mjs",
-    "check": "node scripts/check.mjs"
+    "check": "node scripts/check.mjs",
+    "test": "node --test test/*.test.js"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",

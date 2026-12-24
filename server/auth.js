@@ -3,12 +3,15 @@ import { config } from './config.js';
 import { get, run } from './db.js';
 import { getMember, isAdminMember, isConfiguredGuild } from './discord.js';
 
-export const COOKIE = 'guildop_session';
 const SESSION_DAYS = 30;
 const sha = (s) => createHash('sha256').update(s).digest('hex');
 const now = () => Math.floor(Date.now() / 1000);
 const secure = config.PUBLIC_URL.startsWith('https://');
+// "__Host-" makes the browser refuse this cookie from a sibling subdomain or over plain http.
+export const cookieName = (name) => (secure ? `__Host-${name}` : name);
+export const COOKIE = cookieName('guildop_session');
 export const cookieOpts = { path: '/', httpOnly: true, sameSite: 'lax', secure, maxAge: SESSION_DAYS * 86400 };
+export const clearOpts = { path: '/', httpOnly: true, sameSite: 'lax', secure };
 
 export const oauthUrl = (state) =>
   'https://discord.com/oauth2/authorize?' +

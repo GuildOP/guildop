@@ -75,7 +75,7 @@ STEP 6. Verify everything
 - Tell me to type / in my Discord server and check that the bot commands appear.
 
 STEP 7. Nightly backup
-- Add this line to my crontab (crontab -e), keeping any existing lines: 0 4 * * * cd ~/guildop && node scripts/backup.mjs
+- Nothing to set up: the bot copies its database every day by itself.
 - Tell me the backups go to ~/guildop/data/backups and that I should copy that folder somewhere else now and then.
 
 STEP 8. Finish

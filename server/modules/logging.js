@@ -143,6 +143,7 @@ export async function setupLogChannels(guild, cfg) {
 
 export default {
   name: 'logging',
+  botPermissions: ['View Audit Log', 'Manage Channels', 'Send Messages', 'Embed Links'],
   title: { en: 'Logging', fr: 'Journaux' },
   description: { en: 'Full server logs. Every audit log entry goes to the right channel, plus message edits and deletes, joins, leaves and voice. One click builds the category and the channels.', fr: "Journaux complets. Chaque entrée de l'audit log va dans le bon salon, avec en plus les messages modifiés ou supprimés, les arrivées, les départs et le vocal. Un clic crée la catégorie et les salons." },
   schema: z.object({

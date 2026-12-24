@@ -9,6 +9,7 @@ A module is one feature of the bot. You turn modules on or off in **Admin, Modul
 - **Auto roles.** Give roles to new members and different roles to new bots.
 - **Levels.** Members earn XP by chatting, with minimum and maximum XP per message, a cooldown, level-up announcements, role rewards and channels that give no XP. Levels show on the member profile and the leaderboard.
 - **Moderation.** Warn, timeout, kick and ban with a case history and a log channel.
+- **Privacy.** Adds `/privacy`: members read the policy, download their data and erase it. On by default. See [Privacy and Law 25](/docs/privacy).
 - **Embed editor.** Adds `/embed` and a right-click action. See [the admin panel](/docs/admin).
 
 ## Logging
@@ -31,22 +32,75 @@ The bot needs the **View Audit Log** permission, and **Manage Channels** for the
 
 ## The module store
 
-Open **Admin, Module store**. The catalog comes from the public repository [guildop-modules](https://github.com/GuildOP/guildop-modules) and currently has twelve modules:
+Open **Admin, Module store**. The catalog comes from the public repository [guildop-modules](https://github.com/GuildOP/guildop-modules) and has 43 modules:
+
+### Safety
 
 | Module | What it does |
 | --- | --- |
-| Suggestions | Members suggest, everyone votes with buttons, staff approve or deny |
-| Polls | Quick polls with buttons |
-| Tickets | Private support channels with a close button |
-| Giveaways | Timed prizes with a fair draw |
-| Starboard | Popular messages are pinned to a showcase channel |
-| Birthdays | Announcements and an optional role for the day |
-| Reminders | `/remind` in a channel or by direct message |
-| Role buttons | Members pick roles from a message |
-| Logs | Edits, deletions, joins and leaves in a log channel |
-| Automod | Blocked words, invites, links and mention spam |
-| Verification | A button that gives new members their role |
-| Tags | Saved answers for common questions |
+| Anti-nuke | Stops an admin account that suddenly deletes channels or roles, or bans people in series. |
+| Anti-raid | Detects waves of new accounts and mass mentions, pauses invites and acts on the raiders. |
+| Ban appeals | Banned people send one appeal, the staff votes, and the ban is lifted when enough say yes. |
+| AutoMod | Deletes messages with blocked words, invites, links, too many mentions, capitals or emojis, repeats or spam, and can time the member out. |
+| Honeypot | A trap channel: spam bots and stolen accounts that write in it are removed at once. |
+| Logs | Logs messages, members, roles, channels, bans, voice and threads in one channel. |
+| Role backup | Saves every role and who has it, each day, and brings them back after an accident or an attack. |
+| Role actions | Lets chosen staff give or remove precise roles, without the Manage Roles permission. |
+| Verification | A verification panel with one-click or small-sum check, account age rule, logs and optional removal of members who never verify. |
+| Word filter | Removes messages with forbidden words. Sees through accents, l33t and invisible characters. |
+
+### Community
+
+| Module | What it does |
+| --- | --- |
+| Activity report | Counts messages and voice time, then posts a weekly ranking. No message text is kept. |
+| Birthdays | Birthdays with a member panel, announcement card, birthday role for the day and a list of the next ones. |
+| Confessions | Anonymous messages with an anonymous reply button. You choose whether the staff can see who wrote. |
+| Giveaways | Giveaways started from the panel: live card, bonus entries, role requirements, auto draw and reroll. |
+| Invite tracker | Says who invited whom, ranks the recruiters and gives roles for a number of invites. |
+| Kick alerts | Announces when Kick streamers go live, keeps the card fresh, then closes it. |
+| Polls | Polls created from the panel with live result bars, multiple choices and automatic closing. |
+| Starboard | Messages that get enough ⭐ reactions are posted to a starboard channel. |
+| Suggestions | Suggestions with a form button, live votes, staff review buttons, threads and result channel. |
+| Temporary voice | Join a channel, get your own. Buttons to rename, limit, lock. It disappears when empty. |
+| Twitch alerts | Announces when Twitch streamers go live, keeps the card fresh, then closes it. |
+
+### Support
+
+| Module | What it does |
+| --- | --- |
+| Forms | Applications and forms with up to 5 questions. The staff accepts or denies with a button, roles follow. |
+| Tickets | Support tickets with types, questions, claim, priority, transcripts and auto-close. Everything is set from the panel. |
+| Voice support | A waiting room calls the staff, who take the person into a free support room with one button. |
+
+### Tools
+
+| Module | What it does |
+| --- | --- |
+| Word triggers | The bot answers, or gives a role, when a message holds a word you chose, like $rules. |
+| Server builder | Builds a full set of channels from a template or from your own list, exports your layout, locks channels. |
+| Counter channels | Voice channels whose name shows a live number: members, online, boosts, people with a role. |
+| Cross-server roles | A role on one server gives a role on another. For communities with more than one server. |
+| Custom commands | Create your own slash commands: text or card, picture, roles to give or remove, who may use it. |
+| GitHub feed | Posts the new commits and releases of any public repository. No key needed. |
+| Reminders | Members set reminders from a panel button. Delivered in the channel or by private message. |
+| Role buttons | Role panels with buttons or a dropdown, several panels, exclusive mode and descriptions. Built entirely in the panel. |
+| Tags (FAQ) | A FAQ panel: questions and answers with images, shown as a dropdown or buttons. Only the asker sees the answer. |
+
+### Games
+
+| Module | What it does |
+| --- | --- |
+| AMP servers | Live status of your CubeCoders AMP game servers, with start, stop and restart buttons for chosen roles. |
+| Bastion | Castle game: collect gold, build, raise an army and raid the other members. |
+| Esport teams | Team cards with roster, staff and links, plus match and result announcements. |
+| Farm | Farming game: plant, harvest, sell, buy plots and climb the ranking. |
+| FiveM server | Live board of your FiveM server: online or not, players, join button, alert when it falls. |
+| Free games | Announces the games that are free to keep on Epic, Steam, GOG, Ubisoft and itch.io. |
+| Mini-games | Coin flip, dice, magic ball, rock paper scissors, tic-tac-toe, trivia and a ranking. |
+| Mechanic | Garage game: repair cars while you are away, get paid, buy bays and tools. |
+| Patch notes | Posts the patch notes of your Steam games as soon as they are out. |
+| RedM server | Live board of your RedM server: online or not, players, join button, alert when it falls. |
 
 To install: press **Install**, restart when asked, then turn the module on in **Modules** and fill its form. Some modules need extra bot permissions or an intent. For example Automod needs `MESSAGE_CONTENT=1`. The store page lists these before you install.
 

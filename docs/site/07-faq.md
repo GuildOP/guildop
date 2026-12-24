@@ -34,7 +34,7 @@ One install serves one main server by design, plus up to two extra servers for m
 
 ## What does it store about members?
 
-Their Discord ID, name and avatar when they sign in, their level, and moderation records. Members can download or delete their data from their profile. There are no trackers and one login cookie.
+The privacy page of your site lists it exactly, from the modules you turned on. Members can download or erase their data with `/privacy` or from their profile. There are no trackers, and the only cookies are for signing in. See [Privacy and Law 25](/docs/privacy).
 
 ## Where do I report a bug or ask for help?
 

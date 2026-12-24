@@ -17,15 +17,30 @@ export const SITE_DEFAULTS = {
   staffRoles: [],
   staffPublic: true,
   membersPublic: false,
+  // Privacy (Quebec Law 25): who answers for personal information, and how long data is kept in days (0 = no limit).
+  privacyOfficer: '',
+  privacyEmail: '',
+  privacyExtra: '',
+  dataLocation: config.HOSTED_BY,
+  leaveDays: 0,
+  modDays: 0,
   // Look of the site. Visitors can still switch between dark, semi-dark and light for themselves.
   theme: { mode: 'dark', preset: 'blurple', accent: brand.accent && brand.accent.toLowerCase() !== '#5865f2' ? brand.accent : '', radius: 'soft', font: 'system', layout: 'top', hero: 'gradient' },
 };
 
-export function siteSettings() {
+// Read on every bot message (language), so the stored values stay in memory until one changes.
+let stored = null;
+function siteStored() {
+  if (stored) return stored;
   const out = { ...SITE_DEFAULTS };
   for (const { key, value } of all('SELECT key, value FROM settings')) {
     if (key in out) out[key] = key === 'theme' ? { ...out.theme, ...JSON.parse(value) } : JSON.parse(value);
   }
+  return (stored = out);
+}
+
+export function siteSettings() {
+  const out = { ...siteStored() };
   // Until the owner picks a name, the site is called like the Discord server.
   if (!out.name) out.name = client.guilds.cache.get(config.mainGuild)?.name ?? 'My Guild';
   return out;
@@ -36,6 +51,7 @@ export function saveSiteSettings(patch) {
     if (!(key in SITE_DEFAULTS)) continue;
     run('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', key, JSON.stringify(value));
   }
+  stored = null;
   return siteSettings();
 }
 

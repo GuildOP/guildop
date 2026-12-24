@@ -34,7 +34,7 @@ Une installation sert un serveur principal par choix de conception, plus jusqu'�
 
 ## Que gardez-vous sur les membres ?
 
-Leur ID Discord, leur nom et leur avatar quand ils se connectent, leur niveau et les dossiers de modération. Les membres peuvent télécharger ou supprimer leurs données depuis leur profil. Pas de traqueurs, un seul témoin de connexion.
+La page de confidentialité de ton site le dit exactement, à partir des modules activés. Les membres peuvent télécharger ou effacer leurs données avec `/privacy` ou depuis leur profil. Pas de traqueurs, et les seuls témoins servent à la connexion. Voir [Confidentialité et Loi 25](/docs/privacy).
 
 ## Où signaler un bogue ou demander de l'aide ?
 

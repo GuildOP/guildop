@@ -25,7 +25,7 @@ export default {
       },
     },
     {
-      data: new ContextMenuCommandBuilder().setName('Edit in GuildOP').setType(ApplicationCommandType.Message)
+      data: new ContextMenuCommandBuilder().setName('Edit in GuildOP').setNameLocalizations({ fr: 'Modifier dans GuildOP' }).setType(ApplicationCommandType.Message)
         .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild).setContexts(0),
       async execute(i) {
         const msg = i.targetMessage;
