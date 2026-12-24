@@ -6,7 +6,7 @@ import { modules } from '../modules/index.js';
 import { restartBot } from '../bot.js';
 import { eraseModule } from '../privacy.js';
 
-const limit = { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } };
+const limit = { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } };
 
 export default async function storeRoutes(app) {
   const builtin = modules.filter((m) => !m.installed).map((m) => m.name);
@@ -22,8 +22,11 @@ export default async function storeRoutes(app) {
     let items = [];
     try { items = await catalog(); } catch (e) { return reply.code(502).send({ error: 'catalog', message: e.message }); }
     const onDisk = new Set(installedOnDisk());
+    const running = new Map(modules.filter((m) => m.installed).map((m) => [m.name, m.version]));
+    // What the next restart changes for a module.
+    const pending = (n) => (onDisk.has(n) ? (!running.has(n) ? 'add' : running.get(n) !== installedVersion(n) ? 'update' : null) : running.has(n) ? 'remove' : null);
     return {
-      items: items.map((m) => ({ ...m, installed: onDisk.has(m.name), active: loaded().includes(m.name), update: onDisk.has(m.name) && installedVersion(m.name) !== m.version })),
+      items: items.map((m) => ({ ...m, installed: onDisk.has(m.name), active: running.has(m.name), pending: pending(m.name), update: onDisk.has(m.name) && installedVersion(m.name) !== m.version })),
       errors: loadErrors,
       restartNeeded: restartNeeded(),
       canRestart: true,
