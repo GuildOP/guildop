@@ -86,8 +86,7 @@ export function Home() {
         <p className="lead">{settings.tagline}</p>
         <p className="muted">{settings.description}</p>
         <div className="row">
-          {settings.inviteUrl && <a className="btn primary" href={settings.inviteUrl}>Discord</a>}
-          {guild.memberCount > 0 && <span className="muted small">{guild.memberCount} {t('members').toLowerCase()}</span>}
+          {settings.inviteUrl && <a className="btn primary" href={settings.inviteUrl}>{settings.inviteLabel || 'Discord'}</a>}
         </div>
         </div>
       </div>
