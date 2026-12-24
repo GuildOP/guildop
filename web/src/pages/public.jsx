@@ -84,7 +84,6 @@ function StatusCard({ posts }) {
   const { guild, settings } = site;
   const n = (x) => new Intl.NumberFormat(locale).format(x);
   const rows = [
-    guild.memberCount > 0 && [t('members'), n(guild.memberCount)],
     posts?.total > 0 && [names.news, n(posts.total)],
     posts?.items?.[0] && [t('lastPost'), fmtDate(posts.items[0].published_at, locale)],
   ].filter(Boolean);
