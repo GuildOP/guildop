@@ -16,7 +16,7 @@ Tu dois être dans le serveur dont l'ID est `GUILD_ID`.
 
 Attends une minute après l'installation. Avec Cloudflare, vérifie que l'enregistrement pointe vers l'IP de ton serveur. Regarde ensuite les journaux du proxy.
 
-## Un rôle a un cadenas dans l'admin
+## Un rôle a un cadenas dans le tableau de bord
 
 Le rôle est au-dessus du rôle du bot. Dans Discord, Paramètres du serveur, Rôles, glisse le rôle **GuildOP** au-dessus.
 
@@ -26,7 +26,7 @@ Les flux n'affichent que les salons lisibles par tout le monde. Pour afficher le
 
 ## Une commande slash manque
 
-Active le module dans **Admin, Modules**, attends une minute et recharge Discord. Voir [Commandes](/docs/commands).
+Active le module dans **Tableau de bord, Modules**, attends une minute et recharge Discord. Voir [Commandes](/docs/commands).
 
 ## Ça marche sur plusieurs serveurs ?
 

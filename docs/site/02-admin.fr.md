@@ -1,10 +1,14 @@
-# Le panneau admin
+# Le tableau de bord
 
-Tout ce qui touche à ton bot et à ton site se gère dans **Admin**, dans la barre du haut. Seuls les admins de ton serveur Discord le voient.
+Tout ce qui touche à ton bot et à ton site se gère dans **Tableau de bord**, dans la barre du haut. Seuls les admins de ton serveur Discord le voient.
 
 ## Modules
 
 Chaque fonction est un module que tu actives ou désactives et configures avec un formulaire. Les salons et les rôles se choisissent dans des listes. Un cadenas à côté d'un rôle veut dire que le rôle est au-dessus du rôle du bot : dans Discord, glisse le rôle **GuildOP** au-dessus des rôles qu'il doit donner.
+
+Le salon ou le rôle n'existe pas encore ? **Créer**, à côté d'une liste, le crée sur ton serveur et le choisit pour toi. **Tout créer**, en haut d'un module, crée tous les salons et rôles qui manquent à ce module, après t'avoir montré la liste. Les salons réservés au staff sont privés.
+
+**Suggestions**, sous un champ de message, propose des textes tout prêts dans la langue de ton site. Choisis-en un, puis change ce que tu veux.
 
 ## Boutique de modules
 
@@ -17,6 +21,12 @@ Choisis le mode par défaut (sombre, mi-sombre ou clair), un thème de couleur o
 ## Site
 
 Le nom du site, le slogan, la description, le pied de page, la langue, le lien d'invitation Discord, la page d'équipe et la liste des membres. Le **texte de la page d'accueil** s'écrit ici en Markdown.
+
+## Langues
+
+Le site et le bot parlent 15 langues, et [en ajouter une](https://github.com/GuildOP/guildop/blob/main/docs/translate.md) demande un seul fichier. Tes propres textes (accueil, pages, nouvelles, messages des modules) restent comme tu les as écrits. Pour les avoir aussi dans une autre langue, choisis-la en haut de **Site**, **Pages** ou **Nouvelles** et écris la traduction. Ce que tu laisses vide montre ton texte d'origine.
+
+Chaque langue a sa propre adresse (`/de/`, `/es/`…), pour que les moteurs de recherche trouvent ton site dans chacune.
 
 ## Embeds
 

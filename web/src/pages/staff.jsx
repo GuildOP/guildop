@@ -9,7 +9,7 @@ export default function Staff() {
   const canOpen = me.member || site.settings.membersPublic;
   return (
     <>
-      <PageHeader icon="🛡" title={names.staff} />
+      <PageHeader icon="shield" title={names.staff} />
       <section className="content">
         {error ? <ErrorView error={error} /> : loading ? <Loading /> : data.groups.length === 0 ? <p className="muted">{t('staffEmpty')}</p> : data.groups.map((g) => (
           <div key={g.role.id} className="staff-group">

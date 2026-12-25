@@ -23,12 +23,12 @@
 | **Channel feeds** | Pick a Discord channel and its latest messages appear on your home page, news page or on their own page. |
 | **Embed editor** | Build, send and edit embeds with a live preview, templates, fields, link buttons and import. Edit an old bot message by right-clicking it. |
 | **A bot that works** | Welcome and goodbye, auto roles, levels with role rewards, and moderation (warn, timeout, kick, temporary bans, clean, lock, slow down) with a history and automatic sanctions. Turn each one on or off. |
-| **Module store** | 45 more modules install from the admin in one click: tickets, forms, giveaways, polls, suggestions, anti-raid, anti-nuke, automod, temporary voice, invites, Twitch and Kick alerts, FiveM and RedM status, free games, mini-games and [more](https://github.com/GuildOP/guildop-modules) |
+| **Module store** | 45 more modules install from the dashboard in one click: tickets, forms, giveaways, polls, suggestions, anti-raid, anti-nuke, automod, temporary voice, invites, Twitch and Kick alerts, FiveM and RedM status, free games, mini-games and [more](https://github.com/GuildOP/guildop-modules) |
 | **Easy settings** | A live Discord preview while you type, ready-made settings, emoji picker, drag and drop, and starter packs for roleplay, gaming, support and streamers. |
-| **Made for everyone** | The bot answers each member in French or English. High contrast, bigger text, letters for dyslexia, image descriptions and simple text for screen readers. |
+| **Made for everyone** | The bot answers each member in their own language, 15 of them so far. High contrast, bigger text, letters for dyslexia, image descriptions and simple text for screen readers. |
 | **GitHub in Discord** | Commits, merged pull requests and releases posted in your channels. See [docs](docs/github.md). |
 | **Simple to run** | One Node process, SQLite, no other services. Free HTTPS. About **5 $/month** for the server. |
-| **Yours** | One guild, plus up to 2 extra (like a staff server). English and French. MIT license, no subscription, no tracking. |
+| **Yours** | One guild, plus up to 2 extra (like a staff server). 15 languages. MIT license, no subscription, no tracking. |
 
 <table>
   <tr>
@@ -45,13 +45,13 @@
   </tr>
   <tr>
     <td><img src="docs/screenshots/staff.png" alt="Staff page"><br><sub><b>Staff page</b> built from the roles you pick</sub></td>
-    <td><img src="docs/screenshots/admin-modules.png" alt="Admin panel"><br><sub><b>Admin panel</b> for the bot modules</sub></td>
+    <td><img src="docs/screenshots/admin-modules.png" alt="Dashboard"><br><sub><b>Dashboard</b> for the bot modules</sub></td>
   </tr>
 </table>
 
 ## Documentation
 
-The docs are part of the app: open **Docs** on your own site, in English and French. The same pages are in [docs/site](docs/site): getting started, the admin panel, commands, modules, GitHub in Discord, settings and troubleshooting.
+The docs are part of the app: open **Docs** on your own site, in English and French. The same pages are in [docs/site](docs/site): getting started, the dashboard, commands, modules, GitHub in Discord, settings and troubleshooting.
 
 ## Install
 
@@ -91,7 +91,7 @@ bash scripts/setup.sh
 `setup.sh` asks for your domain and the Discord values from step 3, builds the site, turns on HTTPS and starts the bot.
 
 ### 5. Done
-Open `https://YOUR-DOMAIN`, click **Sign in with Discord**. Server owners and anyone with the Administrator or Manage Server permission see a green ⚙ button: that is your admin panel. Turn on modules, pick your staff roles, send your first embed.
+Open `https://YOUR-DOMAIN`, click **Sign in with Discord**. Server owners and anyone with the Administrator or Manage Server permission see a green **Dashboard** button. Turn on modules, pick your staff roles, send your first embed.
 
 ## Everyday
 
@@ -106,9 +106,9 @@ Open `https://YOUR-DOMAIN`, click **Sign in with Discord**. Server owners and an
 A backup is made every day in `data/backups/` (the last 14 are kept). Copy that folder and `data/secret.key` somewhere safe now and then.
 
 ## Good to know
-- **Roles with a 🔒 in the admin panel** are above the bot's role. In Discord: Server Settings > Roles, drag the **GuildOP** role above every role it must give.
+- **Roles with a 🔒 in the dashboard** are above the bot's role. In Discord: Server Settings > Roles, drag the **GuildOP** role above every role it must give.
 - **Channel feeds** only show channels that everyone can read, so a private channel never leaks. To show messages written by people, turn on **Message Content Intent** in the Developer Portal, add `MESSAGE_CONTENT=1` to `.env` and restart.
-- **Rename things**: the news section, the staff page, the site name, the colors and the language are in Admin > Site. Defaults for a fresh install are in `brand.config.json`.
+- **Rename things**: the news section, the staff page, the site name, the colors and the language are in Dashboard > Site. Defaults for a fresh install are in `brand.config.json`.
 - **Extra servers** (like a staff server): invite the bot there too and put the IDs in `.env` as `EXTRA_GUILD_IDS=ID1,ID2`, then `sudo systemctl restart guildop`. Each server gets its own module settings. The website belongs to the main server.
 - **Privacy** (Quebec Law 25): a privacy page is written for you from the modules that are on, members can download or erase their data with `/privacy` or from their profile, and old data goes away by itself. Fill in **Admin > Privacy**, and read [Privacy and Law 25](docs/site/09-privacy.md) for what stays your job.
 - **More modules** (games and more) are separate repos in https://github.com/GuildOP. See [docs/modules.md](docs/modules.md) to write your own.

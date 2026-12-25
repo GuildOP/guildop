@@ -17,7 +17,7 @@ ask CLIENT_ID "Discord Application ID"
 ask_secret CLIENT_SECRET "Discord Client Secret (hidden)"
 ask_secret TOKEN "Discord Bot Token (hidden)"
 ask GUILD "Your Discord Server ID"
-ask LOCALE "Language, en or fr" en
+ask LOCALE "Language: $(ls locales | sed 's/\.json$//' | tr '\n' ' ')" en
 ask ADMINS "Extra admin Discord user IDs, comma separated (optional)" ""
 
 [ -n "$DOMAIN" ] && [ -n "$CLIENT_ID" ] && [ -n "$TOKEN" ] && [ -n "$GUILD" ] || { echo "Domain, Application ID, token and server ID are required."; exit 1; }

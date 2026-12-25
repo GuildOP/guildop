@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
-import { useApp } from '../app.jsx';
+import { BASE, useApp } from '../app.jsx';
 import { Loading, PageHeader, ErrorView } from '../ui.jsx';
 
 export default function Profile() {
-  const { me, t, locale, reloadMe } = useApp();
+  const { me, t, L, reloadMe } = useApp();
   const [p, setP] = useState(null);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState(null);
@@ -33,14 +33,14 @@ export default function Profile() {
   const del = async () => {
     if (!confirm(t('deleteConfirm'))) return;
     const { kept } = await api('/me', { method: 'DELETE' });
-    if (kept?.length) alert(`${t('keptData')}\n${kept.map((k) => `- ${k.about[locale] ?? k.about.en}`).join('\n')}`);
+    if (kept?.length) alert(`${t('keptData')}\n${kept.map((k) => `- ${L(k.about)}`).join('\n')}`);
     await reloadMe();
-    location.assign('/');
+    location.assign(BASE || '/');
   };
 
   return (
     <>
-      <PageHeader icon="@" title={t('settings')}>
+      <PageHeader icon="user" title={t('settings')}>
         <Link to={`/members/${me.user.id}`} className="btn ghost">{me.user.username}</Link>
       </PageHeader>
       <form className="content narrow form" onSubmit={save}>

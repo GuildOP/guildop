@@ -40,7 +40,7 @@ Never import GuildOP files or packages: everything comes from the argument, so t
 | --- | --- |
 | `z`, `discord`, `client` | zod, discord.js and the connected client |
 | `db` | `run`, `get`, `all`, `tx` on the SQLite database. Always pass values as parameters |
-| `tr({ en, fr })`, `fill(text, vars)` | The language of the site, and `{placeholders}` |
+| `tr({ en, fr, de… })`, `fill(text, vars)` | The right language, English when a translation is missing, and `{placeholders}` |
 | `now()` | Seconds since 1970 |
 | `shared(fn)` | **1.9** Wraps a function that builds a message for a whole channel. See `memberLanguage` |
 | `v2` | Cards: `card`, `text`, `section`, `row`, `button`, `sep`, `thumb(url, alt)`, `gallery(url or { url, alt, spoiler })`, `msg`, `hex`. **1.9**: `fold` (sections that open), `more` (the ⋯ menu), `bar` (hidden for people who want simple text: write the number too), `form` and `answers` |

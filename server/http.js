@@ -20,6 +20,7 @@ import docsRoutes from './routes/docs.js';
 import githubRoutes from './routes/github.js';
 import adminRoutes from './routes/admin.js';
 import privacyRoutes from './routes/privacy.js';
+import { baseOf, pageWriter, robots, sitemap, splitPath } from './seo.js';
 
 const CSP = "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'";
 
@@ -50,7 +51,7 @@ export async function buildApp() {
     reply.header('Content-Security-Policy', CSP).header('X-Content-Type-Options', 'nosniff').header('Referrer-Policy', 'same-origin').header('X-Frame-Options', 'DENY')
       .header('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()').header('Cross-Origin-Opener-Policy', 'same-origin');
     if (HTTPS) reply.header('Strict-Transport-Security', 'max-age=31536000');
-    if (req.url.startsWith('/api/')) reply.header('Cache-Control', 'no-store');
+    if (req.url.startsWith('/api/')) { if (!reply.hasHeader('Cache-Control')) reply.header('Cache-Control', 'no-store'); }
     else if (req.url.startsWith('/assets/') && reply.statusCode === 200) reply.header('Cache-Control', 'public, max-age=31536000, immutable');
     return payload;
   });
@@ -66,8 +67,21 @@ export async function buildApp() {
 
   const dist = resolve(ROOT, 'web/dist');
   if (existsSync(dist)) {
-    await app.register(fastifyStatic, { root: dist, wildcard: false });
-    app.setNotFoundHandler((req, reply) => (/^\/(api|assets)\//.test(req.url) ? reply.code(404).send({ error: 'not_found' }) : reply.sendFile('index.html')));
+    await app.register(fastifyStatic, { root: dist, wildcard: false, index: false, globIgnore: ['index.html'] });
+    const write = pageWriter(dist);
+    const page = (req, reply) => {
+      const at = req.url.search(/[?#]/);
+      const query = at < 0 ? '' : req.url.slice(at);
+      const { lang, prefix, path } = splitPath(at < 0 ? req.url : req.url.slice(0, at));
+      // One address per page: the language of the site has no prefix, and "/pt-br" is written "/pt-BR".
+      if (prefix && `/${prefix}` !== baseOf(lang)) return reply.redirect(`${baseOf(lang)}${path}${query}`, 302);
+      const { html, status } = write(path, lang);
+      return reply.code(status).header('Cache-Control', 'no-cache').type('text/html; charset=utf-8').send(html);
+    };
+    app.get('/', page);
+    app.get('/robots.txt', (req, reply) => reply.type('text/plain; charset=utf-8').send(robots()));
+    app.get('/sitemap.xml', (req, reply) => reply.type('application/xml; charset=utf-8').send(sitemap()));
+    app.setNotFoundHandler((req, reply) => (/^\/(api|assets)\//.test(req.url) ? reply.code(404).send({ error: 'not_found' }) : page(req, reply)));
   } else {
     app.setNotFoundHandler((req, reply) => reply.code(404).send({ error: 'not_found', hint: 'The website is not built. Run: npm run build' }));
   }

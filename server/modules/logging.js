@@ -1,22 +1,29 @@
-import { AuditLogEvent, EmbedBuilder, PermissionFlagsBits } from 'discord.js';
+import { AuditLogEvent, ChannelType, EmbedBuilder, PermissionFlagsBits, PermissionsBitField } from 'discord.js';
 import { z } from 'zod';
-import { client } from '../discord.js';
+import { get } from '../db.js';
 import { tr } from '../i18n.js';
+import { staffOnly } from '../setup.js';
 
-// Server logs. Every entry of Discord's audit log is posted in one of seven log channels, and the things
+// Server logs. Every entry of Discord's audit log is posted in the channel of its type, and the things
 // Discord does not put in the audit log (message text, joins and leaves, voice) are posted too.
-// "Create channels" in the admin builds the category and the channels, private to staff.
+// The setup in the admin asks for the category, the staff roles and the types, then makes one private channel for each.
 
 const snowflake = z.string().regex(/^\d{17,20}$/);
 
+// `or`: where a type goes while it has no channel of its own.
 export const CATEGORIES = {
-  messages: { icon: '💬', channel: 'message-logs', title: { en: 'Messages', fr: 'Messages' }, help: { en: 'Deleted and edited messages, bulk deletes, pins', fr: 'Messages supprimés et modifiés, suppressions en masse, épingles' } },
-  members: { icon: '👥', channel: 'member-logs', title: { en: 'Members', fr: 'Membres' }, help: { en: 'Joins, leaves, nicknames, roles given or removed, bots added', fr: 'Arrivées, départs, pseudos, rôles donnés ou retirés, bots ajoutés' } },
-  moderation: { icon: '🔨', channel: 'mod-logs', title: { en: 'Moderation', fr: 'Modération' }, help: { en: 'Bans, unbans, kicks, timeouts, prunes, AutoMod', fr: 'Bannissements, débannissements, expulsions, sourdines, nettoyages, AutoMod' } },
-  voice: { icon: '🎙', channel: 'voice-logs', title: { en: 'Voice', fr: 'Vocal' }, help: { en: 'Joining, leaving and moving, mutes, deafens, streams', fr: 'Arrivées, départs et déplacements, micros coupés, sourdines, diffusions' } },
-  channels: { icon: '📁', channel: 'channel-logs', title: { en: 'Channels', fr: 'Salons' }, help: { en: 'Channels, threads, permission overwrites, stages', fr: 'Salons, fils, permissions de salon, scènes' } },
-  roles: { icon: '🎭', channel: 'role-logs', title: { en: 'Roles', fr: 'Rôles' }, help: { en: 'Roles created, edited, deleted', fr: 'Rôles créés, modifiés, supprimés' } },
-  server: { icon: '⚙', channel: 'server-logs', title: { en: 'Server', fr: 'Serveur' }, help: { en: 'Server settings, invites, webhooks, emojis, events, integrations, and anything else in the audit log', fr: "Réglages du serveur, invitations, webhooks, émojis, événements, intégrations et tout le reste de l'audit log" } },
+  messages: { icon: '💬', channel: 'message-logs', title: { en: 'Deleted messages' }, help: { en: 'Deleted messages, bulk deletes, pins' } },
+  edits: { icon: '✏️', channel: 'edit-logs', or: 'messages', title: { en: 'Edited messages' }, help: { en: 'The text before and after' } },
+  joins: { icon: '🚪', channel: 'join-logs', or: 'members', title: { en: 'Joins and leaves' }, help: { en: 'Who comes and goes, age of the account, bots added' } },
+  members: { icon: '👥', channel: 'member-logs', title: { en: 'Members' }, help: { en: 'Nicknames, roles given or removed' } },
+  moderation: { icon: '🔨', channel: 'mod-logs', title: { en: 'Moderation' }, help: { en: 'Bans, unbans, kicks, timeouts, prunes' } },
+  automod: { icon: '🛡️', channel: 'automod-logs', or: 'moderation', title: { en: 'AutoMod' }, help: { en: 'Messages blocked by Discord AutoMod, and changes to its rules' } },
+  voice: { icon: '🎙', channel: 'voice-logs', title: { en: 'Voice' }, help: { en: 'Joining, leaving and moving, mutes, deafens, streams' } },
+  channels: { icon: '📁', channel: 'channel-logs', title: { en: 'Channels' }, help: { en: 'Channels created, edited, deleted, and their permissions' } },
+  threads: { icon: '🧵', channel: 'thread-logs', or: 'channels', title: { en: 'Threads' }, help: { en: 'Threads and forum posts created, edited, deleted' } },
+  roles: { icon: '🎭', channel: 'role-logs', title: { en: 'Roles' }, help: { en: 'Roles created, edited, deleted, with the permissions that changed' } },
+  invites: { icon: '✉️', channel: 'invite-logs', or: 'server', title: { en: 'Invites' }, help: { en: 'Invites created and deleted' } },
+  server: { icon: '⚙️', channel: 'server-logs', title: { en: 'Server' }, help: { en: 'Server settings, webhooks, emojis, events, integrations, and anything else in the audit log' } },
 };
 const KEYS = Object.keys(CATEGORIES);
 const CATEGORY_NAME = '📋┆LOGS';
@@ -24,12 +31,13 @@ const CATEGORY_NAME = '📋┆LOGS';
 // Audit log action -> category. Anything not listed lands in "server", so no entry is ever dropped.
 const BY_ACTION = {
   MemberKick: 'moderation', MemberPrune: 'moderation', MemberBanAdd: 'moderation', MemberBanRemove: 'moderation',
-  AutoModerationRuleCreate: 'moderation', AutoModerationRuleUpdate: 'moderation', AutoModerationRuleDelete: 'moderation',
-  AutoModerationBlockMessage: 'moderation', AutoModerationFlagToChannel: 'moderation', AutoModerationUserCommunicationDisabled: 'moderation',
-  MemberUpdate: 'members', MemberRoleUpdate: 'members', BotAdd: 'members',
+  AutoModerationRuleCreate: 'automod', AutoModerationRuleUpdate: 'automod', AutoModerationRuleDelete: 'automod',
+  AutoModerationBlockMessage: 'automod', AutoModerationFlagToChannel: 'automod', AutoModerationUserCommunicationDisabled: 'automod',
+  MemberUpdate: 'members', MemberRoleUpdate: 'members', BotAdd: 'joins',
   MemberMove: 'voice', MemberDisconnect: 'voice', StageInstanceCreate: 'voice', StageInstanceUpdate: 'voice', StageInstanceDelete: 'voice',
   ChannelCreate: 'channels', ChannelUpdate: 'channels', ChannelDelete: 'channels', ChannelOverwriteCreate: 'channels', ChannelOverwriteUpdate: 'channels', ChannelOverwriteDelete: 'channels',
-  ThreadCreate: 'channels', ThreadUpdate: 'channels', ThreadDelete: 'channels',
+  ThreadCreate: 'threads', ThreadUpdate: 'threads', ThreadDelete: 'threads',
+  InviteCreate: 'invites', InviteUpdate: 'invites', InviteDelete: 'invites',
   RoleCreate: 'roles', RoleUpdate: 'roles', RoleDelete: 'roles',
   MessageDelete: 'messages', MessageBulkDelete: 'messages', MessagePin: 'messages', MessageUnpin: 'messages',
 };
@@ -47,12 +55,24 @@ function value(v) {
   return String(v);
 }
 
+// What changed between two sets of permissions, by name: "+ Ban Members".
+function permissionLines(c) {
+  const was = new PermissionsBitField(BigInt(c.old ?? 0)), now = new PermissionsBitField(BigInt(c.new ?? 0));
+  return [...now.toArray().filter((p) => !was.has(p, false)).map((p) => `+ ${words(p)}`), ...was.toArray().filter((p) => !now.has(p, false)).map((p) => `- ${words(p)}`)];
+}
+const hex = (n) => (n ? `#${Number(n).toString(16).padStart(6, '0')}` : '—');
+
 function changeLines(entry) {
   const lines = [];
   for (const c of entry.changes ?? []) {
     const key = words(c.key);
     if (c.key === 'communication_disabled_until') {
       lines.push(`**${key}**: ${c.old ? ts(Date.parse(c.old)) : '—'} → ${c.new ? `${ts(Date.parse(c.new))} (<t:${Math.floor(Date.parse(c.new) / 1000)}:f>)` : '—'}`);
+    } else if (['permissions', 'allow', 'deny'].includes(c.key) && /^\d*$/.test(`${c.old ?? ''}${c.new ?? ''}`)) {
+      const list = permissionLines(c);
+      if (list.length) lines.push(`**${key}**:\n${clip(list.join('\n'), 600)}`);
+    } else if (c.key === 'color') {
+      lines.push(`**${key}**: ${hex(c.old)} → ${hex(c.new)}`);
     } else if (c.key.startsWith('$')) {
       lines.push(`**${key.replace('$add', 'added').replace('$remove', 'removed')}**: ${clip(value(c.new ?? c.old), 200)}`);
     } else {
@@ -85,18 +105,32 @@ function extraText(entry) {
   return parts.join('\n');
 }
 
-export function auditEmbed(entry) {
+// Our own /ban, /kick and /timeout are done by the bot, so the audit log names the bot: the case knows the moderator.
+const CASE = { MemberKick: ['kick'], MemberBanAdd: ['ban'], MemberBanRemove: ['unban'], MemberUpdate: ['timeout', 'untimeout'] };
+async function moderatorOf(entry, guild) {
+  const kinds = CASE[AuditLogEvent[entry.action]];
+  if (!kinds || entry.executorId !== guild.client.user.id) return null;
+  // The case is written just after Discord answers, so it can come a moment later than the entry.
+  for (let n = 0; n < 3; n++) {
+    const row = get(`SELECT mod_id FROM mod_actions WHERE guild_id = ? AND user_id = ? AND action IN (${kinds.map(() => '?').join(',')}) AND created_at >= ? ORDER BY id DESC`, guild.id, entry.targetId, ...kinds, Math.floor(entry.createdTimestamp / 1000) - 5);
+    if (row) return row.mod_id;
+    if (n < 2) await new Promise((r) => { setTimeout(r, 700).unref(); });
+  }
+  return null;
+}
+
+export function auditEmbed(entry, modId = null) {
   const action = AuditLogEvent[entry.action] ?? `Action ${entry.action}`;
   const e = new EmbedBuilder().setColor(COLORS[entry.actionType] ?? COLORS.All).setTitle(clip(words(action), 250)).setTimestamp(entry.createdTimestamp);
   const fields = [
-    { name: tr({ en: 'By', fr: 'Par' }), value: entry.executor ? who(entry.executor) : entry.executorId ? `<@${entry.executorId}>` : '—', inline: true },
-    { name: tr({ en: 'Target', fr: 'Cible' }), value: clip(targetText(entry), 500), inline: true },
+    { name: tr('By'), value: modId ? `<@${modId}>` : entry.executor ? who(entry.executor) : entry.executorId ? `<@${entry.executorId}>` : '—', inline: true },
+    { name: tr('Target'), value: clip(targetText(entry), 500), inline: true },
   ];
-  if (entry.reason) fields.push({ name: tr({ en: 'Reason', fr: 'Raison' }), value: clip(entry.reason) });
+  if (entry.reason) fields.push({ name: tr('Reason'), value: clip(entry.reason) });
   const extra = extraText(entry);
-  if (extra) fields.push({ name: tr({ en: 'Details', fr: 'Détails' }), value: clip(extra) });
+  if (extra) fields.push({ name: tr('Details'), value: clip(extra) });
   const changes = changeLines(entry);
-  if (changes.length) fields.push({ name: tr({ en: 'Changes', fr: 'Changements' }), value: clip(changes.join('\n'), 1020) });
+  if (changes.length) fields.push({ name: tr('Changes'), value: clip(changes.join('\n'), 1020) });
   return e.addFields(fields).setFooter({ text: `Audit log · ${entry.id}` });
 }
 
@@ -106,8 +140,11 @@ export function categoryOf(entry) {
   return BY_ACTION[action] ?? 'server';
 }
 
-async function send(guild, cfg, category, embed) {
-  const id = cfg[category];
+// The channel of a type, or of the type it falls back to.
+export const channelOf = (cfg, type) => cfg[type] ?? (CATEGORIES[type].or ? cfg[CATEGORIES[type].or] : null);
+
+async function send(guild, cfg, type, embed) {
+  const id = channelOf(cfg, type);
   const ch = id && guild.channels.cache.get(id);
   if (ch?.isTextBased()) {
     if (!embed.data.timestamp) embed.setTimestamp();
@@ -116,27 +153,36 @@ async function send(guild, cfg, category, embed) {
 }
 
 const logChannelIds = (cfg) => KEYS.map((k) => cfg[k]).filter(Boolean);
-const skipMessage = (cfg, m) => !m.guild || logChannelIds(cfg).includes(m.channelId) || cfg.ignoredChannels.includes(m.channelId) || (cfg.ignoreBots && m.author?.bot);
-const noText = () => tr({ en: '(not available: the message was sent before the bot started, or MESSAGE_CONTENT is off)', fr: "(indisponible : message envoyé avant le démarrage du bot, ou MESSAGE_CONTENT désactivé)" });
+const quiet = (cfg, member) => cfg.ignoredRoles.some((r) => member?.roles?.cache?.has(r));
+const skipMessage = (cfg, m) => !m.guild || quiet(cfg, m.member) || logChannelIds(cfg).includes(m.channelId) || cfg.ignoredChannels.includes(m.channelId) || (cfg.ignoreBots && m.author?.bot);
+const noText = () => tr('(not available: the message was sent before the bot started, or MESSAGE_CONTENT is off)');
 
-// Creates the LOGS category and the seven channels (or reuses what exists) and returns the new settings.
-export async function setupLogChannels(guild, cfg) {
+const refuse = (message) => { throw Object.assign(new Error(message), { statusCode: 400 }); };
+
+// One private channel for each type asked for, in the chosen category (or in a new LOGS category), read by the chosen
+// roles (or by every role that moderates). What is already set and still exists is kept. Returns the new settings.
+export async function setupLogChannels(guild, cfg, { category = null, staffRoles = [], types = KEYS } = {}) {
   const me = guild.members.me ?? (await guild.members.fetchMe());
-  if (!me.permissions.has(PermissionFlagsBits.ManageChannels)) throw Object.assign(new Error('The bot needs the Manage Channels permission.'), { statusCode: 400 });
-  const staff = guild.roles.cache.filter((r) => r.id !== guild.id && !r.managed && r.permissions.any(PermissionFlagsBits.ManageGuild | PermissionFlagsBits.ModerateMembers | PermissionFlagsBits.Administrator, false));
-  const permissionOverwrites = [
-    { id: guild.id, deny: [PermissionFlagsBits.ViewChannel] },
-    { id: client.user.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks, PermissionFlagsBits.ReadMessageHistory] },
-    ...staff.map((r) => ({ id: r.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory], deny: [PermissionFlagsBits.SendMessages] })),
-  ];
-  let parent = guild.channels.cache.find((c) => c.type === 4 && c.name === CATEGORY_NAME);
-  parent ??= await guild.channels.create({ name: CATEGORY_NAME, type: 4, permissionOverwrites, reason: 'GuildOP logging' });
+  if (!me.permissions.has(PermissionFlagsBits.ManageChannels)) refuse(tr('The bot needs the Manage Channels permission.'));
+  let parent = category ? guild.channels.cache.get(category) : null;
+  if (category && parent?.type !== ChannelType.GuildCategory) refuse(tr('This category does not exist anymore.'));
+  if (staffRoles.some((r) => r === guild.id || !guild.roles.cache.has(r))) refuse(tr('One of these roles does not exist anymore.'));
+  const missing = KEYS.filter((k) => types.includes(k) && !(cfg[k] && guild.channels.cache.has(cfg[k])));
+  if (!missing.length) return { ...cfg };
+  // The same rules as everywhere, with the chosen roles in place of the guessed ones.
+  const base = staffOnly(guild, { write: false });
+  const permissionOverwrites = staffRoles.length
+    ? [...base.slice(0, 2), ...staffRoles.map((id) => ({ id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory], deny: [PermissionFlagsBits.SendMessages] }))]
+    : base;
+  parent ??= guild.channels.cache.find((c) => c.type === ChannelType.GuildCategory && c.name === CATEGORY_NAME)
+    ?? (await guild.channels.create({ name: CATEGORY_NAME, type: ChannelType.GuildCategory, permissionOverwrites, reason: 'GuildOP logging' }));
+  if (guild.channels.cache.filter((c) => c.parentId === parent.id).size + missing.length > 50) refuse(tr('This category is full: Discord allows 50 channels in a category.'));
   const next = { ...cfg };
-  for (const key of KEYS) {
-    const existing = (cfg[key] && guild.channels.cache.get(cfg[key])) || guild.channels.cache.find((c) => c.parentId === parent.id && c.name.endsWith(CATEGORIES[key].channel));
-    if (existing) { next[key] = existing.id; continue; }
-    const ch = await guild.channels.create({ name: `${CATEGORIES[key].icon}┆${CATEGORIES[key].channel}`, type: 0, parent: parent.id, topic: tr(CATEGORIES[key].help), permissionOverwrites, reason: 'GuildOP logging' });
-    next[key] = ch.id;
+  for (const key of missing) {
+    const { icon, channel, help } = CATEGORIES[key];
+    // A channel everyone can read never becomes a log channel by its name alone.
+    const old = guild.channels.cache.find((c) => c.parentId === parent.id && c.type === ChannelType.GuildText && c.name === `${icon}┆${channel}` && !c.permissionsFor(guild.roles.everyone)?.has(PermissionFlagsBits.ViewChannel));
+    next[key] = (old ?? (await guild.channels.create({ name: `${icon}┆${channel}`, type: ChannelType.GuildText, parent: parent.id, topic: tr(help), permissionOverwrites, reason: 'GuildOP logging' }))).id;
   }
   return next;
 }
@@ -144,97 +190,104 @@ export async function setupLogChannels(guild, cfg) {
 export default {
   name: 'logging',
   botPermissions: ['View Audit Log', 'Manage Channels', 'Send Messages', 'Embed Links'],
-  title: { en: 'Logging', fr: 'Journaux' },
-  description: { en: 'Full server logs. Every audit log entry goes to the right channel, plus message edits and deletes, joins, leaves and voice. One click builds the category and the channels.', fr: "Journaux complets. Chaque entrée de l'audit log va dans le bon salon, avec en plus les messages modifiés ou supprimés, les arrivées, les départs et le vocal. Un clic crée la catégorie et les salons." },
+  title: { en: 'Logging' },
+  description: { en: 'Full server logs. Every audit log entry goes to the right channel, plus message edits and deletes, joins, leaves and voice. Each type has its own channel: pick yours, or let the bot make them in the category you choose.' },
   schema: z.object({
     ...Object.fromEntries(KEYS.map((k) => [k, snowflake.nullable().default(null)])),
     ignoredChannels: z.array(snowflake).max(50).default([]),
+    ignoredRoles: z.array(snowflake).max(50).default([]),
     ignoreBots: z.boolean().default(false),
   }),
   fields: [
-    ...KEYS.map((k) => ({ key: k, type: 'channel', label: { en: `${CATEGORIES[k].icon} ${CATEGORIES[k].title.en} log channel`, fr: `${CATEGORIES[k].icon} Salon des journaux : ${CATEGORIES[k].title.fr}` }, help: CATEGORIES[k].help })),
-    { key: 'ignoredChannels', type: 'channels', label: { en: 'Channels whose messages are never logged', fr: 'Salons dont les messages ne sont jamais journalisés' } },
-    { key: 'ignoreBots', type: 'bool', label: { en: 'Ignore messages written by bots', fr: 'Ignorer les messages écrits par des bots' } },
+    { type: 'group', label: { en: 'Log channels' }, help: { en: 'One channel for each type. A type left empty is not logged, except these: edited messages go with deleted messages, joins with members, AutoMod with moderation, threads with channels, and invites with server.' } },
+    ...KEYS.map((k) => ({ key: k, type: 'channel', label: CATEGORIES[k].title, help: CATEGORIES[k].help, create: { name: { en: CATEGORIES[k].channel }, private: true } })),
+    { type: 'group', label: { en: 'What to ignore' } },
+    { key: 'ignoredChannels', type: 'channels', label: { en: 'Channels whose messages are never logged' } },
+    { key: 'ignoredRoles', type: 'roles', label: { en: 'Roles whose messages and voice are never logged' } },
+    { key: 'ignoreBots', type: 'bool', label: { en: 'Ignore messages written by bots' } },
   ],
   events: {
     // Every audit log entry, in the right channel.
     async guildAuditLogEntryCreate({ cfg }, entry, guild) {
-      await send(guild, cfg, categoryOf(entry), auditEmbed(entry));
+      // Moving a role in the list changes every role under it: nothing worth a message.
+      if (AuditLogEvent[entry.action] === 'RoleUpdate' && entry.changes?.length && entry.changes.every((c) => c.key === 'position')) return;
+      const type = categoryOf(entry);
+      if (channelOf(cfg, type)) await send(guild, cfg, type, auditEmbed(entry, await moderatorOf(entry, guild)));
     },
 
     async messageDelete({ cfg }, m) {
       if (skipMessage(cfg, m)) return;
-      const e = new EmbedBuilder().setColor(COLORS.Delete).setTitle(tr({ en: 'Message deleted', fr: 'Message supprimé' }))
+      const e = new EmbedBuilder().setColor(COLORS.Delete).setTitle(tr('Message deleted'))
         .addFields(
-          { name: tr({ en: 'Author', fr: 'Auteur' }), value: who(m.author), inline: true },
-          { name: tr({ en: 'Channel', fr: 'Salon' }), value: `<#${m.channelId}>`, inline: true },
-          { name: tr({ en: 'Content', fr: 'Contenu' }), value: m.content ? clip(m.content) : noText() },
+          { name: tr('Author'), value: who(m.author), inline: true },
+          { name: tr('Channel'), value: `<#${m.channelId}>`, inline: true },
+          { name: tr('Content'), value: m.content ? clip(m.content) : noText() },
         ).setFooter({ text: `Message ${m.id}` });
       const files = [...(m.attachments?.values() ?? [])].map((a) => a.name).join(', ');
-      if (files) e.addFields({ name: tr({ en: 'Files', fr: 'Fichiers' }), value: clip(files) });
+      if (files) e.addFields({ name: tr('Files'), value: clip(files) });
       await send(m.guild, cfg, 'messages', e);
     },
 
     async messageUpdate({ cfg }, before, after) {
       if (skipMessage(cfg, after) || !before.content || before.content === after.content) return;
-      const e = new EmbedBuilder().setColor(COLORS.Update).setTitle(tr({ en: 'Message edited', fr: 'Message modifié' })).setURL(after.url)
+      const e = new EmbedBuilder().setColor(COLORS.Update).setTitle(tr('Message edited')).setURL(after.url)
         .addFields(
-          { name: tr({ en: 'Author', fr: 'Auteur' }), value: who(after.author), inline: true },
-          { name: tr({ en: 'Channel', fr: 'Salon' }), value: `<#${after.channelId}>`, inline: true },
-          { name: tr({ en: 'Before', fr: 'Avant' }), value: clip(before.content) },
-          { name: tr({ en: 'After', fr: 'Après' }), value: clip(after.content) },
+          { name: tr('Author'), value: who(after.author), inline: true },
+          { name: tr('Channel'), value: `<#${after.channelId}>`, inline: true },
+          { name: tr('Before'), value: clip(before.content) },
+          { name: tr('After'), value: clip(after.content) },
         ).setFooter({ text: `Message ${after.id}` });
-      await send(after.guild, cfg, 'messages', e);
+      await send(after.guild, cfg, 'edits', e);
     },
 
     async messageDeleteBulk({ cfg }, messages, channel) {
       if (!channel.guild || logChannelIds(cfg).includes(channel.id) || cfg.ignoredChannels.includes(channel.id)) return;
       const lines = [...messages.values()].reverse().slice(0, 15).map((m) => `${m.author ? `**${m.author.username}**` : '?'}: ${clip(m.content, 80)}`).join('\n');
-      const e = new EmbedBuilder().setColor(COLORS.Delete).setTitle(tr({ en: `${messages.size} messages deleted`, fr: `${messages.size} messages supprimés` }))
-        .addFields({ name: tr({ en: 'Channel', fr: 'Salon' }), value: `<#${channel.id}>`, inline: true }, { name: tr({ en: 'Last messages', fr: 'Derniers messages' }), value: clip(lines || noText(), 1020) });
+      const e = new EmbedBuilder().setColor(COLORS.Delete).setTitle(tr('{n} messages deleted', { n: messages.size }))
+        .addFields({ name: tr('Channel'), value: `<#${channel.id}>`, inline: true }, { name: tr('Last messages'), value: clip(lines || noText(), 1020) });
       await send(channel.guild, cfg, 'messages', e);
     },
 
     async guildMemberAdd({ cfg }, m) {
-      const e = new EmbedBuilder().setColor(COLORS.Create).setTitle(m.user.bot ? tr({ en: 'Bot joined', fr: 'Bot arrivé' }) : tr({ en: 'Member joined', fr: 'Membre arrivé' }))
+      const e = new EmbedBuilder().setColor(COLORS.Create).setTitle(m.user.bot ? tr('Bot joined') : tr('Member joined'))
         .setThumbnail(m.user.displayAvatarURL()).setDescription(who(m.user))
-        .addFields({ name: tr({ en: 'Account created', fr: 'Compte créé' }), value: ts(m.user.createdTimestamp), inline: true }, { name: tr({ en: 'Members now', fr: 'Membres maintenant' }), value: String(m.guild.memberCount), inline: true })
+        .addFields({ name: tr('Account created'), value: ts(m.user.createdTimestamp), inline: true }, { name: tr('Members now'), value: String(m.guild.memberCount), inline: true })
         .setFooter({ text: `User ${m.id}` });
-      await send(m.guild, cfg, 'members', e);
+      await send(m.guild, cfg, 'joins', e);
     },
 
     async guildMemberRemove({ cfg }, m) {
       const roles = m.roles?.cache.filter((r) => r.id !== m.guild.id).map((r) => `<@&${r.id}>`).join(' ');
-      const e = new EmbedBuilder().setColor(0x80848e).setTitle(tr({ en: 'Member left', fr: 'Membre parti' }))
+      const e = new EmbedBuilder().setColor(0x80848e).setTitle(tr('Member left'))
         .setThumbnail(m.user.displayAvatarURL()).setDescription(who(m.user))
         .addFields(
-          { name: tr({ en: 'Joined', fr: 'Arrivé' }), value: m.joinedTimestamp ? ts(m.joinedTimestamp) : '—', inline: true },
-          { name: tr({ en: 'Members now', fr: 'Membres maintenant' }), value: String(m.guild.memberCount), inline: true },
-          { name: tr({ en: 'Roles', fr: 'Rôles' }), value: clip(roles) },
+          { name: tr('Joined'), value: m.joinedTimestamp ? ts(m.joinedTimestamp) : '—', inline: true },
+          { name: tr('Members now'), value: String(m.guild.memberCount), inline: true },
+          { name: tr('Roles'), value: clip(roles) },
         ).setFooter({ text: `User ${m.id}` });
-      await send(m.guild, cfg, 'members', e);
+      await send(m.guild, cfg, 'joins', e);
     },
 
     async voiceStateUpdate({ cfg }, before, after) {
       const member = after.member ?? before.member;
-      if (!member || (cfg.ignoreBots && member.user.bot)) return;
+      if (!member || quiet(cfg, member) || (cfg.ignoreBots && member.user.bot)) return;
       const lines = [];
       if (before.channelId !== after.channelId) {
-        if (!before.channelId) lines.push(tr({ en: `Joined <#${after.channelId}>`, fr: `A rejoint <#${after.channelId}>` }));
-        else if (!after.channelId) lines.push(tr({ en: `Left <#${before.channelId}>`, fr: `A quitté <#${before.channelId}>` }));
-        else lines.push(tr({ en: `Moved from <#${before.channelId}> to <#${after.channelId}>`, fr: `Déplacé de <#${before.channelId}> vers <#${after.channelId}>` }));
+        if (!before.channelId) lines.push(tr('Joined <#{channel}>', { channel: after.channelId }));
+        else if (!after.channelId) lines.push(tr('Left <#{channel}>', { channel: before.channelId }));
+        else lines.push(tr('Moved from <#{from}> to <#{to}>', { from: before.channelId, to: after.channelId }));
       }
       if (before.channelId === after.channelId) {
         const flag = (key, on, off) => { if (before[key] !== after[key]) lines.push(after[key] ? on : off); };
-        flag('serverMute', tr({ en: 'Server muted', fr: 'Micro coupé par un modérateur' }), tr({ en: 'Server unmuted', fr: 'Micro rétabli par un modérateur' }));
-        flag('serverDeaf', tr({ en: 'Server deafened', fr: 'Casque coupé par un modérateur' }), tr({ en: 'Server undeafened', fr: 'Casque rétabli par un modérateur' }));
-        flag('selfMute', tr({ en: 'Muted themselves', fr: 'S’est mis en sourdine' }), tr({ en: 'Unmuted themselves', fr: 'A réactivé son micro' }));
-        flag('selfDeaf', tr({ en: 'Deafened themselves', fr: 'A coupé son casque' }), tr({ en: 'Undeafened themselves', fr: 'A réactivé son casque' }));
-        flag('streaming', tr({ en: 'Started streaming', fr: 'A commencé une diffusion' }), tr({ en: 'Stopped streaming', fr: 'A arrêté la diffusion' }));
-        flag('selfVideo', tr({ en: 'Turned the camera on', fr: 'A activé la caméra' }), tr({ en: 'Turned the camera off', fr: 'A coupé la caméra' }));
+        flag('serverMute', tr('Server muted'), tr('Server unmuted'));
+        flag('serverDeaf', tr('Server deafened'), tr('Server undeafened'));
+        flag('selfMute', tr('Muted themselves'), tr('Unmuted themselves'));
+        flag('selfDeaf', tr('Deafened themselves'), tr('Undeafened themselves'));
+        flag('streaming', tr('Started streaming'), tr('Stopped streaming'));
+        flag('selfVideo', tr('Turned the camera on'), tr('Turned the camera off'));
       }
       if (!lines.length) return;
-      await send(member.guild, cfg, 'voice', new EmbedBuilder().setColor(0x5865f2).setTitle(tr({ en: 'Voice', fr: 'Vocal' })).setDescription(`${who(member.user)}\n${lines.join('\n')}`));
+      await send(member.guild, cfg, 'voice', new EmbedBuilder().setColor(0x5865f2).setTitle(tr('Voice')).setDescription(`${who(member.user)}\n${lines.join('\n')}`));
     },
   },
 };

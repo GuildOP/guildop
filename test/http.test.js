@@ -18,7 +18,7 @@ const cookies = Object.fromEntries([ADMIN, OWNER, USER].map((u) => [u, createSes
 const go = (method, url, { as, body, origin = 'https://guild.test', headers = {} } = {}) => app.inject({ method, url, payload: body, headers: { ...(as ? { cookie: `${COOKIE}=${cookies[as]}` } : {}), ...(method !== 'GET' && origin ? { origin } : {}), ...headers } });
 
 test('strangers and members cannot reach the admin', async () => {
-  const routes = [['GET', `/api/admin/guilds/${G}/modules`], ['GET', '/api/admin/privacy'], ['GET', `/api/admin/privacy/person/${OWNER}`], ['DELETE', `/api/admin/privacy/person/${OWNER}`], ['PUT', '/api/admin/settings'], ['GET', '/api/admin/store'], ['GET', '/api/admin/backup'], ['POST', '/api/admin/restart'], ['PUT', `/api/admin/guilds/${G}/modules/welcome`], ['POST', `/api/admin/guilds/${G}/logging/setup`]];
+  const routes = [['GET', `/api/admin/guilds/${G}/modules`], ['GET', '/api/admin/privacy'], ['GET', `/api/admin/privacy/person/${OWNER}`], ['DELETE', `/api/admin/privacy/person/${OWNER}`], ['PUT', '/api/admin/settings'], ['GET', '/api/admin/store'], ['GET', '/api/admin/backup'], ['POST', '/api/admin/restart'], ['PUT', `/api/admin/guilds/${G}/modules/welcome`], ['POST', `/api/admin/guilds/${G}/logging/setup`], ['POST', `/api/admin/guilds/${G}/channels`], ['POST', `/api/admin/guilds/${G}/roles`], ['GET', '/api/admin/settings'], ['GET', '/api/admin/translations/site/0'], ['PUT', '/api/admin/translations/site/0/fr']];
   for (const [m, url] of routes) {
     assert.equal((await go(m, url)).statusCode, 401, `${m} ${url} stranger`);
     assert.equal((await go(m, url, { as: USER })).statusCode, 403, `${m} ${url} member`);

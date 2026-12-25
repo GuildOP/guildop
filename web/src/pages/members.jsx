@@ -45,7 +45,7 @@ export function Member() {
   const pct = m.stats ? Math.round((m.stats.into / m.stats.needed) * 100) : 0;
   return (
     <>
-      <PageHeader icon="@" title={m.name}><Link to="/members" className="btn ghost">{t('back')}</Link></PageHeader>
+      <PageHeader icon="user" title={m.name}><Link to="/members" className="btn ghost">{t('back')}</Link></PageHeader>
       <section className="content narrow">
         <div className="profile-card" style={{ '--pc': m.accent ?? 'var(--accent)' }}>
           <div className="profile-banner" />
@@ -75,7 +75,7 @@ export function Leaderboard() {
   const { data, error, loading } = useAsync(() => api('/leaderboard'), []);
   return (
     <>
-      <PageHeader icon="🏆" title={t('leaderboard')} />
+      <PageHeader icon="trophy" title={t('leaderboard')} />
       <section className="content narrow">
         {error ? <ErrorView error={error} /> : loading ? <Loading /> : data.items.length === 0 ? <p className="muted">{t('noPosts')}</p> : (
           <ol className="board">

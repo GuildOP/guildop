@@ -4,12 +4,19 @@ import { fill, tr } from '../i18n.js';
 import { v2 } from '../v2.js';
 
 const snowflake = z.string().regex(/^\d{17,20}$/);
-const text = (max, def = '') => z.string().max(max).default(def);
+const text = (max, def = '') => z.string().max(max).default(() => tr(def));
+
+// Ready-made texts: the panel gives them in the language of the site.
+const HELLO = {
+  friendly: { en: '## 👋 {username}!\nWelcome to **{server}**, {user}. You are member #{memberCount}: say hello, we do not bite.' },
+  roleplay: { en: '## 🚗 A new arrival in town\n{user} just landed in **{server}**. Read the rules, then write your character.' },
+  gaming: { en: '## 🎮 Player {memberCount} has joined\nWelcome to **{server}**, {user}. Pick your roles and find a team.' },
+};
 
 export default {
   name: 'welcome',
-  title: { en: 'Welcome & goodbye', fr: 'Bienvenue et au revoir' },
-  description: { en: 'Greet new members and say goodbye when they leave.', fr: 'Accueille les nouveaux membres et dit au revoir quand ils partent.' },
+  title: { en: 'Welcome & goodbye' },
+  description: { en: 'Greet new members and say goodbye when they leave.' },
   schema: z.object({
     welcomeChannel: snowflake.nullable().default(null),
     welcomeMessage: text(1500, 'Welcome {user} to **{server}**! You are member #{memberCount}.'),
@@ -26,39 +33,41 @@ export default {
     goodbyeMessage: text(1500, '**{username}** left the server.'),
   }),
   fields: [
-    { key: 'welcomeChannel', type: 'channel', label: { en: 'Welcome channel', fr: 'Salon de bienvenue' } },
-    { key: 'welcomeMessage', type: 'textarea', label: { en: 'Welcome message', fr: 'Message de bienvenue' }, help: { en: 'Variables: {user} {username} {server} {memberCount}', fr: 'Variables : {user} {username} {server} {memberCount}' } },
-    { key: 'style', type: 'select', label: { en: 'Look of the welcome message', fr: 'Apparence du message de bienvenue' }, options: [{ value: 'card', label: { en: 'Card (Components V2)', fr: 'Carte (Components V2)' } }, { value: 'embed', label: { en: 'Classic embed', fr: 'Embed classique' } }, { value: 'text', label: { en: 'Plain text', fr: 'Texte simple' } }] },
-    { key: 'color', type: 'color', label: { en: 'Card color', fr: 'Couleur de la carte' } },
-    { key: 'image', type: 'text', label: { en: 'Banner image URL (optional)', fr: "URL d'une bannière (optionnel)" } },
-    { key: 'showAvatar', type: 'bool', label: { en: "Show the member's avatar", fr: 'Afficher la photo du membre' } },
-    { key: 'pingRole', type: 'role', label: { en: 'Role to ping with the welcome (optional)', fr: 'Rôle à mentionner avec la bienvenue (optionnel)' } },
-    { key: 'rulesButton', type: 'text', label: { en: 'Link button URL, e.g. your rules (optional)', fr: "URL d'un bouton lien, ex. tes règles (optionnel)" } },
-    { key: 'rulesLabel', type: 'text', label: { en: 'Text of that button (empty = Rules)', fr: 'Texte de ce bouton (vide = Règles)' } },
-    { key: 'deleteAfter', type: 'number', unit: 's', label: { en: 'Delete the welcome after (0 = keep)', fr: 'Supprimer la bienvenue après (0 = garder)' } },
-    { key: 'dmMessage', type: 'textarea', label: { en: 'Private message to the new member (optional)', fr: 'Message privé au nouveau membre (optionnel)' } },
-    { key: 'goodbyeChannel', type: 'channel', label: { en: 'Goodbye channel', fr: "Salon d'au revoir" } },
-    { key: 'goodbyeMessage', type: 'textarea', label: { en: 'Goodbye message', fr: "Message d'au revoir" } },
+    { key: 'welcomeChannel', type: 'channel', label: { en: 'Welcome channel' }, create: { name: { en: 'welcome' }, readOnly: true } },
+    { key: 'welcomeMessage', type: 'textarea', label: { en: 'Welcome message' }, help: { en: 'Variables: {user} {username} {server} {memberCount}' },
+      suggest: [{ en: 'Welcome {user} to **{server}**! You are member #{memberCount}.' }, HELLO.friendly, HELLO.roleplay, HELLO.gaming, { en: '## Welcome to {server}\n{user}, start with the rules, then introduce yourself. Questions? The staff is here to help.' }] },
+    { key: 'style', type: 'select', label: { en: 'Look of the welcome message' }, options: [{ value: 'card', label: { en: 'Card (Components V2)' } }, { value: 'embed', label: { en: 'Classic embed' } }, { value: 'text', label: { en: 'Plain text' } }] },
+    { key: 'color', type: 'color', label: { en: 'Card color' } },
+    { key: 'image', type: 'text', label: { en: 'Banner image URL (optional)' } },
+    { key: 'showAvatar', type: 'bool', label: { en: "Show the member's avatar" } },
+    { key: 'pingRole', type: 'role', label: { en: 'Role to ping with the welcome (optional)' } },
+    { key: 'rulesButton', type: 'text', label: { en: 'Link button URL, e.g. your rules (optional)' } },
+    { key: 'rulesLabel', type: 'text', label: { en: 'Text of that button (empty = Rules)' } },
+    { key: 'deleteAfter', type: 'number', unit: 's', label: { en: 'Delete the welcome after (0 = keep)' } },
+    { key: 'dmMessage', type: 'textarea', label: { en: 'Private message to the new member (optional)' },
+      suggest: [{ en: 'Hi {username}, welcome to **{server}**! Read the rules first, then come and say hello.' }, { en: 'Thanks for joining **{server}**, {username}. Need help? Write to the staff on the server.' }] },
+    { key: 'goodbyeChannel', type: 'channel', label: { en: 'Goodbye channel' }, create: { name: { en: 'goodbye' }, readOnly: true } },
+    { key: 'goodbyeMessage', type: 'textarea', label: { en: 'Goodbye message' },
+      suggest: [{ en: '**{username}** left the server.' }, { en: '👋 See you, **{username}**. The door stays open.' }] },
   ],
   presets: [
-    { key: 'friendly', label: { en: 'Friendly', fr: 'Amical' }, config: { style: 'card', showAvatar: true, color: '#23a559', welcomeMessage: '## 👋 {username}!\nWelcome to **{server}**, {user}. You are member #{memberCount}: say hello, we do not bite.' } },
-    { key: 'roleplay', label: { en: 'Roleplay', fr: 'RP' }, config: { style: 'card', showAvatar: true, color: '#f97316', welcomeMessage: '## 🚗 A new arrival in town\n{user} just landed in **{server}**. Read the rules, then write your character.' } },
-    { key: 'gaming', label: { en: 'Gaming', fr: 'Jeux' }, config: { style: 'card', showAvatar: true, color: '#8b5cf6', welcomeMessage: '## 🎮 Player {memberCount} has joined\nWelcome to **{server}**, {user}. Pick your roles and find a team.' } },
-    { key: 'simple', label: { en: 'Simple', fr: 'Simple' }, config: { style: 'text', welcomeMessage: 'Welcome {user} to **{server}**!' } },
-    { key: 'fr', label: { en: 'In French', fr: 'En français' }, config: { style: 'card', showAvatar: true, color: '#5865f2', welcomeMessage: '## 👋 Bienvenue {username} !\nContent de te voir sur **{server}**, {user}. Tu es le membre n° {memberCount}.', goodbyeMessage: '**{username}** a quitté le serveur.' } },
+    { key: 'friendly', label: { en: 'Friendly' }, config: { style: 'card', showAvatar: true, color: '#23a559', welcomeMessage: HELLO.friendly } },
+    { key: 'roleplay', label: { en: 'Roleplay' }, config: { style: 'card', showAvatar: true, color: '#f97316', welcomeMessage: HELLO.roleplay } },
+    { key: 'gaming', label: { en: 'Gaming' }, config: { style: 'card', showAvatar: true, color: '#8b5cf6', welcomeMessage: HELLO.gaming } },
+    { key: 'simple', label: { en: 'Simple' }, config: { style: 'text', welcomeMessage: { en: 'Welcome {user} to **{server}**!' } } },
   ],
   previews: ({ cfg, member }) => [
-    { label: { en: 'Welcome', fr: 'Bienvenue' }, payload: () => welcomeMessage(cfg, member, fill(cfg.welcomeMessage, vars_(member))) },
-    cfg.goodbyeMessage && { label: { en: 'Goodbye', fr: 'Au revoir' }, payload: { content: fill(cfg.goodbyeMessage, vars_(member)) } },
-    cfg.dmMessage && { label: { en: 'Private message', fr: 'Message privé' }, payload: { content: fill(cfg.dmMessage, vars_(member)) } },
+    { label: { en: 'Welcome' }, payload: () => welcomeMessage(cfg, member, fill(cfg.welcomeMessage, vars_(member))) },
+    cfg.goodbyeMessage && { label: { en: 'Goodbye' }, payload: { content: fill(cfg.goodbyeMessage, vars_(member)) } },
+    cfg.dmMessage && { label: { en: 'Private message' }, payload: { content: fill(cfg.dmMessage, vars_(member)) } },
   ].filter(Boolean),
   actions: [{
     key: 'test',
-    label: { en: 'Send a test welcome', fr: 'Envoyer une bienvenue de test' },
-    help: { en: 'Save first. Posts the welcome message in the welcome channel using the bot as the new member.', fr: 'Enregistre d\'abord. Publie la bienvenue dans le salon de bienvenue avec le bot comme nouveau membre.' },
+    label: { en: 'Send a test welcome' },
+    help: { en: 'Save first. Posts the welcome message in the welcome channel using the bot as the new member.' },
     async run({ cfg, guild }) {
       const ch = cfg.welcomeChannel && guild.channels.cache.get(cfg.welcomeChannel);
-      if (!ch?.isTextBased()) throw Object.assign(new Error('Pick the welcome channel first.'), { code: 400 });
+      if (!ch?.isTextBased()) throw Object.assign(new Error(tr('Pick the welcome channel first.')), { code: 400 });
       await sendWelcome(ch, cfg, guild.members.me, fill(cfg.welcomeMessage, vars_(guild.members.me)));
       return { message: `#${ch.name}` };
     },
@@ -89,8 +98,8 @@ export function welcomeMessage(cfg, member, body) {
   const roles = cfg.pingRole ? [cfg.pingRole] : [];
   if (cfg.style === 'card') {
     const avatar = member.displayAvatarURL({ size: 256 });
-    const link = /^https:\/\//.test(cfg.rulesButton) ? v2.row(v2.button(cfg.rulesButton, cfg.rulesLabel || tr({ en: 'Rules', fr: 'Règles' }))) : null;
-    return v2.msg(v2.card({ color: v2.hex(cfg.color), parts: [cfg.image ? v2.gallery({ url: cfg.image, alt: member.guild.name }) : null, cfg.showAvatar ? v2.section(body, v2.thumb(avatar, tr({ en: `Avatar of ${member.displayName}`, fr: `Photo de ${member.displayName}` }))) : v2.text(body), link] }), { users, roles });
+    const link = /^https:\/\//.test(cfg.rulesButton) ? v2.row(v2.button(cfg.rulesButton, cfg.rulesLabel || tr('Rules'))) : null;
+    return v2.msg(v2.card({ color: v2.hex(cfg.color), parts: [cfg.image ? v2.gallery({ url: cfg.image, alt: member.guild.name }) : null, cfg.showAvatar ? v2.section(body, v2.thumb(avatar, tr('Avatar of {name}', { name: member.displayName }))) : v2.text(body), link] }), { users, roles });
   }
   if (cfg.style === 'embed') {
     const e = new EmbedBuilder().setColor(v2.hex(cfg.color)).setDescription(body);

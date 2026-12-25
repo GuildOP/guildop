@@ -1,4 +1,5 @@
 import { Fragment, createContext, useContext } from 'react';
+import { useApp } from './app.jsx';
 import { EmbedCard } from './embed-preview.jsx';
 
 // Draws a Discord message from the same data that is sent to Discord: text, embeds and Components V2. It is a
@@ -85,10 +86,10 @@ const hex = (n) => (n == null ? null : `#${n.toString(16).padStart(6, '0')}`);
 const embedOf = (e) => ({ ...e, color: hex(e.color), image: e.image?.url, thumbnail: e.thumbnail?.url, author: e.author && { name: e.author.name, iconUrl: e.author.icon_url }, footer: e.footer && { text: e.footer.text, iconUrl: e.footer.icon_url } });
 
 // messages: [{ label, content, embeds, components } | { label, note }]
-export function DiscordPreview({ messages, meta, locale }) {
-  const pick = (o) => o?.[locale] ?? o?.en;
+export function DiscordPreview({ messages, meta }) {
+  const { L, locale } = useApp();
   const names = {
-    locale, choose: locale === 'fr' ? 'Choisir' : 'Choose',
+    locale, choose: L('Choose'),
     user: (id) => meta.names?.[id], role: (id) => meta.roles.find((r) => r.id === id),
     channel: (id) => (meta.channels.find((c) => c.id === id) ?? meta.voice?.find((c) => c.id === id))?.name,
   };
@@ -96,7 +97,7 @@ export function DiscordPreview({ messages, meta, locale }) {
     <Names.Provider value={names}>
       {messages.map((m, n) => (
         <Fragment key={n}>
-          <div className="dp-label">{pick(m.label)}</div>
+          <div className="dp-label">{L(m.label)}</div>
           {m.note ? <p className="dp-note">{m.note}</p> : (
             <div className="dc-msg">
               <img className="dc-avatar" src={meta.bot?.avatar ?? 'https://cdn.discordapp.com/embed/avatars/0.png'} alt="" />

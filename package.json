@@ -15,7 +15,8 @@
     "backup": "node scripts/backup.mjs",
     "brand": "node scripts/build-brand.mjs",
     "check": "node scripts/check.mjs",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "locales": "node scripts/locales.mjs"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",

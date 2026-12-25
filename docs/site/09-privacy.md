@@ -4,7 +4,7 @@ Quebec's Law 25 applies to whoever runs a server that collects information about
 
 ## What is done for you
 
-- **A privacy page** in English and French at `/p/privacy`, written from the modules that are on. It changes when you turn a module on or off. To write your own instead, create a page titled `Privacy` in **Admin, Pages**.
+- **A privacy page** in every language of the site at `/p/privacy`, written from the modules that are on. It changes when you turn a module on or off. To write your own instead, create a page titled `Privacy` in **Dashboard, Pages**.
 - **`/privacy`** in Discord: anyone can read the policy, download their data and erase it. The same buttons are in the profile on the website.
 - **Automatic erasure.** On a new install, the data of people who left goes after 90 days and moderation records after two years. An install made before version 1.8 keeps everything until you set the delays.
 - **No trackers.** The only cookies are for signing in.
@@ -13,7 +13,7 @@ Quebec's Law 25 applies to whoever runs a server that collects information about
 
 ## What you must do
 
-Open **Admin, Privacy**:
+Open **Dashboard, Privacy**:
 
 1. Write who is in charge of personal information, with an email. By law it is the owner, unless they named someone else in writing.
 2. Write where your server is (host, city, country).

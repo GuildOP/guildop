@@ -38,7 +38,7 @@ WHAT I HAVE (ask me for each item, one at a time, and write nothing down yet)
 2. The server's public IP address.
 3. Whether I already have a Discord application and bot, or need to create them.
 4. My Discord server's ID (I will turn on Developer Mode in Discord, right-click the server icon, Copy Server ID).
-5. My preferred language for the site, en or fr.
+5. My preferred language for the site: en, fr, or another code from the locales/ folder.
 
 STEP 1. Check the server
 - Show the OS and version (cat /etc/os-release), whoami, free memory and free disk space. It must be Ubuntu 22.04 or 24.04 with at least 1 GB of RAM and 2 GB of free disk. Tell me if it is not.
@@ -71,7 +71,7 @@ STEP 5. Setup (I type the secrets)
 STEP 6. Verify everything
 - systemctl is-active guildop must print active. Show the last 20 lines of journalctl -u guildop and point out any warning.
 - curl -sI https://MY-DOMAIN must return 200 over HTTPS. If the certificate is not ready, wait a minute and retry, then check journalctl -u caddy.
-- Tell me to open the site, sign in with Discord, and open Admin. Then tell me to open Admin, Modules and turn on the modules I want (welcome, auto roles, levels, moderation).
+- Tell me to open the site, sign in with Discord, and open Dashboard. Then tell me to open Dashboard, Modules and turn on the modules I want (welcome, auto roles, levels, moderation).
 - Tell me to type / in my Discord server and check that the bot commands appear.
 
 STEP 7. Nightly backup
@@ -81,7 +81,7 @@ STEP 7. Nightly backup
 STEP 8. Finish
 - Show me how to update later: cd ~/guildop && bash scripts/update.sh
 - Show me where the documentation lives: Docs in the top bar of my site, and https://github.com/GuildOP/guildop.
-- Mention the optional extras and ask whether I want any: the module store (Admin, Module store), GitHub activity in Discord (docs page "GitHub in Discord"), and the one-time hello message to the GuildOP community that I can turn off with ANNOUNCE_INSTANCE=0 in .env (docs page "Settings in .env").
+- Mention the optional extras and ask whether I want any: the module store (Dashboard, Module store), GitHub activity in Discord (docs page "GitHub in Discord"), and the one-time hello message to the GuildOP community that I can turn off with ANNOUNCE_INSTANCE=0 in .env (docs page "Settings in .env").
 - Finish with a short summary: the site address, what is running, where the data and backups are, and what I should do next.
 
 Start now with the questions in "WHAT I HAVE".

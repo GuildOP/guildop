@@ -13,7 +13,7 @@ export function parseDuration(text, unit = 'm') {
 }
 
 export function durationText(seconds) {
-  const names = [[86400, tr({ en: 'd', fr: 'j' })], [3600, 'h'], [60, 'min'], [1, 's']];
+  const names = [[86400, tr('d')], [3600, 'h'], [60, 'min'], [1, 's']];
   const out = [];
   let rest = Math.round(seconds);
   for (const [size, name] of names) { const n = Math.floor(rest / size); if (n && out.length < 2) out.push(`${n} ${name}`); rest %= size; }

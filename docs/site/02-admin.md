@@ -1,10 +1,14 @@
-# The admin panel
+# The dashboard
 
-Everything about your bot and website is managed from **Admin** in the top bar. Only admins of your Discord server see it.
+Everything about your bot and website is managed from **Dashboard** in the top bar. Only admins of your Discord server see it.
 
 ## Modules
 
 Each feature is a module you can turn on or off and configure with a form. Channels and roles are picked from lists. A lock next to a role means the role is above the bot's own role: in Discord, drag the **GuildOP** role above the roles it must give.
+
+The channel or role does not exist yet? **Create** next to a list makes it on your server and picks it for you. **Create everything** at the top of a module makes all the channels and roles that module still needs, and shows you the list first. Channels meant for the staff are private.
+
+**Suggestions** under a message field gives you ready-made texts, in the language of your site. Pick one, then change what you want.
 
 ## Module store
 
@@ -17,6 +21,12 @@ Pick the default mode (dark, semi-dark or light), a color preset or your own acc
 ## Site
 
 The site name, tagline, description, footer, language, the Discord invite link, the staff page and member list settings. The **home page text** is written here in Markdown.
+
+## Languages
+
+The website and the bot speak 15 languages, and [adding one](https://github.com/GuildOP/guildop/blob/main/docs/translate.md) takes a single file. Your own texts (home page, pages, news, module messages) stay as you wrote them. To have them in another language too, pick that language at the top of **Site**, **Pages** or **News** and type the translation. What you leave empty shows your original text.
+
+Every language has its own address (`/de/`, `/es/`…), so search engines can find your site in each of them.
 
 ## Embeds
 

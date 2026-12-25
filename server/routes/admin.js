@@ -4,12 +4,14 @@ import { config } from '../config.js';
 import { canAdminGuild } from '../auth.js';
 import { adminGuard, mainAdminGuard } from '../guards.js';
 import { client, guildMeta, guildSummary, missingPermissions } from '../discord.js';
-import { tr } from '../i18n.js';
+import { LOCALES, tr } from '../i18n.js';
 import { maskConfig } from '../secrets.js';
-import { setupLogChannels } from '../modules/logging.js';
+import { CATEGORIES, setupLogChannels } from '../modules/logging.js';
 import { hasPreview, previewModule, withLimits } from '../module-form.js';
-import { SITE_DEFAULTS, saveSiteSettings } from '../settings.js';
-import { findModule, forbiddenRole, getModule, hiddenCommands, modules, postsOf, runAction, saveModule, syncCommands } from '../modules/index.js';
+import { SITE_DEFAULTS, saveSiteSettings, siteSettings } from '../settings.js';
+import { createChannel, createRole } from '../setup.js';
+import { FIELDS, dropTranslations, saveTranslation, translationsOf } from '../translations.js';
+import { findModule, forbiddenRole, forgetStates, getModule, hiddenCommands, modules, postsOf, runAction, saveModule, syncAllCommands, syncCommands } from '../modules/index.js';
 import { color, httpsUrl, id as idSchema, now, slugify } from '../util.js';
 
 // Secrets never leave the server: the panel gets a mask.
@@ -47,15 +49,40 @@ export default async function adminRoutes(app) {
     return modules.map((m) => ({ hidden: hidden.filter((h) => h.module === m.name || h.by === m.name), name: m.name, title: m.title, description: m.description, fields: withLimits(m.fields, m.schema), presets: m.presets ?? [], preview: hasPreview(m), installed: !!m.installed, version: m.version ?? null, commands: [...(m.commands ?? []), ...(m.dynamicCommands?.(getModule(gid, m).config) ?? [])].map((c) => c.data.name), actions: (m.actions ?? []).map((a) => ({ key: a.key, label: a.label, help: a.help ?? null, channel: !!a.channel, fields: a.fields ?? [] })), posts: postsOf(gid, m), missing: missingPermissions(gid, m), ...shown(m, getModule(gid, m)) }));
   });
 
-  // Builds the LOGS category and the log channels, then turns the Logging module on.
+  // "Create" beside a field of the panel: one channel or one role, named by the admin. The answer has the fresh lists.
+  const connected = (gid, reply) => client.guilds.cache.get(gid) ?? void reply.code(503).send({ error: 'bot_offline', message: tr('The bot is not connected to this server.') });
+  const making = { config: { rateLimit: { max: 40, timeWindow: '1 minute' } } };
+  const made = async (reply, gid, fn) => {
+    try { return { id: (await fn()).id, meta: guildMeta(gid) }; } catch (e) {
+      return reply.code(400).send({ error: 'discord', message: e.message });
+    }
+  };
+  app.post('/api/admin/guilds/:gid/channels', making, async (req, reply) => {
+    const gid = guildParam(req, reply);
+    const guild = gid && connected(gid, reply);
+    if (!guild) return;
+    const d = z.object({ name: z.string().trim().min(1).max(100), type: z.enum(['text', 'voice', 'category']), parentId: z.string().regex(/^\d{17,20}$/).nullable().default(null), private: z.boolean().default(false), readOnly: z.boolean().default(false) }).strict().parse(req.body);
+    return made(reply, gid, () => createChannel(guild, d, req.user.username));
+  });
+  app.post('/api/admin/guilds/:gid/roles', making, async (req, reply) => {
+    const gid = guildParam(req, reply);
+    const guild = gid && connected(gid, reply);
+    if (!guild) return;
+    const d = z.object({ name: z.string().trim().min(1).max(100) }).strict().parse(req.body);
+    return made(reply, gid, () => createRole(guild, d, req.user.username));
+  });
+
+  // One private log channel for each type asked for, in the chosen category, then turns the Logging module on.
   app.post('/api/admin/guilds/:gid/logging/setup', async (req, reply) => {
     const gid = guildParam(req, reply);
     if (!gid) return;
     const guild = client.guilds.cache.get(gid);
     if (!guild) return reply.code(503).send({ error: 'bot_offline', message: 'The bot is not connected to this server.' });
+    const id = z.string().regex(/^\d{17,20}$/);
+    const d = z.object({ category: id.nullable().default(null), staffRoles: z.array(id).max(10).default([]), types: z.array(z.enum(Object.keys(CATEGORIES))).default(Object.keys(CATEGORIES)) }).strict().parse(req.body ?? {});
     const mod = findModule('logging');
-    const next = await setupLogChannels(guild, structuredClone(getModule(gid, mod).config));
-    return shown(mod, saveModule(gid, mod, true, next));
+    const next = await setupLogChannels(guild, structuredClone(getModule(gid, mod).config), d);
+    return { ...shown(mod, saveModule(gid, mod, true, next)), meta: guildMeta(gid) };
   });
 
   app.put('/api/admin/guilds/:gid/modules/:name', async (req, reply) => {
@@ -65,7 +92,7 @@ export default async function adminRoutes(app) {
     if (!mod) return reply.code(404).send({ error: 'not_found' });
     const d = z.object({ enabled: z.boolean(), config: z.unknown() }).parse(req.body);
     const role = forbiddenRole(gid, mod, d.config, req.user.id);
-    if (role) return reply.code(403).send({ error: 'role', message: tr({ en: `Your own role must be above "${role.name}" to use it here.`, fr: `Ton propre rôle doit être au-dessus de « ${role.name} » pour l'utiliser ici.` }) });
+    if (role) return reply.code(403).send({ error: 'role', message: tr('Your own role must be above "{name}" to use it here.', { name: role.name }) });
     const saved = saveModule(gid, mod, d.enabled, d.config);
     await syncCommands(gid);
     return { ...shown(mod, saved), hidden: hiddenCommands(gid).filter((h) => h.module === mod.name || h.by === mod.name) };
@@ -128,8 +155,10 @@ export default async function adminRoutes(app) {
   });
 
   // ---- Site settings ------------------------------------------------------
-  app.put('/api/admin/settings', { preHandler: mainOnly }, async (req) =>
-    saveSiteSettings(z.object({
+  app.get('/api/admin/settings', { preHandler: mainOnly }, async () => siteSettings());
+  app.put('/api/admin/settings', { preHandler: mainOnly }, async (req) => {
+    const before = siteSettings().locale;
+    const saved = saveSiteSettings(z.object({
       name: z.string().trim().min(1).max(60),
       tagline: z.string().trim().max(120),
       description: z.string().trim().max(300),
@@ -137,13 +166,13 @@ export default async function adminRoutes(app) {
       inviteUrl: httpsUrl.or(z.literal('')),
       inviteLabel: z.string().trim().max(40),
       footer: z.string().trim().max(200),
-      locale: z.enum(['en', 'fr']),
+      locale: z.enum(LOCALES),
       newsName: z.string().trim().max(30),
       staffName: z.string().trim().max(30),
       staffRoles: z.array(z.string().regex(/^\d{17,20}$/)).max(12),
       staffPublic: z.boolean(),
       membersPublic: z.boolean(),
-      simpleText: z.boolean().default(false),
+      simpleText: z.boolean(),
       privacyOfficer: z.string().trim().max(80),
       privacyEmail: z.email().max(120).or(z.literal('')),
       privacyExtra: z.string().max(8000),
@@ -159,8 +188,27 @@ export default async function adminRoutes(app) {
         layout: z.enum(['top', 'side']),
         hero: z.enum(['gradient', 'banner', 'minimal']),
       }),
-    }).strict().parse(req.body)));
+    }).partial().strict().parse(req.body));
+    // Default messages and dynamic commands follow the language of the site.
+    if (saved.locale !== before) { forgetStates(); syncAllCommands().catch(() => {}); }
+    return saved;
+  });
   app.get('/api/admin/settings/defaults', { preHandler: mainOnly }, async () => SITE_DEFAULTS);
+
+  // ---- Texts of the site in other languages ----------------------------------
+  const LONG = { homeBody: 20000, body: 100000, description: 300, excerpt: 300 };
+  const translation = (req) => {
+    const { kind, ref } = z.object({ kind: z.enum(Object.keys(FIELDS)), ref: idSchema.or(z.literal('0')) }).parse(req.params);
+    return { kind, ref: kind === 'site' ? '0' : ref };
+  };
+  app.get('/api/admin/translations/:kind/:ref', { preHandler: mainOnly }, async (req) => { const { kind, ref } = translation(req); return translationsOf(kind, ref); });
+  app.put('/api/admin/translations/:kind/:ref/:locale', { preHandler: mainOnly }, async (req, reply) => {
+    const { kind, ref } = translation(req);
+    const { locale } = z.object({ locale: z.enum(LOCALES) }).parse(req.params);
+    if (kind !== 'site' && !get(`SELECT 1 FROM ${kind}s WHERE id = ?`, ref)) return reply.code(404).send({ error: 'not_found' });
+    const d = z.object(Object.fromEntries(FIELDS[kind].map((k) => [k, z.string().trim().max(LONG[k] ?? 200).default('')]))).strict().parse(req.body);
+    return saveTranslation(kind, ref, locale, d);
+  });
 
   // ---- Pages ----------------------------------------------------------------
   const pageIn = z.object({ title: z.string().trim().min(1).max(100), body: z.string().max(60000), published: z.boolean(), inNav: z.boolean(), position: z.number().int().min(0).max(999).default(0) });
@@ -181,7 +229,9 @@ export default async function adminRoutes(app) {
     return { ok: true };
   });
   app.delete('/api/admin/pages/:id', { preHandler: mainOnly }, async (req) => {
-    run('DELETE FROM pages WHERE id = ?', z.object({ id: idSchema }).parse(req.params).id);
+    const { id } = z.object({ id: idSchema }).parse(req.params);
+    run('DELETE FROM pages WHERE id = ?', id);
+    dropTranslations('page', id);
     return { ok: true };
   });
 
@@ -207,7 +257,9 @@ export default async function adminRoutes(app) {
     return { ok: true };
   });
   app.delete('/api/admin/posts/:id', { preHandler: mainOnly }, async (req) => {
-    run('DELETE FROM posts WHERE id = ?', z.object({ id: idSchema }).parse(req.params).id);
+    const { id } = z.object({ id: idSchema }).parse(req.params);
+    run('DELETE FROM posts WHERE id = ?', id);
+    dropTranslations('post', id);
     return { ok: true };
   });
 

@@ -2,14 +2,23 @@
 
 ## 1.9.0
 
-After the update, run `npm install` and `npm run build`. The bot asks for a few new permissions (polls, events, webhooks, nicknames, private threads): Admin, Modules shows a link when one is missing.
+After the update, run `npm install` and `npm run build`. The bot asks for a few new permissions (polls, events, webhooks, nicknames, private threads): Dashboard, Modules shows a link when one is missing.
 
 - **New settings form**, for every module: a live preview of the Discord message, ready-made settings, an emoji picker with your server's emojis, lengths of time in the unit you want, lists you can drag, copy and reorder, limits shown before you save, clear error messages, and a warning before you leave without saving. Help texts of checkboxes are now visible.
 - **Look of the bot**: its own name, picture, banner and bio in each server, and one color for every module. **Starter packs** in the store.
 - **Everyday commands** (new built-in module, off until you turn it on): `/help`, `/settings`, `/userinfo`, `/serverinfo`, `/avatar`, `/afk`, `/report` (and right-click a message) and `/say` with a card, a picture and another name.
 - **Moderation**: `/unban`, `/untimeout`, `/purge`, `/slowmode`, `/lock`, `/unlock`, `/note`, `/nick`, `/case`, right-click Warn and History, temporary bans, automatic sanctions after a number of warnings, and ready-made reasons. `/timeout` takes a length like `1h30` instead of minutes.
 - `/xp` to give, remove or set XP.
+- **Logging**: one channel for each of the 12 types of log. The setup asks for the category, who can read and which channels to make, and you can pick your own channels. Changed permissions are named, and a `/ban`, `/kick` or `/timeout` shows the moderator in place of the bot. Your settings stay as they are.
+- **Auto roles** can wait until the member accepts the rules of the server.
+- Fixed: a temporary ban that could not end held back the next ones, and temporary bans did not end while Moderation was off. `/unlock` left the rule made for the bot in the channel.
 - **Languages**: the bot answers each member in the language of their Discord, or the one they pick with `/settings`. Messages for everyone stay in the language of the site.
+- **15 languages** for the bot, the website and the dashboard: English, French, Spanish, Brazilian Portuguese, German, Italian, Dutch, Polish, Turkish, Russian, Japanese, Korean, Simplified Chinese, Vietnamese and Indonesian. Each one is a single file in `locales/`: `npm run locales -- add sv Svenska` starts a new one and `npm run locales` shows what is missing. The guides and the modules of the store stay in English and French.
+- **Your own texts in several languages**: the site settings, the pages and the news have a language menu. Each language you fill gets its own address (`/de/...`), its own title and description, and its place in the sitemap for search engines.
+- **Create buttons**: a module can make the channels and roles it needs, one by one or all at once, from its settings.
+- **Suggestions**: ready-made texts for the site, the pages, the news and the messages of the modules, in the language of the text.
+- **Admin is now called Dashboard**, with a new icon.
+- Fixed: tables in the guides were crushed on small screens, some pages were wider than a phone, and the menu now folds behind a button when its words do not fit.
 - **Accessibility**: high contrast, bigger text, letters for dyslexia and no animation on the website; image descriptions and optional simple text (no bars made of symbols) in Discord.
 - **Module API**: `shared`, `v2.form`, `v2.answers`, `v2.fold`, `v2.more`, `v2.bar`, image descriptions, `preview`, `previews`, `presets`, `memberLanguage`, field types `emoji` and `image`, `unit` and `suggest`. Older modules keep working.
 - Fixed: a custom command with the name of a module's command disappeared without a word. Yours now wins and the panel tells you.

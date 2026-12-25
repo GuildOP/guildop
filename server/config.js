@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+import { LOCALES } from './locales.js';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 if (existsSync(resolve(ROOT, '.env'))) process.loadEnvFile(resolve(ROOT, '.env'));
@@ -19,7 +20,7 @@ const schema = z.object({
   DATA_DIR: z.string().default('data'),
   // Needed only to show other people's messages in a channel feed. Turn it on in the Developer Portal first.
   MESSAGE_CONTENT: z.enum(['0', '1']).default('0').transform((v) => v === '1'),
-  DEFAULT_LOCALE: z.enum(['en', 'fr']).default('en'),
+  DEFAULT_LOCALE: z.enum(LOCALES).default('en'),
   DISCORD_TOKEN: z.string().default(''),
   DISCORD_CLIENT_ID: snowflake,
   DISCORD_CLIENT_SECRET: z.string().default(''),

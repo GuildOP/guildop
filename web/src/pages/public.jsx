@@ -1,7 +1,7 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useApp } from '../app.jsx';
-import { Avatar, ErrorView, Loading, Markdown, PageHeader, Pager, fmtDate, fmtDateTime, useAsync } from '../ui.jsx';
+import { Avatar, ErrorView, Loading, Markdown, PageHeader, Pager, fmtDate, fmtDateTime, useAsync, useTitle } from '../ui.jsx';
 import { EmbedCard, Md } from '../embed-preview.jsx';
 
 const ERRORS = { login: 'errLogin', 'not-member': 'errNotMember', offline: 'errOffline' };
@@ -99,9 +99,10 @@ function StatusCard({ posts }) {
 }
 
 export function Home() {
-  const { site, t, names } = useApp();
+  const { site, t, names, locale } = useApp();
+  useTitle();
   const [params] = useSearchParams();
-  const posts = useAsync(() => api('/posts?page=1'), []);
+  const posts = useAsync(() => api(`/posts?page=1&lang=${locale}`), [locale]);
   const err = ERRORS[params.get('error')];
   const { settings, guild } = site;
   return (
@@ -139,10 +140,10 @@ export function Home() {
 }
 
 export function News() {
-  const { t, names } = useApp();
+  const { t, names, locale } = useApp();
   const [params, setParams] = useSearchParams();
   const page = Number(params.get('page') ?? 1);
-  const { data, loading } = useAsync(() => api(`/posts?page=${page}`), [page]);
+  const { data, loading } = useAsync(() => api(`/posts?page=${page}&lang=${locale}`), [page, locale]);
   return (
     <>
       <PageHeader title={names.news} />
@@ -158,7 +159,7 @@ export function News() {
 export function Post() {
   const { slug } = useParams();
   const { t, locale } = useApp();
-  const { data, error, loading } = useAsync(() => api(`/posts/${slug}`), [slug]);
+  const { data, error, loading } = useAsync(() => api(`/posts/${slug}?lang=${locale}`), [slug, locale]);
   if (loading) return <Loading />;
   if (error) return <ErrorView error={error} />;
   return (

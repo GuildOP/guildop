@@ -141,6 +141,12 @@ const migrations = [
   CREATE TABLE temp_bans (guild_id TEXT NOT NULL, user_id TEXT NOT NULL, until INTEGER NOT NULL, PRIMARY KEY (guild_id, user_id));
   CREATE TABLE channel_locks (channel_id TEXT PRIMARY KEY, guild_id TEXT NOT NULL, send TEXT, threads TEXT);
   `,
+  // The texts of the site in other languages (see translations.js).
+  `
+  CREATE TABLE translations (kind TEXT NOT NULL, ref TEXT NOT NULL, locale TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (kind, ref, locale));
+  `,
+  // What the bot itself could do in a channel before /lock, to put it back.
+  'ALTER TABLE channel_locks ADD COLUMN own TEXT;',
 ];
 
 const version = get('PRAGMA user_version').user_version;

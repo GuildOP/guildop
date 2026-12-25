@@ -11,6 +11,8 @@ const names = existsSync(SOURCE) ? readdirSync(SOURCE).filter((d) => existsSync(
 const { MODULES_DIR, loadErrors, loadInstalledModules } = await import('../server/installed.js');
 const { attachModules, modules, runAction, saveModule, getModule } = await import('../server/modules/index.js');
 const { all } = await import('../server/db.js');
+const { inLocale, localize } = await import('../server/i18n.js');
+const { languages } = await import('../server/locales.js');
 mkdirSync(MODULES_DIR, { recursive: true });
 for (const n of names) cpSync(join(SOURCE, n), join(MODULES_DIR, n), { recursive: true });
 await loadInstalledModules();
@@ -49,6 +51,8 @@ test('the official modules are found', { skip: !names.length && 'guildop-modules
 });
 
 const TYPES = new Set(['text', 'textarea', 'number', 'bool', 'color', 'select', 'role', 'roles', 'channel', 'channels', 'voice', 'voices', 'category', 'rewards', 'list', 'group', 'secret']);
+// In English and in French: written in the module, or in locales/fr.json.
+const speaks = (o) => o?.en && (o.fr || /^\W*$/.test(o.en) || languages.get('fr').text[o.en]);
 test('settings, fields and commands are coherent', () => {
   const seen = new Set();
   for (const m of modules) {
@@ -57,8 +61,8 @@ test('settings, fields and commands are coherent', () => {
       for (const f of fields) {
         assert.ok(TYPES.has(f.type), `${path}: type ${f.type}`);
         if (f.type !== 'group' && sample) assert.ok(f.key in sample, `${path}.${f.key} is not in the settings`);
-        if (f.type !== 'list' || f.label) assert.ok(f.label?.en && f.label?.fr, `${path}.${f.key} has no label`);
-        if (f.type === 'select') for (const o of f.options ?? []) assert.ok(o.label?.en && o.label?.fr, `${path}.${f.key} option`);
+        if (f.type !== 'list' || f.label) assert.ok(speaks(f.label), `${path}.${f.key} has no label`);
+        if (f.type === 'select') for (const o of f.options ?? []) assert.ok(speaks(o.label), `${path}.${f.key} option`);
         if (f.type === 'list') check(f.fields, f.blank, `${path}.${f.key}`);
       }
     };
@@ -66,7 +70,7 @@ test('settings, fields and commands are coherent', () => {
     const known = new Set((m.fields ?? []).map((f) => f.key));
     if (m.installed) for (const k of Object.keys(cfg)) assert.ok(known.has(k), `${m.name}.${k} cannot be set from the panel`);
     for (const c of m.commands ?? []) {
-      const json = c.data.toJSON();
+      const json = localize(c.data.toJSON());
       const key = `${json.type ?? 1}:${json.name}`;
       assert.ok(!seen.has(key), `two modules have the command ${json.name}`);
       seen.add(key);
@@ -297,12 +301,14 @@ test('the starboard takes a server emoji', has('starboard'), async () => {
   assert.ok(posted(await react({ name: 'gold', id: '123456789012345678' })));
 });
 
+// { en: '…' } in a ready-made setting is a sentence, as the panel reads it.
+const said = (v, text = {}) => (Array.isArray(v) ? v.map((x) => said(x, text)) : v && typeof v === 'object' ? (typeof v.en === 'string' ? text[v.en] || v.en : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, said(x, text)]))) : v);
 test('previews show messages Discord accepts, and send nothing', async () => {
   const { previewModule, withLimits } = await import('../server/module-form.js');
   let shown = 0;
   for (const m of modules) {
     const from = W.calls.length;
-    for (const cfg of [CONFIG[m.name] ?? {}, ...(m.presets ?? []).map((p) => p.config)]) {
+    for (const cfg of [CONFIG[m.name] ?? {}, ...(m.presets ?? []).map((p) => said(p.config))]) {
       const { messages } = await previewModule(G, m, { ...m.schema.parse({}), ...cfg }, USER);
       for (const p of messages) { if (p.note) { assert.ok(!/undefined|is not a function|Cannot read/.test(p.note), `${m.name}: ${p.note}`); continue; } W.checkMessage({ ...p, flags: p.components.some((c) => c.type > 1) ? 32768 : 0 }, `${m.name} preview`); shown++; }
     }
@@ -364,7 +370,7 @@ test('private answers are in the language of the reader, channels in the one of 
   const list = async (locale) => textOf(await slash('warnings', [option('user', 6, OWNER)], ADMIN, { locale }));
   assert.match(await list('fr'), /Dossier vierge/);
   assert.match(await list('en-US'), /Clean record/);
-  assert.match(await list('de'), /Clean record/, 'a language we do not have: the one of the site');
+  assert.match(await list('fi'), /Clean record/, 'a language we do not have: the one of the site');
   savePrefs(ADMIN, { locale: 'fr' });
   assert.match(await list('en-US'), /Dossier vierge/, 'the choice made in /settings');
   const log = (await slash('note', [option('user', 6, USER), option('text', 3, 'x')], ADMIN, { locale: 'fr' })).find((c) => c.path === `/channels/${LOG}/messages`);
@@ -446,7 +452,32 @@ test('events start at the right time, in summer and in winter', has('events'), a
   await assert.rejects(runAction(G, mod('events'), 'create', { name: 'Party', date: '2020-01-01', time: '20:00', place: 'x' }));
 });
 
+test('a deleted role is announced, with the backup that has it', has('rolebackup'), async () => {
+  const { run } = await import('../server/db.js');
+  run('DELETE FROM rolebackup');
+  const gone = { id: '999', name: 'Old *guard*', managed: false, guild };
+  set('rolebackup', { alertChannel: LOG });
+  const alert = async () => (await W.emit('roleDelete', gone)).find((c) => c.path === `/channels/${LOG}/messages` && /Role deleted/.test(c.body.content))?.body.content;
+  assert.match(await alert(), /Old guard[\s\S]*No backup/);
+  run('INSERT INTO rolebackup (id, guild_id, created_at, auto, roles) VALUES (7, ?, 1, 1, ?)', G, JSON.stringify([{ id: '999', name: 'Old' }]));
+  run('INSERT INTO rolebackup_members (backup_id, guild_id, user_id, roles) VALUES (7, ?, ?, ?)', G, USER, '["999"]');
+  assert.match(await alert(), /#7 has it, with 1 members/);
+  set('rolebackup', {});
+  assert.equal(await alert(), undefined);
+});
+
 test('an invite never gives a staff role', has('invites'), async () => {
   set('invites', {});
   await assert.rejects(runAction(G, mod('invites'), 'create', { channelId: TEXT, roles: [R_ADMIN], days: 7, uses: 0 }), /staff permissions/);
+});
+
+test('ready-made texts fit their field, in every language', async () => {
+  const { withLimits } = await import('../server/module-form.js');
+  for (const l of languages.values()) {
+    for (const m of modules) {
+      inLocale(l.code, () => assert.ok(m.schema.safeParse({}).success, `${m.name}: default settings in ${l.code}`));
+      for (const p of m.presets ?? []) assert.ok(m.schema.safeParse({ ...m.schema.parse({}), ...said(p.config, l.text) }).success, `${m.name}: ${p.key} in ${l.code}`);
+      for (const f of withLimits(m.fields ?? [], m.schema)) for (const s of f.suggest ?? []) assert.ok(said(s, l.text).length <= (f.maxLength ?? Infinity), `${m.name}.${f.key} in ${l.code}: "${said(s, l.text).slice(0, 40)}" is too long`);
+    }
+  }
 });

@@ -41,21 +41,21 @@ async function giveRewards(cfg, member, level, down = false) {
 function levelMessage(cfg, user, level) {
   const body = fill(cfg.announceMessage, { user: `<@${user.id}>`, level });
   return cfg.style === 'card'
-    ? v2.msg(v2.card({ color: v2.hex(cfg.color), parts: [v2.section(`### ⬆️ ${tr({ en: 'Level', fr: 'Niveau' })} ${level}\n${body}`, v2.thumb(user.displayAvatarURL({ size: 128 }), tr({ en: 'Avatar', fr: 'Photo de profil' })))] }), { users: [user.id] })
+    ? v2.msg(v2.card({ color: v2.hex(cfg.color), parts: [v2.section(`### ⬆️ ${tr('Level')} ${level}\n${body}`, v2.thumb(user.displayAvatarURL({ size: 128 }), tr('Avatar')))] }), { users: [user.id] })
     : { content: body, allowedMentions: { users: [user.id] } };
 }
 
 export default {
   name: 'levels',
-  title: { en: 'Levels', fr: 'Niveaux' },
-  description: { en: 'Members earn XP by chatting. Shown on their profile.', fr: 'Les membres gagnent de l\'XP en discutant. Affiché sur leur profil.' },
+  title: { en: 'Levels' },
+  description: { en: 'Members earn XP by chatting. Shown on their profile.' },
   schema: z.object({
     xpMin: z.number().int().min(1).max(100).default(15),
     xpMax: z.number().int().min(1).max(100).default(25),
     cooldown: z.number().int().min(5).max(600).default(60),
     announce: z.boolean().default(true),
     announceChannel: snowflake.nullable().default(null),
-    announceMessage: z.string().max(500).default('GG {user}, you reached **level {level}**!'),
+    announceMessage: z.string().max(500).default(() => tr('GG {user}, you reached **level {level}**!')),
     rewards: z.array(z.object({ level: z.number().int().min(1).max(500), roleId: snowflake })).max(25).default([]),
     ignoredChannels: z.array(snowflake).max(25).default([]),
     noXpRoles: z.array(snowflake).max(10).default([]),
@@ -66,37 +66,38 @@ export default {
     color: z.string().regex(/^#[0-9a-f]{6}$/i).default('#5865f2'),
   }),
   fields: [
-    { key: 'xpMin', type: 'number', label: { en: 'Minimum XP per message', fr: 'XP minimum par message' } },
-    { key: 'xpMax', type: 'number', label: { en: 'Maximum XP per message', fr: 'XP maximum par message' } },
-    { key: 'cooldown', type: 'number', unit: 's', label: { en: 'Time between two XP gains', fr: "Temps entre deux gains d'XP" } },
-    { key: 'announce', type: 'bool', label: { en: 'Announce level ups', fr: 'Annoncer les montées de niveau' } },
-    { key: 'announceChannel', type: 'channel', label: { en: 'Announcement channel (empty = same channel)', fr: "Salon d'annonce (vide = même salon)" } },
-    { key: 'announceMessage', type: 'textarea', label: { en: 'Announcement message', fr: "Message d'annonce" }, help: { en: 'Variables: {user} {level}', fr: 'Variables : {user} {level}' } },
-    { key: 'style', type: 'select', label: { en: 'Level-up message look', fr: 'Apparence du message de niveau' }, options: [{ value: 'card', label: { en: 'Card (Components V2)', fr: 'Carte (Components V2)' } }, { value: 'text', label: { en: 'Plain text', fr: 'Texte simple' } }] },
-    { key: 'color', type: 'color', label: { en: 'Card color', fr: 'Couleur de la carte' } },
-    { key: 'noXpRoles', type: 'roles', label: { en: 'Roles that earn no XP', fr: "Rôles qui ne gagnent pas d'XP" } },
-    { key: 'boostRoles', type: 'roles', label: { en: 'Roles that earn more XP (boosters, supporters)', fr: "Rôles qui gagnent plus d'XP (boosters, soutiens)" } },
-    { key: 'boostFactor', type: 'number', label: { en: 'XP multiplier for those roles (1 to 5)', fr: "Multiplicateur d'XP pour ces rôles (1 à 5)" } },
-    { key: 'stackRewards', type: 'bool', label: { en: 'Keep older reward roles (off = only the highest one)', fr: 'Garder les anciens rôles de récompense (désactivé = seulement le plus haut)' } },
-    { key: 'rewards', type: 'rewards', label: { en: 'Role rewards', fr: 'Rôles en récompense' } },
-    { key: 'ignoredChannels', type: 'channels', label: { en: 'Channels that give no XP', fr: "Salons sans XP" } },
+    { key: 'xpMin', type: 'number', label: { en: 'Minimum XP per message' } },
+    { key: 'xpMax', type: 'number', label: { en: 'Maximum XP per message' } },
+    { key: 'cooldown', type: 'number', unit: 's', label: { en: 'Time between two XP gains' } },
+    { key: 'announce', type: 'bool', label: { en: 'Announce level ups' } },
+    { key: 'announceChannel', type: 'channel', label: { en: 'Announcement channel (empty = same channel)' }, create: { name: { en: 'level-ups' }, readOnly: true } },
+    { key: 'announceMessage', type: 'textarea', label: { en: 'Announcement message' }, help: { en: 'Variables: {user} {level}' },
+      suggest: [{ en: 'GG {user}, you reached **level {level}**!' }, { en: '🎉 {user} is now level **{level}**. Keep going!' }, { en: '🔥 Level {level} unlocked by {user}.' }] },
+    { key: 'style', type: 'select', label: { en: 'Level-up message look' }, options: [{ value: 'card', label: { en: 'Card (Components V2)' } }, { value: 'text', label: { en: 'Plain text' } }] },
+    { key: 'color', type: 'color', label: { en: 'Card color' } },
+    { key: 'noXpRoles', type: 'roles', label: { en: 'Roles that earn no XP' } },
+    { key: 'boostRoles', type: 'roles', label: { en: 'Roles that earn more XP (boosters, supporters)' } },
+    { key: 'boostFactor', type: 'number', label: { en: 'XP multiplier for those roles (1 to 5)' } },
+    { key: 'stackRewards', type: 'bool', label: { en: 'Keep older reward roles (off = only the highest one)' } },
+    { key: 'rewards', type: 'rewards', label: { en: 'Role rewards' }, create: { name: { en: 'Level {level}' }, levels: [5, 10, 20, 35, 50] } },
+    { key: 'ignoredChannels', type: 'channels', label: { en: 'Channels that give no XP' } },
   ],
   presets: [
-    { key: 'slow', label: { en: 'Slow', fr: 'Lent' }, help: { en: 'Levels mean something', fr: 'Les niveaux se méritent' }, config: { xpMin: 5, xpMax: 12, cooldown: 90 } },
-    { key: 'normal', label: { en: 'Normal', fr: 'Normal' }, config: { xpMin: 15, xpMax: 25, cooldown: 60 } },
-    { key: 'fast', label: { en: 'Fast', fr: 'Rapide' }, help: { en: 'For a small or new server', fr: 'Pour un petit ou un nouveau serveur' }, config: { xpMin: 30, xpMax: 50, cooldown: 30 } },
+    { key: 'slow', label: { en: 'Slow' }, help: { en: 'Levels mean something' }, config: { xpMin: 5, xpMax: 12, cooldown: 90 } },
+    { key: 'normal', label: { en: 'Normal' }, config: { xpMin: 15, xpMax: 25, cooldown: 60 } },
+    { key: 'fast', label: { en: 'Fast' }, help: { en: 'For a small or new server' }, config: { xpMin: 30, xpMax: 50, cooldown: 30 } },
   ],
-  previews: ({ cfg, member }) => (cfg.announce ? [{ label: { en: 'Level up', fr: 'Montée de niveau' }, payload: () => levelMessage(cfg, member.user, 5) }] : []),
+  previews: ({ cfg, member }) => (cfg.announce ? [{ label: { en: 'Level up' }, payload: () => levelMessage(cfg, member.user, 5) }] : []),
   actions: [{
     key: 'leaderboard',
     channel: true, preview: true,
-    label: { en: 'Post the leaderboard', fr: 'Publier le classement' },
-    help: { en: 'Posts the top 10. Publish again in the same channel to refresh it.', fr: 'Publie le top 10. Publie de nouveau dans le même salon pour le rafraîchir.' },
+    label: { en: 'Post the leaderboard' },
+    help: { en: 'Posts the top 10. Publish again in the same channel to refresh it.' },
     async run({ cfg, guildId, publish }) {
       const rows = leaderboard(guildId, 10);
       const medal = ['🥇', '🥈', '🥉'];
-      const lines = rows.map((r, n) => `${medal[n] ?? `**${n + 1}.**`} <@${r.user_id}> · ${tr({ en: 'Level', fr: 'Niveau' })} ${r.level} · ${r.xp} XP`).join('\n') || '—';
-      await publish(v2.msg(v2.card({ color: v2.hex(cfg.color), parts: [v2.text(`## 🏆 ${tr({ en: 'Leaderboard', fr: 'Classement' })}\n${lines}`), v2.text(`-# ${tr({ en: 'Updated', fr: 'Mis à jour' })} <t:${Math.floor(Date.now() / 1000)}:R>`)] })));
+      const lines = rows.map((r, n) => `${medal[n] ?? `**${n + 1}.**`} <@${r.user_id}> · ${tr('Level')} ${r.level} · ${r.xp} XP`).join('\n') || '—';
+      await publish(v2.msg(v2.card({ color: v2.hex(cfg.color), parts: [v2.text(`## 🏆 ${tr('Leaderboard')}\n${lines}`), v2.text(`-# ${tr('Updated')} <t:${Math.floor(Date.now() / 1000)}:R>`)] })));
     },
   }],
   events: {
@@ -125,40 +126,40 @@ export default {
   },
   commands: [
     {
-      data: new SlashCommandBuilder().setName('xp').setDescription('Give, remove or set the XP of a member').setDescriptionLocalizations({ fr: "Donner, retirer ou fixer l'XP d'un membre" }).setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild).setContexts(0)
-        .addStringOption((o) => o.setName('action').setDescription('What to do').setDescriptionLocalizations({ fr: 'Quoi faire' }).setRequired(true).addChoices({ name: 'Give', name_localizations: { fr: 'Donner' }, value: 'add' }, { name: 'Remove', name_localizations: { fr: 'Retirer' }, value: 'remove' }, { name: 'Set', name_localizations: { fr: 'Fixer' }, value: 'set' }, { name: 'Set the level', name_localizations: { fr: 'Fixer le niveau' }, value: 'level' }))
-        .addUserOption((o) => o.setName('user').setDescription('Member').setDescriptionLocalizations({ fr: 'Membre' }).setRequired(true))
-        .addIntegerOption((o) => o.setName('amount').setDescription('XP, or the level').setDescriptionLocalizations({ fr: "L'XP, ou le niveau" }).setRequired(true).setMinValue(0).setMaxValue(10_000_000)),
+      data: new SlashCommandBuilder().setName('xp').setDescription('Give, remove or set the XP of a member').setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild).setContexts(0)
+        .addStringOption((o) => o.setName('action').setDescription('What to do').setRequired(true).addChoices({ name: 'Give', value: 'add' }, { name: 'Remove', value: 'remove' }, { name: 'Set', value: 'set' }, { name: 'Set the level', value: 'level' }))
+        .addUserOption((o) => o.setName('user').setDescription('Member').setRequired(true))
+        .addIntegerOption((o) => o.setName('amount').setDescription('XP, or the level').setRequired(true).setMinValue(0).setMaxValue(10_000_000)),
       async execute(i, { cfg }) {
         const user = i.options.getUser('user'), member = i.options.getMember('user');
         const action = i.options.getString('action'), n = i.options.getInteger('amount');
-        if (user.bot) return i.reply({ content: tr({ en: 'Bots have no level.', fr: "Les bots n'ont pas de niveau." }), flags: 64 });
+        if (user.bot) return i.reply({ content: tr('Bots have no level.'), flags: 64 });
         const before = get('SELECT xp FROM levels WHERE guild_id = ? AND user_id = ?', i.guildId, user.id)?.xp ?? 0;
         const xp = Math.max(0, action === 'add' ? before + n : action === 'remove' ? before - n : action === 'level' ? xpOf(Math.min(n, 500)) : n);
         const { level } = progress(xp);
         run('INSERT INTO levels (guild_id, user_id, xp, level) VALUES (?, ?, ?, ?) ON CONFLICT(guild_id, user_id) DO UPDATE SET xp = excluded.xp, level = excluded.level', i.guildId, user.id, xp, level);
-        await i.reply({ content: `✅ ${user} · ${tr({ en: 'Level', fr: 'Niveau' })} ${level} · ${xp} XP`, flags: 64, allowedMentions: { parse: [] } });
+        await i.reply({ content: `✅ ${user} · ${tr('Level')} ${level} · ${xp} XP`, flags: 64, allowedMentions: { parse: [] } });
         if (member) await giveRewards(cfg, member, level, true);
       },
     },
     {
-      data: new SlashCommandBuilder().setName('rank').setDescription('Show your level, or someone else\'s').setDescriptionLocalizations({ fr: 'Affiche ton niveau, ou celui de quelqu\'un' })
-        .addUserOption((o) => o.setName('user').setDescription('Member').setDescriptionLocalizations({ fr: 'Membre' })).setContexts(0),
+      data: new SlashCommandBuilder().setName('rank').setDescription('Show your level, or someone else\'s')
+        .addUserOption((o) => o.setName('user').setDescription('Member')).setContexts(0),
       async execute(i) {
         const user = i.options.getUser('user') ?? i.user;
-        if (user.id !== i.user.id && statsHidden(user.id)) return i.reply({ content: tr({ en: 'This member hides their level.', fr: 'Ce membre cache son niveau.' }), flags: 64 });
+        if (user.id !== i.user.id && statsHidden(user.id)) return i.reply({ content: tr('This member hides their level.'), flags: 64 });
         const s = statsOf(i.guildId, user.id);
         await i.reply({
           embeds: [new EmbedBuilder().setColor(0x5865f2).setAuthor({ name: user.username, iconURL: user.displayAvatarURL() })
-            .setDescription(`**${tr({ en: 'Level', fr: 'Niveau' })} ${s.level}** · ${s.rank ? `#${s.rank}` : '—'}\n${v2.bar(s.into, s.needed, { after: ' ' })}${s.into}/${s.needed} XP\n${s.messages} ${tr({ en: 'messages', fr: 'messages' })}`)],
+            .setDescription(`**${tr('Level')} ${s.level}** · ${s.rank ? `#${s.rank}` : '—'}\n${v2.bar(s.into, s.needed, { after: ' ' })}${s.into}/${s.needed} XP\n${s.messages} ${tr('messages')}`)],
         });
       },
     },
     {
-      data: new SlashCommandBuilder().setName('leaderboard').setDescription('Top members by XP').setDescriptionLocalizations({ fr: 'Meilleurs membres par XP' }).setContexts(0),
+      data: new SlashCommandBuilder().setName('leaderboard').setDescription('Top members by XP').setContexts(0),
       async execute(i) {
         const rows = leaderboard(i.guildId, 10);
-        const lines = rows.map((r, n) => `**${n + 1}.** <@${r.user_id}> · ${tr({ en: 'Level', fr: 'Niveau' })} ${r.level} · ${r.xp} XP`);
+        const lines = rows.map((r, n) => `**${n + 1}.** <@${r.user_id}> · ${tr('Level')} ${r.level} · ${r.xp} XP`);
         await i.reply({ embeds: [new EmbedBuilder().setColor(0x5865f2).setTitle('Leaderboard').setDescription(lines.join('\n') || '—')], allowedMentions: { parse: [] } });
       },
     },

@@ -16,7 +16,7 @@ You must be in the server whose ID is `GUILD_ID`.
 
 Wait a minute after setup. If you use Cloudflare, check the record points to your server's IP. Then look at the proxy logs.
 
-## A role shows a lock in the admin
+## A role shows a lock in the dashboard
 
 The role is above the bot's own role. In Discord, Server Settings, Roles, drag the **GuildOP** role above it.
 
@@ -26,7 +26,7 @@ Feeds only show channels everyone can read. To show messages from people, set `M
 
 ## A slash command is missing
 
-Turn the module on in **Admin, Modules**, wait a minute and reload Discord. See [Commands](/docs/commands).
+Turn the module on in **Dashboard, Modules**, wait a minute and reload Discord. See [Commands](/docs/commands).
 
 ## Does it work on more than one server?
 

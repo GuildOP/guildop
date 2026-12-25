@@ -1,6 +1,6 @@
 # Modules
 
-A module is one feature of the bot. You turn modules on or off in **Admin, Modules**, and each one has its own settings form.
+A module is one feature of the bot. You turn modules on or off in **Dashboard, Modules**, and each one has its own settings form.
 
 ## Built in
 
@@ -11,11 +11,11 @@ A module is one feature of the bot. You turn modules on or off in **Admin, Modul
 - **Moderation.** Warn, timeout, kick, ban for a while or for good, clean, lock and slow down a channel. Case history, log channel and automatic sanctions after a number of warnings.
 - **Everyday commands.** `/help`, `/settings`, `/userinfo`, `/serverinfo`, `/avatar`, `/afk`, `/report` and `/say`. Each one can be turned off. Pick the channel that receives the reports.
 - **Privacy.** Adds `/privacy`: members read the policy, download their data and erase it. On by default. See [Privacy and Law 25](/docs/privacy).
-- **Embed editor.** Adds `/embed` and a right-click action. See [the admin panel](/docs/admin).
+- **Embed editor.** Adds `/embed` and a right-click action. See [the dashboard](/docs/admin).
 
 ## Logging
 
-Open **Admin, Modules, Logging** and press **Create category and channels**. GuildOP builds a private `📋┆LOGS` category with seven channels, visible only to staff (roles with Manage Server, Moderate Members or Administrator) and read-only for them, and turns the module on. Running it again reuses what exists.
+Open **Dashboard, Modules, Logging** and press **Create category and channels**. GuildOP builds a private `📋┆LOGS` category with seven channels, visible only to staff (roles with Manage Server, Moderate Members or Administrator) and read-only for them, and turns the module on. Running it again reuses what exists.
 
 | Channel | What goes there |
 | --- | --- |
@@ -33,7 +33,7 @@ The bot needs the **View Audit Log** permission, and **Manage Channels** for the
 
 ## The module store
 
-Open **Admin, Module store**. The catalog comes from the public repository [guildop-modules](https://github.com/GuildOP/guildop-modules) and has 45 modules:
+Open **Dashboard, Module store**. The catalog comes from the public repository [guildop-modules](https://github.com/GuildOP/guildop-modules) and has 45 modules:
 
 ### Safety
 

@@ -38,7 +38,7 @@ CE QUE J'AI (demande-moi chaque élément, un à la fois, et n'écris rien encor
 2. L'adresse IP publique du serveur.
 3. Si j'ai déjà une application et un bot Discord, ou si je dois les créer.
 4. L'ID de mon serveur Discord (j'active le mode développeur dans Discord, clic droit sur l'icône du serveur, Copier l'identifiant du serveur).
-5. La langue du site que je préfère, en ou fr.
+5. La langue du site que je préfère : en, fr, ou un autre code du dossier locales/.
 
 ÉTAPE 1. Vérifier le serveur
 - Montre le système et sa version (cat /etc/os-release), whoami, la mémoire libre et l'espace disque libre. Ce doit être Ubuntu 22.04 ou 24.04 avec au moins 1 Go de RAM et 2 Go d'espace libre. Dis-moi si ce n'est pas le cas.
@@ -71,7 +71,7 @@ Guide-moi dans le Portail développeur https://discord.com/developers/applicatio
 ÉTAPE 6. Tout vérifier
 - systemctl is-active guildop doit afficher active. Montre les 20 dernières lignes de journalctl -u guildop et signale tout avertissement.
 - curl -sI https://MON-DOMAINE doit répondre 200 en HTTPS. Si le certificat n'est pas prêt, attends une minute et réessaie, puis regarde journalctl -u caddy.
-- Dis-moi d'ouvrir le site, de me connecter avec Discord et d'ouvrir Admin. Puis d'ouvrir Admin, Modules et d'activer les modules que je veux (bienvenue, rôles automatiques, niveaux, modération).
+- Dis-moi d'ouvrir le site, de me connecter avec Discord et d'ouvrir Tableau de bord. Puis d'ouvrir Tableau de bord, Modules et d'activer les modules que je veux (bienvenue, rôles automatiques, niveaux, modération).
 - Dis-moi de taper / dans mon serveur Discord et de vérifier que les commandes du bot apparaissent.
 
 ÉTAPE 7. Sauvegarde de nuit
@@ -81,7 +81,7 @@ Guide-moi dans le Portail développeur https://discord.com/developers/applicatio
 ÉTAPE 8. Terminer
 - Montre-moi comment mettre à jour plus tard : cd ~/guildop && bash scripts/update.sh
 - Montre-moi où est la documentation : Docs dans la barre du haut de mon site, et https://github.com/GuildOP/guildop.
-- Mentionne les extras optionnels et demande si j'en veux : la boutique de modules (Admin, Boutique), l'activité GitHub dans Discord (page de docs "GitHub dans Discord"), et le message de bienvenue unique à la communauté GuildOP que je peux désactiver avec ANNOUNCE_INSTANCE=0 dans .env (page de docs "Réglages dans .env").
+- Mentionne les extras optionnels et demande si j'en veux : la boutique de modules (Tableau de bord, Boutique), l'activité GitHub dans Discord (page de docs "GitHub dans Discord"), et le message de bienvenue unique à la communauté GuildOP que je peux désactiver avec ANNOUNCE_INSTANCE=0 dans .env (page de docs "Réglages dans .env").
 - Termine par un court résumé : l'adresse du site, ce qui tourne, où sont les données et les sauvegardes, et ce que je dois faire ensuite.
 
 Commence maintenant avec les questions de "CE QUE J'AI".

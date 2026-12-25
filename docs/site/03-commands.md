@@ -37,7 +37,7 @@ Moderation commands are limited by Discord permissions, so only people who can a
 
 ## From modules
 
-Most modules from the store work with panels and buttons that you post from the admin. These add a command:
+Most modules from the store work with panels and buttons that you post from the dashboard. These add a command:
 
 | Command | Module |
 | --- | --- |
@@ -65,6 +65,6 @@ These have no commands. Welcome messages and auto roles act when someone joins o
 
 ## Not seeing a command?
 
-1. Check the module is turned on in **Admin, Modules**.
+1. Check the module is turned on in **Dashboard, Modules**.
 2. Give Discord a minute, then reload with `Ctrl+R`.
 3. Check the bot was invited with the `applications.commands` scope.

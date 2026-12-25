@@ -31,7 +31,7 @@ L'installation demande ton domaine et les valeurs Discord, écrit `.env`, constr
 ## 3. Premiers pas
 
 1. Ouvre ton site et connecte-toi avec Discord. Tu dois être membre du serveur.
-2. Ouvre **Admin**. Les admins sont les personnes avec la permission Administrateur ou Gérer le serveur sur ton serveur Discord, plus les ID dans `ADMIN_USER_IDS`.
+2. Ouvre **Tableau de bord**. Les admins sont les personnes avec la permission Administrateur ou Gérer le serveur sur ton serveur Discord, plus les ID dans `ADMIN_USER_IDS`.
 3. Va dans **Modules** et active ce que tu veux : bienvenue, rôles automatiques, niveaux, modération.
 4. Va dans **Site** pour le nom, le slogan et la langue, et dans **Apparence** pour les couleurs et la mise en page.
 5. Écris le texte de ta page d'accueil dans **Site**, puis ajoute des pages et des nouvelles.
@@ -46,7 +46,7 @@ Le script sauvegarde la base de données, récupère la dernière version, recon
 
 ## Pour la suite
 
-- [Le panneau admin](/docs/admin)
+- [Le tableau de bord](/docs/admin)
 - [Commandes](/docs/commands)
 - [Modules](/docs/modules)
 - [Réglages dans .env](/docs/config)

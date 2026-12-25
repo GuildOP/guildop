@@ -104,7 +104,7 @@ async function reply(method, path, options = {}) {
   }
   if ((m = /^\/webhooks\/\d+\/[^/]+(\/messages\/.+)?$/.exec(path))) { if (b.components || b.content) checkMessage(b, 'follow-up'); return messageOf(TEXT, b); }
   if (path === `/guilds/${G}/channels` && method === 'POST') { if (!b.name || b.name.length > 100) throw new Error(`channel name: ${b.name}`); return { id: id(), guild_id: G, position: 9, ...b, permission_overwrites: b.permission_overwrites ?? [] }; }
-  if (path === `/guilds/${G}/roles` && method === 'POST') return { id: id(), color: 0, colors: { primary_color: 0 }, hoist: false, position: 1, permissions: '0', managed: false, mentionable: false, ...b };
+  if (path === `/guilds/${G}/roles` && method === 'POST') return { id: id(), color: 0, colors: { primary_color: 0 }, hoist: false, position: 1, permissions: '0', managed: false, mentionable: false, ...JSON.parse(JSON.stringify(b)) };
   if (path === `/guilds/${G}/invites`) return [];
   if (path === '/users/@me/channels') return { id: id(), type: 1, recipients: [user(USER, 'user')] };
   if ((m = /^\/guilds\/\d+\/members\/(\d+)$/.exec(path)) && method === 'PATCH' && b.channel_id) voice(m[1], b.channel_id);

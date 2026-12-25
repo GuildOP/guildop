@@ -37,7 +37,7 @@ Les commandes de modération sont limitées par les permissions Discord : seules
 
 ## Des modules
 
-La plupart des modules de la boutique fonctionnent avec des panneaux et des boutons que tu publies depuis l'admin. Ceux-ci ajoutent une commande :
+La plupart des modules de la boutique fonctionnent avec des panneaux et des boutons que tu publies depuis le tableau de bord. Ceux-ci ajoutent une commande :
 
 | Commande | Module |
 | --- | --- |
@@ -65,6 +65,6 @@ Ils n'ont pas de commandes. Les messages de bienvenue et les rôles automatiques
 
 ## Tu ne vois pas une commande ?
 
-1. Vérifie que le module est activé dans **Admin, Modules**.
+1. Vérifie que le module est activé dans **Tableau de bord, Modules**.
 2. Laisse une minute à Discord, puis recharge avec `Ctrl+R`.
 3. Vérifie que le bot a été invité avec le scope `applications.commands`.

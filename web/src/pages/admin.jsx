@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
-import { useApp } from '../app.jsx';
-import { ErrorView, Loading, PageHeader, useAsync } from '../ui.jsx';
+import { sayAll, useApp, useSay } from '../app.jsx';
+import { CreateButton, CreateCtx, CreateEverything } from '../create.jsx';
+import { LogSetup } from '../log-setup.jsx';
+import { Icon } from '../icons.jsx';
+import { Suggestions, useContent } from '../suggest.jsx';
+import { Languages } from '../translate.jsx';
+import { ErrorView, Loading, useAsync, useTitle } from '../ui.jsx';
 import { EmbedEditor, EmbedList } from './embeds.jsx';
 import { PrivacyAdmin } from './privacy-admin.jsx';
 import { Store } from './store.jsx';
@@ -12,23 +17,24 @@ import { FAMILIES, FAMILY, ICON, ICON_DEFAULT } from '../modules-meta.js';
 
 export default function Admin() {
   const { me, t, names } = useApp();
+  useTitle(t('admin'));
   if (!me.user) return <ErrorView error={{ status: 401 }} />;
   if (!me.admin) return <ErrorView error={{ status: 403 }} />;
-  const item = (to, icon, label) => <NavLink to={to} className={({ isActive }) => `dash-link${isActive ? ' on' : ''}`}><span>{icon}</span>{label}</NavLink>;
+  const item = (to, icon, label) => <NavLink to={to} className={({ isActive }) => `dash-link${isActive ? ' on' : ''}`}><Icon name={icon} />{label}</NavLink>;
   return (
     <div className="dash">
       <aside className="dash-nav">
         <div className="dash-title">{t('admin')}</div>
-        {item('/admin/modules', '🧩', t('modules'))}
-        {item('/admin/store', '🛒', t('store'))}
-        {item('/admin/bot', '🤖', t('botLook'))}
-        {item('/admin/appearance', '🎨', t('appearance'))}
-        {item('/admin/site', '⚙', t('siteSettings'))}
-        {item('/admin/embeds', '💬', t('embeds'))}
-        {item('/admin/feeds', '📡', t('feeds'))}
-        {item('/admin/posts', '✎', names.news)}
-        {item('/admin/pages', '§', t('pages'))}
-        {item('/admin/privacy', '🔒', t('privacy'))}
+        {item('/admin/modules', 'modules', t('modules'))}
+        {item('/admin/store', 'store', t('store'))}
+        {item('/admin/bot', 'bot', t('botLook'))}
+        {item('/admin/appearance', 'palette', t('appearance'))}
+        {item('/admin/site', 'site', t('siteSettings'))}
+        {item('/admin/embeds', 'message', t('embeds'))}
+        {item('/admin/feeds', 'feed', t('feeds'))}
+        {item('/admin/posts', 'news', names.news)}
+        {item('/admin/pages', 'page', t('pages'))}
+        {item('/admin/privacy', 'lock', t('privacy'))}
       </aside>
       <section className="dash-body">
         <Routes>
@@ -81,7 +87,7 @@ function Modules() {
 }
 
 function GuildModules({ gid }) {
-  const { t, locale } = useApp();
+  const { t, L } = useApp();
   const meta = useAsync(() => api(`/admin/guilds/${gid}/meta`), [gid]);
   const mods = useAsync(() => api(`/admin/guilds/${gid}/modules`), [gid]);
   const [filter, setFilter] = useState('all');
@@ -90,7 +96,7 @@ function GuildModules({ gid }) {
   if (meta.loading || mods.loading) return <Loading />;
   const isOn = (m) => on[m.name] ?? m.enabled;
   const q = query.trim().toLowerCase();
-  const shown = mods.data.filter((m) => (filter === 'all' || (filter === 'on') === isOn(m)) && (!q || `${m.title.en} ${m.title.fr} ${m.name}`.toLowerCase().includes(q)));
+  const shown = mods.data.filter((m) => (filter === 'all' || (filter === 'on') === isOn(m)) && (!q || `${L(m.title)} ${m.title.en} ${m.name}`.toLowerCase().includes(q)));
   const count = mods.data.filter(isOn).length;
   return (
     <>
@@ -100,16 +106,16 @@ function GuildModules({ gid }) {
         <div className="seg" role="group">
           {[['all', t('modAll')], ['on', t('modOn')], ['off', t('modOff')]].map(([k, l]) => <button key={k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>{l}</button>)}
         </div>
-        <input className="input mt-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={locale === 'fr' ? 'Chercher un module…' : 'Search modules…'} />
+        <input className="input mt-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={L('Search modules…')} />
       </div>
       {FAMILIES.map(([fam, label]) => {
         const list = shown.filter((m) => (FAMILY[m.name] ?? 'extra') === fam);
         if (!list.length) return null;
         return (
           <section key={fam} className="mt-group">
-            <h3>{label[locale] ?? label.en}<em>{list.length}</em></h3>
+            <h3>{L(label)}<em>{list.length}</em></h3>
             <div className="mt-grid">
-              {list.map((m) => <ModuleTile key={m.name} gid={gid} mod={m} meta={meta.data} onSetup={() => { meta.reload(); mods.reload(); }} onState={(v) => setOn((st) => ({ ...st, [m.name]: v }))} />)}
+              {list.map((m) => <ModuleTile key={m.name} gid={gid} mod={m} meta={meta.data} setMeta={meta.setData} onState={(v) => setOn((st) => ({ ...st, [m.name]: v }))} />)}
             </div>
           </section>
         );
@@ -119,38 +125,23 @@ function GuildModules({ gid }) {
   );
 }
 
-function LogSetup({ gid, cfg, onDone }) {
-  const { t } = useApp();
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState(null);
-  const set = ['messages', 'members', 'moderation', 'voice', 'channels', 'roles', 'server'].filter((k) => cfg[k]).length;
-  const run = async () => {
-    setBusy(true); setErr(null);
-    try { await api(`/admin/guilds/${gid}/logging/setup`, { method: 'POST', body: {} }); onDone(); } catch (e) { setErr(e.data?.message ?? e.message ?? t('error')); } finally { setBusy(false); }
-  };
-  return (
-    <div className="mod-note">
-      <div className="grow"><b>{t('logQuick')}</b> <span className="muted">{set}/7 {t('logSet')}</span><p className="muted">{t('logQuickHelp')}</p>{err && <p className="err">{err}</p>}</div>
-      <button type="button" className="btn primary" disabled={busy} onClick={run}>{busy ? t('logBusy') : set === 7 ? t('logRepair') : t('logCreate')}</button>
-    </div>
-  );
-}
-
 // Leaving with changes that are not saved asks first.
 function useLeaveGuard(dirty) {
+  const { L } = useApp();
   useEffect(() => {
     if (!dirty) return;
     const stop = (e) => { e.preventDefault(); };
-    const link = (e) => { const a = e.target.closest?.('a[href]'); if (a && a.target !== '_blank' && !confirm(document.documentElement.lang === 'fr' ? 'Quitter sans enregistrer tes changements ?' : 'Leave without saving your changes?')) { e.preventDefault(); e.stopPropagation(); } };
+    const link = (e) => { const a = e.target.closest?.('a[href]'); if (a && a.target !== '_blank' && !confirm(L('Leave without saving your changes?'))) { e.preventDefault(); e.stopPropagation(); } };
     window.addEventListener('beforeunload', stop);
     document.addEventListener('click', link, true);
     return () => { window.removeEventListener('beforeunload', stop); document.removeEventListener('click', link, true); };
-  }, [dirty]);
+  }, [dirty, L]);
 }
 
-function ModuleTile({ gid, mod, meta, onState, onSetup }) {
+function ModuleTile({ gid, mod, meta, setMeta, onState }) {
   const [open, setOpen] = useState(false);
-  const { t, locale } = useApp();
+  const { t, L } = useApp();
+  const say = useSay();
   const [enabled, setEnabled] = useState(mod.enabled);
   const [cfg, setCfg] = useState(mod.config);
   const [saved, setSaved] = useState(mod.config); // what the server has, to know what changed
@@ -158,14 +149,13 @@ function ModuleTile({ gid, mod, meta, onState, onSetup }) {
   const [errors, setErrors] = useState([]);
   const [state, setState] = useState(null); // null, 'busy', 'ok' or a sentence
   const [tab, setTab] = useState(0);
-  const L = (o) => o?.[locale] ?? o?.en;
   const dirty = JSON.stringify(cfg) !== JSON.stringify(saved);
   useLeaveGuard(dirty);
   const editable = mod.fields.length > 0 || (mod.actions?.length ?? 0) > 0 || mod.name === 'logging';
   // Fields are split into tabs at each "group" entry; fields before the first group go to a first tab.
   const tabs = [];
   for (const f of mod.fields) {
-    if (f.type === 'group' || !tabs.length) tabs.push({ label: f.type === 'group' ? f.label : { en: 'General', fr: 'Général' }, help: f.help, fields: [] });
+    if (f.type === 'group' || !tabs.length) tabs.push({ label: f.type === 'group' ? f.label : { en: 'General' }, help: f.help, fields: [] });
     if (f.type !== 'group') tabs[tabs.length - 1].fields.push(f);
   }
   const cur = tabs[Math.min(tab, tabs.length - 1)];
@@ -180,7 +170,7 @@ function ModuleTile({ gid, mod, meta, onState, onSetup }) {
     } catch (e) {
       const list = (e.data?.issues ?? []).map((x) => explain(x, mod.fields, config, L));
       setErrors(list);
-      setState(list.length ? L({ en: 'Not saved. Fix what is in red.', fr: "Pas enregistré. Corrige ce qui est en rouge." }) : e.data?.message ?? t('error'));
+      setState(list.length ? L('Not saved. Fix what is in red.') : e.data?.message ?? t('error'));
       const at = tabs.findIndex((x) => x.fields.some((f) => list[0]?.path.split('.')[0] === f.key));
       if (at >= 0) setTab(at);
       return false;
@@ -203,26 +193,27 @@ function ModuleTile({ gid, mod, meta, onState, onSetup }) {
         <span className="mt-ico">{icon(18)}</span>
         <strong>{L(mod.title)}</strong>
         <span className="mt-desc">{L(mod.description)}</span>
-        {dirty && <span className="mt-dirty">{L({ en: 'Not saved', fr: 'Pas enregistré' })}</span>}
+        {dirty && <span className="mt-dirty">{L('Not saved')}</span>}
         {mod.installed && <span className="mt-src">v{mod.version ?? '1'}</span>}
         {toggle}
         {editable && <button type="button" className="mt-chev" aria-expanded={open} aria-label={`${t('settings2')} ${L(mod.title)}`} onClick={() => setOpen(!open)}>›</button>}
       </div>
       {open && (
-        <div className="mt-body">
+        <CreateCtx.Provider value={{ gid, mod, setMeta }}><div className="mt-body">
           <p className="mod-desc mt-fulldesc">{L(mod.description)}</p>
           {mod.missing?.length > 0 && <div className="alert">{t('missingPerms')} <b>{mod.missing.join(', ')}</b>. {meta.invite && <a href={meta.invite} target="_blank" rel="noopener">{t('fixPerms')}</a>}</div>}
           {hidden.map((h) => <div className="mod-note" key={h.name + h.module}><span>{h.by === mod.name
-            ? L({ en: `Your /${h.name} replaces the /${h.name} of the module "${h.module}". Rename yours to get both.`, fr: `Ton /${h.name} remplace le /${h.name} du module « ${h.module} ». Renomme le tien pour avoir les deux.` })
-            : L({ en: `/${h.name} does not show: "${h.by}" uses the same name.`, fr: `/${h.name} n'apparaît pas : « ${h.by} » utilise le même nom.` })}</span></div>)}
-          {mod.name === 'logging' && <LogSetup gid={gid} cfg={cfg} onDone={onSetup} />}
-          {mod.actions?.length > 0 && <Actions gid={gid} mod={mod} cfg={cfg} meta={meta} save={async () => { if (dirty && !(await put(enabled, cfg))) throw new Error(L({ en: 'Fix the settings below first.', fr: "Corrige d'abord les réglages plus bas." })); }} />}
+            ? L('Your /{name} replaces the /{name} of the module "{module}". Rename yours to get both.', { name: h.name, module: h.module })
+            : L('/{name} does not show: "{by}" uses the same name.', { name: h.name, by: h.by })}</span></div>)}
+          {mod.name === 'logging' && <LogSetup gid={gid} mod={mod} cfg={cfg} meta={meta} dirty={dirty} onDone={(r) => { setMeta(r.meta); setSaved(r.config); setCfg(r.config); setEnabled(r.enabled); onState(r.enabled); setState('ok'); }} />}
+          <CreateEverything cfg={cfg} setCfg={setCfg} />
+          {mod.actions?.length > 0 && <Actions gid={gid} mod={mod} cfg={cfg} meta={meta} save={async () => { if (dirty && !(await put(enabled, cfg))) throw new Error(L('Fix the settings below first.')); }} />}
           <div className={preview ? 'mt-split' : ''}>
             <form className="form mod-form" onSubmit={submit} noValidate>
               {mod.presets?.length > 0 && (
-                <div className="presets" role="group" aria-label={L({ en: 'Ready-made settings', fr: 'Réglages tout prêts' })}>
-                  <span>{L({ en: 'Start from', fr: 'Partir de' })}</span>
-                  {mod.presets.map((p) => <button type="button" key={p.key} className="btn ghost" title={L(p.help)} onClick={() => setCfg({ ...cfg, ...structuredClone(p.config) })}>{L(p.label)}</button>)}
+                <div className="presets" role="group" aria-label={L('Ready-made settings')}>
+                  <span>{L('Start from')}</span>
+                  {mod.presets.map((p) => <button type="button" key={p.key} className="btn ghost" title={L(p.help)} disabled={!say} onClick={() => setCfg({ ...cfg, ...structuredClone(sayAll(say, p.config)) })}>{L(p.label)}</button>)}
                 </div>
               )}
               {tabs.length > 1 && <div className="mt-tabs" role="tablist">{tabs.map((x, n) => <button type="button" key={n} role="tab" aria-selected={cur === x} className={cur === x ? 'on' : ''} onClick={() => setTab(n)}>{L(x.label)}{errors.some((e) => x.fields.some((f) => e.path.split('.')[0] === f.key)) && ' ⚠️'}</button>)}</div>}
@@ -231,15 +222,15 @@ function ModuleTile({ gid, mod, meta, onState, onSetup }) {
               {errors.length > 0 && <ul className="form-errors">{errors.map((e) => <li key={e.path}><b>{e.where}</b> {e.why}</li>)}</ul>}
               {mod.fields.length > 0 && (
                 <div className={`savebar${dirty ? ' dirty' : ''}`}>
-                  <span role="status">{dirty && state !== 'busy' && (state === null || state === 'ok') ? <span className="muted">{L({ en: 'You have changes that are not saved.', fr: "Tu as des changements pas enregistrés." })}</span> : state === 'ok' ? <span className="ok">✓ {t('saved')}</span> : state && state !== 'busy' ? <span className="bad">{state}</span> : null}</span>
-                  {dirty && <button type="button" className="btn ghost" onClick={() => { setCfg(saved); setErrors([]); setState(null); }}>{L({ en: 'Undo changes', fr: 'Annuler les changements' })}</button>}
+                  <span role="status">{dirty && state !== 'busy' && (state === null || state === 'ok') ? <span className="muted">{L('You have changes that are not saved.')}</span> : state === 'ok' ? <span className="ok">✓ {t('saved')}</span> : state && state !== 'busy' ? <span className="bad">{state}</span> : null}</span>
+                  {dirty && <button type="button" className="btn ghost" onClick={() => { setCfg(saved); setErrors([]); setState(null); }}>{L('Undo changes')}</button>}
                   <button className="btn success" disabled={state === 'busy' || !dirty}>{t('save')}</button>
                 </div>
               )}
             </form>
             {preview && <LivePreview gid={gid} mod={mod} cfg={cfg} meta={meta} />}
           </div>
-        </div>
+        </div></CreateCtx.Provider>
       )}
     </div>
   );
@@ -247,7 +238,7 @@ function ModuleTile({ gid, mod, meta, onState, onSetup }) {
 
 // The messages these settings give, drawn like Discord, a moment after each change.
 function LivePreview({ gid, mod, cfg, meta }) {
-  const { locale } = useApp();
+  const { L } = useApp();
   const [data, setData] = useState(null);
   const [note, setNote] = useState(null);
   const print = JSON.stringify(cfg);
@@ -257,7 +248,7 @@ function LivePreview({ gid, mod, cfg, meta }) {
       try { const r = await api(`/admin/guilds/${gid}/modules/${mod.name}/preview`, { method: 'POST', body: { config: cfg } }); if (!old) { setData(r); setNote(null); } } catch (e) {
         if (old) return;
         const first = e.data?.issues?.[0];
-        const x = first && explain(first, mod.fields, cfg, (o) => o?.[locale] ?? o?.en);
+        const x = first && explain(first, mod.fields, cfg, L);
         setNote(x ? `${x.where} ${x.why}` : e.data?.message ?? null);
       }
     }, 350);
@@ -265,27 +256,26 @@ function LivePreview({ gid, mod, cfg, meta }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [print]);
   return (
-    <aside className="lp" aria-label={locale === 'fr' ? 'Aperçu dans Discord' : 'Preview in Discord'}>
-      <h4>{locale === 'fr' ? 'Aperçu dans Discord' : 'Preview in Discord'}</h4>
+    <aside className="lp" aria-label={L('Preview in Discord')}>
+      <h4>{L('Preview in Discord')}</h4>
       {note && <p className="dp-note" role="status">{note}</p>}
-      {data && <DiscordPreview messages={data.messages} meta={{ ...meta, names: data.names }} locale={locale} />}
+      {data && <DiscordPreview messages={data.messages} meta={{ ...meta, names: data.names }} />}
     </aside>
   );
 }
 
 // Things an admin does from the panel instead of a slash command: post a panel, start a giveaway...
 function Actions({ gid, mod, cfg, meta, save }) {
-  const { locale } = useApp();
-  const L = (o) => o[locale] ?? o.en;
   return (
     <div className="mt-actions">
-      {mod.actions.map((a) => <ActionBox key={a.key} gid={gid} mod={mod} a={a} cfg={cfg} meta={meta} save={save} L={L} />)}
+      {mod.actions.map((a) => <ActionBox key={a.key} gid={gid} mod={mod} a={a} cfg={cfg} meta={meta} save={save} />)}
     </div>
   );
 }
 
-function ActionBox({ gid, mod, a, cfg, meta, save, L }) {
-  const { t, locale } = useApp();
+function ActionBox({ gid, mod, a, cfg, meta, save }) {
+  const { t, L } = useApp();
+  const say = useSay();
   const posted = mod.posts?.find((p) => p.key === a.key);
   const [channelId, setChannelId] = useState(posted?.channel_id ?? '');
   const [vals, setVals] = useState(() => Object.fromEntries((a.fields ?? []).filter((f) => f.key).map((f) => [f.key, f.default ?? (f.type === 'bool' ? false : f.type === 'number' ? 0 : f.type === 'roles' || f.type === 'channels' ? [] : '')])));
@@ -295,7 +285,7 @@ function ActionBox({ gid, mod, a, cfg, meta, save, L }) {
     try {
       await save();
       const r = await api(`/admin/guilds/${gid}/modules/${mod.name}/actions/${a.key}`, { method: 'POST', body: { channelId, ...vals } });
-      setState({ ok: r.message ?? (locale === 'fr' ? 'Fait.' : 'Done.') });
+      setState({ ok: r.message ?? (L('Done.')) });
     } catch (e) { setState({ err: e.data?.message ?? e.message ?? t('error') }); }
   };
   return (
@@ -303,16 +293,19 @@ function ActionBox({ gid, mod, a, cfg, meta, save, L }) {
       <div className="grow">
         <b>{L(a.label)}</b>
         {a.help && <p className="muted">{L(a.help)}</p>}
-        {(a.fields ?? []).map((f0) => { const f = f0.from ? { ...f0, options: [{ value: '', label: { en: '—', fr: '—' } }, ...(cfg[f0.from.list] ?? []).map((x) => ({ value: x[f0.from.value], label: { en: x[f0.from.label] || x[f0.from.value], fr: x[f0.from.label] || x[f0.from.value] } }))] } : f0; return <Field key={f.key} f={f} value={vals[f.key]} meta={meta} onChange={(v) => setVals({ ...vals, [f.key]: v })} />; })}
+        {(a.fields ?? []).map((f0) => { const f = f0.from ? { ...f0, options: [{ value: '', label: { en: '—' } }, ...(cfg[f0.from.list] ?? []).map((x) => ({ value: x[f0.from.value], label: { en: x[f0.from.label] || x[f0.from.value] } }))] } : f0; return <Field key={f.key} f={f} value={vals[f.key]} meta={meta} onChange={(v) => setVals({ ...vals, [f.key]: v })} />; })}
         {a.channel && (
-          <label>{locale === 'fr' ? 'Salon' : 'Channel'}
-            <select className="input" value={channelId} onChange={(e) => setChannelId(e.target.value)}><option value="">{t('pickChannel')}</option>{meta.channels.map((c) => <option key={c.id} value={c.id}>#{c.name}</option>)}</select>
-          </label>
+          <div className="field"><span className="field-label">{L('Channel')}</span>
+            <div className="with-create">
+              <select className="input grow" aria-label={L('Channel')} value={channelId} onChange={(e) => setChannelId(e.target.value)}><option value="">{t('pickChannel')}</option>{meta.channels.map((c) => <option key={c.id} value={c.id}>#{c.name}</option>)}</select>
+              <CreateButton meta={meta} onDone={setChannelId} plan={say && { type: 'text', name: say(mod.title).toLowerCase().replace(/\s+/g, '-'), private: false, readOnly: true }} />
+            </div>
+          </div>
         )}
         {state?.err && <p className="err pre" role="alert">{state.err}</p>}
         {state?.ok && <p className="ok-text pre" role="status">✓ {state.ok}</p>}
       </div>
-      <button type="button" className="btn primary" disabled={state?.busy || (a.channel && !channelId)} onClick={run}>{state?.busy ? '…' : posted && a.channel ? (locale === 'fr' ? 'Mettre à jour' : 'Update') : (locale === 'fr' ? 'Lancer' : 'Run')}</button>
+      <button type="button" className="btn primary" disabled={state?.busy || (a.channel && !channelId)} onClick={run}>{state?.busy ? '…' : posted && a.channel ? (L('Update')) : (L('Run'))}</button>
     </div>
   );
 }
@@ -330,7 +323,6 @@ async function pictureOf(file, width, height) {
 }
 
 function BotLook() {
-  const { locale } = useApp();
   const guilds = useAsync(() => api('/admin/guilds'), []);
   const [gid, setGid] = useState(null);
   if (guilds.loading) return <Loading />;
@@ -338,14 +330,13 @@ function BotLook() {
   return (
     <>
       {guilds.data.length > 1 && <div className="row">{guilds.data.map((g) => <button key={g.id} className={`btn ${g.id === current ? 'primary' : 'ghost'}`} onClick={() => setGid(g.id)}>{g.name ?? g.id}</button>)}</div>}
-      {current && <GuildLook key={current} gid={current} locale={locale} />}
+      {current && <GuildLook key={current} gid={current} />}
     </>
   );
 }
 
-function GuildLook({ gid, locale }) {
-  const { t } = useApp();
-  const L = (en, fr) => (locale === 'fr' ? fr : en);
+function GuildLook({ gid }) {
+  const { t, L } = useApp();
   const meta = useAsync(() => api(`/admin/guilds/${gid}/meta`), [gid]);
   const [d, setD] = useState({});
   const [color, setColor] = useState('#5865f2');
@@ -360,26 +351,26 @@ function GuildLook({ gid, locale }) {
   return (
     <>
       <form className="form" onSubmit={(e) => { e.preventDefault(); save(async () => { await api(`/admin/guilds/${gid}/bot`, { method: 'PUT', body: d }); setD({}); await meta.reload(); }); }}>
-        <h2>{L('The bot in this server', 'Le bot dans ce serveur')}</h2>
-        <p className="muted">{L('Give it a name and a face that match your server. Your other servers do not change.', 'Donne-lui un nom et un visage qui vont avec ton serveur. Tes autres serveurs ne changent pas.')}</p>
+        <h2>{L('The bot in this server')}</h2>
+        <p className="muted">{L('Give it a name and a face that match your server. Your other servers do not change.')}</p>
         <div className="bot-look">
           <div className="bot-banner" style={d.banner ? { backgroundImage: `url(${d.banner})` } : undefined} />
           <img src={d.avatar ?? bot.avatar} alt="" />
-          <strong>{d.nick || (d.nick === undefined ? bot.name : L('Usual name', 'Nom habituel'))}</strong>
+          <strong>{d.nick || (d.nick === undefined ? bot.name : L('Usual name'))}</strong>
         </div>
-        <label>{L('Name', 'Nom')}<input className="input" maxLength={32} value={d.nick ?? bot.nick} placeholder={bot.name} onChange={(e) => setD({ ...d, nick: e.target.value })} /></label>
-        <label>{L('Bio', 'Bio')}<textarea className="input" rows={2} maxLength={190} value={d.bio ?? ''} placeholder={L('Leave empty to keep the current one', 'Laisse vide pour garder celle en place')} onChange={(e) => setD((x) => { const { bio, ...rest } = x; return e.target.value ? { ...rest, bio: e.target.value } : rest; })} /></label>
-        <label>{L('Picture', 'Photo')}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={pick('avatar', 512, 512)} /></label>
-        {own('avatar', bot.ownAvatar) && <button type="button" className="link" onClick={() => setD({ ...d, avatar: null })}>{L('Go back to the usual picture', 'Revenir à la photo habituelle')}</button>}
-        <label>{L('Banner', 'Bannière')}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={pick('banner', 960, 384)} /></label>
-        {own('banner', bot.ownBanner) && <button type="button" className="link" onClick={() => setD({ ...d, banner: null })}>{L('Go back to the usual banner', 'Revenir à la bannière habituelle')}</button>}
+        <label>{L('Name')}<input className="input" maxLength={32} value={d.nick ?? bot.nick} placeholder={bot.name} onChange={(e) => setD({ ...d, nick: e.target.value })} /></label>
+        <label>{L('Bio')}<textarea className="input" rows={2} maxLength={190} value={d.bio ?? ''} placeholder={L('Leave empty to keep the current one')} onChange={(e) => setD((x) => { const { bio, ...rest } = x; return e.target.value ? { ...rest, bio: e.target.value } : rest; })} /></label>
+        <label>{L('Picture')}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={pick('avatar', 512, 512)} /></label>
+        {own('avatar', bot.ownAvatar) && <button type="button" className="link" onClick={() => setD({ ...d, avatar: null })}>{L('Go back to the usual picture')}</button>}
+        <label>{L('Banner')}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={pick('banner', 960, 384)} /></label>
+        {own('banner', bot.ownBanner) && <button type="button" className="link" onClick={() => setD({ ...d, banner: null })}>{L('Go back to the usual banner')}</button>}
         <div className="row"><button className="btn primary" disabled={!Object.keys(d).length || s === '…'}>{t('save')}</button><SaveState s={s} /></div>
       </form>
       <form className="form" onSubmit={(e) => { e.preventDefault(); paint(async () => setCount((await api(`/admin/guilds/${gid}/style`, { method: 'POST', body: { color } })).changed)); }}>
-        <h2>{L('One color everywhere', 'Une couleur partout')}</h2>
-        <p className="muted">{L('Puts this color on the cards of every module of this server. Messages already posted change when you post them again.', 'Met cette couleur sur les cartes de tous les modules de ce serveur. Les messages déjà publiés changent quand tu les publies de nouveau.')}</p>
+        <h2>{L('One color everywhere')}</h2>
+        <p className="muted">{L('Puts this color on the cards of every module of this server. Messages already posted change when you post them again.')}</p>
         <ColorInput value={color} onChange={setColor} />
-        <div className="row"><button className="btn primary" disabled={painted === '…' || !/^#[0-9a-f]{6}$/i.test(color)}>{L('Use it everywhere', "L'utiliser partout")}</button>{painted === 'ok' && <span className="ok" role="status">✓ {L(`${count} modules changed`, `${count} modules modifiés`)}</span>}{painted && !['ok', '…'].includes(painted) && <span className="bad">{painted}</span>}</div>
+        <div className="row"><button className="btn primary" disabled={painted === '…' || !/^#[0-9a-f]{6}$/i.test(color)}>{L('Use it everywhere')}</button>{painted === 'ok' && <span className="ok" role="status">✓ {L('{count} modules changed', { count })}</span>}{painted && !['ok', '…'].includes(painted) && <span className="bad">{painted}</span>}</div>
       </form>
     </>
   );
@@ -388,21 +379,45 @@ function GuildLook({ gid, locale }) {
 // ---- Site settings ----------------------------------------------------------
 function SiteSettings() {
   const { t, site, reloadSite } = useApp();
+  const usual = useAsync(() => api('/admin/settings'), []);
+  if (usual.loading) return <Loading />;
+  const fields = [
+    { key: 'tagline', label: t('tagline'), max: 120, ideas: (c) => c.tagline },
+    { key: 'description', label: t('description'), max: 300, rows: 3, ideas: (c) => c.description },
+    { key: 'homeBody', label: t('homeBody'), max: 20000, rows: 10, mono: true, ideas: (c) => c.home?.map((x) => ({ title: x.title, text: x.body })) },
+    { key: 'inviteLabel', label: t('inviteLabel'), max: 40 }, { key: 'footer', label: t('footer'), max: 200 },
+    { key: 'newsName', label: t('newsName'), max: 30 }, { key: 'staffName', label: t('staffName'), max: 30 },
+  ];
+  return <Languages kind="site" id={0} fields={fields} original={usual.data} onSaved={reloadSite}><SiteForm start={usual.data} /></Languages>;
+}
+
+function SiteForm({ start }) {
+  const { t, site, locale, inLanguage, reloadSite } = useApp();
   const meta = useAsync(() => api(`/admin/guilds/${site.guild.id}/meta`), []);
-  const [v, setV] = useState(site.settings);
+  const [v, setV] = useState(start);
   const [s, save] = useSaved();
+  const content = useContent(v.locale);
   const set = (k, val) => setV({ ...v, [k]: val });
+  const ideas = (k, items) => <Suggestions items={items} filled={!!v[k]} onPick={(x) => set(k, x)} />;
   const text = (k, label, props) => <label>{label}<input className="input" value={v[k]} onChange={(e) => set(k, e.target.value)} {...props} /></label>;
   return (
-    <form className="form" onSubmit={(e) => { e.preventDefault(); save(async () => { await api('/admin/settings', { method: 'PUT', body: v }); await reloadSite(); }); }}>
+    <form className="form" onSubmit={(e) => { e.preventDefault(); save(async () => {
+      const { theme, ...rest } = v;
+      await api('/admin/settings', { method: 'PUT', body: rest });
+      // The addresses change with the language of the site: this page is opened again, in the language it is read in.
+      if (v.locale !== site.settings.locale) { localStorage.setItem('lang', locale); location.assign(`${locale === v.locale ? '' : `/${locale}`}/admin/site`); } else await reloadSite();
+    }); }}>
       {text('name', t('siteName'), { maxLength: 60, required: true })}
       {text('tagline', t('tagline'), { maxLength: 120 })}
+      {ideas('tagline', content.tagline)}
       <label>{t('description')}<textarea className="input" rows={3} maxLength={300} value={v.description} onChange={(e) => set('description', e.target.value)} /></label>
+      {ideas('description', content.description)}
       <label>{t('homeBody')}<small>{t('homeBodyHelp')}</small><textarea className="input mono" rows={10} maxLength={20000} value={v.homeBody} onChange={(e) => set('homeBody', e.target.value)} /></label>
+      {ideas('homeBody', content.home?.map((x) => ({ title: x.title, text: x.body })))}
       {text('inviteUrl', t('invite'), { type: 'url', placeholder: 'https://discord.gg/…' })}
       {text('inviteLabel', t('inviteLabel'), { maxLength: 40, placeholder: 'Discord' })}
       {text('footer', t('footer'), { maxLength: 200 })}
-      <label>{t('siteLanguage')}<select className="input" value={v.locale} onChange={(e) => set('locale', e.target.value)}><option value="en">English</option><option value="fr">Français</option></select></label>
+      <label>{t('siteLanguage')}<select className="input" value={v.locale} onChange={(e) => set('locale', e.target.value)}>{site.languages.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}</select></label>
       {text('newsName', t('newsName'), { maxLength: 30, placeholder: t('news') })}
       <small className="muted">{t('newsNameHelp')}</small>
       {text('staffName', t('staffName'), { maxLength: 30, placeholder: t('staff') })}
@@ -433,9 +448,9 @@ function Appearance() {
     <div className="choices">{options.map(([val, label]) => <button type="button" key={val} className={`choice${th[key] === val ? ' on' : ''}`} onClick={() => set(key, val)}>{label}</button>)}</div>
   );
   return (
-    <form className="form" onSubmit={(e) => { e.preventDefault(); save(async () => { await api('/admin/settings', { method: 'PUT', body: { ...site.settings, theme: th } }); await reloadSite(); }); }}>
+    <form className="form" onSubmit={(e) => { e.preventDefault(); save(async () => { await api('/admin/settings', { method: 'PUT', body: { theme: th } }); await reloadSite(); }); }}>
       <h2>{t('appearance')}</h2>
-      <label>{t('themeMode')}{choice('mode', [['dark', '🌙 ' + t('modeDark')], ['semi', '◐ ' + t('modeSemi')], ['light', '☀ ' + t('modeLight')]])}</label>
+      <label>{t('themeMode')}{choice('mode', [['dark', t('modeDark')], ['semi', t('modeSemi')], ['light', t('modeLight')]])}</label>
       <label>{t('themePreset')}
         <div className="choices">{Object.entries(PRESETS).map(([k, [a, b]]) => (
           <button type="button" key={k} className={`choice swatchbox${th.preset === k ? ' on' : ''}`} onClick={() => set('preset', k)}>
@@ -547,35 +562,48 @@ function useEditor(kind, blank) {
 
 const Check = ({ label, checked, onChange }) => <label className="check"><input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} /> {label}</label>;
 
+// The form in the language of the site, with its translations once it exists.
+function Translated({ e, kind, fields, children }) {
+  return e.v.id ? <Languages key={e.v.id} kind={kind} id={e.v.id} fields={fields} original={e.v}>{children}</Languages> : children;
+}
+
 function PageEditor() {
-  const { t } = useApp();
+  const { t, site } = useApp();
+  const content = useContent(site.settings.locale);
   const e = useEditor('pages', { title: '', body: '', published: false, inNav: true, position: 0 });
   if (e.loading) return <Loading />;
+  const ideas = (c) => c.pages?.map((p) => ({ title: p.title, text: p.body, value: p }));
+  const fields = [{ key: 'title', label: t('title'), max: 100 }, { key: 'body', label: t('body'), max: 100000, rows: 16, mono: true, ideas }];
   return (
-    <form className="form" onSubmit={e.submit}>
+    <Translated e={e} kind="page" fields={fields}><form className="form" onSubmit={e.submit}>
       <label>{t('title')}<input className="input" value={e.v.title} onChange={(x) => e.set('title', x.target.value)} maxLength={100} required /></label>
+      <Suggestions items={ideas(content)} filled={!!e.v.body} onPick={(p) => e.setV({ ...e.v, ...p })} />
       <label>{t('body')}<textarea className="input mono" rows={16} value={e.v.body} onChange={(x) => e.set('body', x.target.value)} /></label>
       <label>{t('position')}<input className="input narrow-input" type="number" min={0} value={e.v.position} onChange={(x) => e.set('position', Number(x.target.value))} /></label>
       <Check label={t('inNav')} checked={!!e.v.inNav} onChange={(c) => e.set('inNav', c)} />
       <Check label={t('published')} checked={!!e.v.published} onChange={(c) => e.set('published', c)} />
       <div className="row"><button className="btn primary">{t('save')}</button><button type="button" className="btn ghost" onClick={() => e.nav('/admin/pages')}>{t('back')}</button><SaveState s={e.s} /></div>
-    </form>
+    </form></Translated>
   );
 }
 
 function PostEditor() {
-  const { t } = useApp();
+  const { t, site } = useApp();
+  const content = useContent(site.settings.locale);
   const e = useEditor('posts', { title: '', excerpt: '', body: '', cover: null, published: false });
   if (e.loading) return <Loading />;
+  const ideas = (c) => c.posts?.map((p) => ({ title: p.title, text: p.excerpt, value: p }));
+  const fields = [{ key: 'title', label: t('title'), max: 140 }, { key: 'excerpt', label: t('excerpt'), max: 300 }, { key: 'body', label: t('body'), max: 100000, rows: 18, mono: true, ideas }];
   return (
-    <form className="form" onSubmit={e.submit}>
+    <Translated e={e} kind="post" fields={fields}><form className="form" onSubmit={e.submit}>
       <label>{t('title')}<input className="input" value={e.v.title} onChange={(x) => e.set('title', x.target.value)} maxLength={140} required /></label>
+      <Suggestions items={ideas(content)} filled={!!e.v.body} onPick={(p) => e.setV({ ...e.v, ...p })} />
       <label>{t('excerpt')}<input className="input" value={e.v.excerpt} onChange={(x) => e.set('excerpt', x.target.value)} maxLength={300} /></label>
       <label>{t('cover')}<input className="input" type="url" value={e.v.cover ?? ''} onChange={(x) => e.set('cover', x.target.value || null)} placeholder="https://…" /></label>
       <label>{t('body')}<textarea className="input mono" rows={18} value={e.v.body} onChange={(x) => e.set('body', x.target.value)} /></label>
       <Check label={t('published')} checked={!!e.v.published} onChange={(c) => e.set('published', c)} />
       <div className="row"><button className="btn primary">{t('save')}</button><button type="button" className="btn ghost" onClick={() => e.nav('/admin/posts')}>{t('back')}</button><SaveState s={e.s} /></div>
-    </form>
+    </form></Translated>
   );
 }
 

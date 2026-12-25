@@ -4,7 +4,7 @@ La Loi 25 du Québec s'applique à quiconque gère un serveur qui recueille des 
 
 ## Ce qui est fait pour toi
 
-- **Une page de confidentialité** en français et en anglais à `/p/privacy`, écrite à partir des modules activés. Elle change quand tu actives ou désactives un module. Pour écrire la tienne, crée une page intitulée `Privacy` dans **Admin, Pages**.
+- **Une page de confidentialité** dans toutes les langues du site à `/p/privacy`, écrite à partir des modules activés. Elle change quand tu actives ou désactives un module. Pour écrire la tienne, crée une page intitulée `Privacy` dans **Tableau de bord, Pages**.
 - **`/privacy`** dans Discord : tout le monde peut lire la politique, télécharger ses données et les effacer. Les mêmes boutons sont dans le profil sur le site.
 - **Effacement automatique.** Sur une nouvelle installation, les données des personnes parties disparaissent après 90 jours et les dossiers de modération après deux ans. Une installation faite avant la version 1.8 garde tout jusqu'à ce que tu règles les délais.
 - **Aucun traqueur.** Les seuls témoins (cookies) servent à la connexion.
@@ -13,7 +13,7 @@ La Loi 25 du Québec s'applique à quiconque gère un serveur qui recueille des 
 
 ## Ce que tu dois faire
 
-Ouvre **Admin, Confidentialité** :
+Ouvre **Tableau de bord, Confidentialité** :
 
 1. Écris qui est responsable des renseignements personnels, avec un courriel. Selon la loi, c'est le propriétaire, sauf s'il a nommé quelqu'un d'autre par écrit.
 2. Écris où se trouve ton serveur (hébergeur, ville, pays).

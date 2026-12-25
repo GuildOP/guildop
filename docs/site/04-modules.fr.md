@@ -1,6 +1,6 @@
 # Modules
 
-Un module est une fonction du bot. Tu actives ou désactives les modules dans **Admin, Modules**, et chacun a son propre formulaire de réglages.
+Un module est une fonction du bot. Tu actives ou désactives les modules dans **Tableau de bord, Modules**, et chacun a son propre formulaire de réglages.
 
 ## Intégrés
 
@@ -11,11 +11,11 @@ Un module est une fonction du bot. Tu actives ou désactives les modules dans **
 - **Modération.** Avertir, mettre en sourdine, expulser, bannir pour un temps ou pour toujours, nettoyer, verrouiller et ralentir un salon. Historique, salon de logs et sanctions automatiques après un nombre d'avertissements.
 - **Commandes de tous les jours.** `/help`, `/settings`, `/userinfo`, `/serverinfo`, `/avatar`, `/afk`, `/report` et `/say`. Chacune se désactive. Choisis le salon qui reçoit les signalements.
 - **Confidentialité.** Ajoute `/privacy` : les membres lisent la politique, téléchargent leurs données et les effacent. Actif par défaut. Voir [Confidentialité et Loi 25](/docs/privacy).
-- **Éditeur d'embeds.** Ajoute `/embed` et une action clic droit. Voir [le panneau admin](/docs/admin).
+- **Éditeur d'embeds.** Ajoute `/embed` et une action clic droit. Voir [le tableau de bord](/docs/admin).
 
 ## Journaux
 
-Ouvre **Admin, Modules, Journaux** et appuie sur **Créer la catégorie et les salons**. GuildOP construit une catégorie privée `📋┆LOGS` avec sept salons, visibles seulement du staff (rôles avec Gérer le serveur, Modérer les membres ou Administrateur) et en lecture seule pour eux, puis active le module. Si tu le relances, il réutilise ce qui existe.
+Ouvre **Tableau de bord, Modules, Journaux** et appuie sur **Créer la catégorie et les salons**. GuildOP construit une catégorie privée `📋┆LOGS` avec sept salons, visibles seulement du staff (rôles avec Gérer le serveur, Modérer les membres ou Administrateur) et en lecture seule pour eux, puis active le module. Si tu le relances, il réutilise ce qui existe.
 
 | Salon | Ce qui s'y trouve |
 | --- | --- |
@@ -33,7 +33,7 @@ Le bot a besoin de la permission **Voir les logs du serveur** (View Audit Log), 
 
 ## La boutique de modules
 
-Ouvre **Admin, Boutique**. Le catalogue vient du dépôt public [guildop-modules](https://github.com/GuildOP/guildop-modules) et compte 45 modules :
+Ouvre **Tableau de bord, Boutique**. Le catalogue vient du dépôt public [guildop-modules](https://github.com/GuildOP/guildop-modules) et compte 45 modules :
 
 ### Sécurité
 

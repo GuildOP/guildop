@@ -2,7 +2,8 @@ import { ApplicationCommandType, Events, Guild, PermissionFlagsBits, Routes } fr
 import { all, get, run } from '../db.js';
 import { client, isConfiguredGuild, rest } from '../discord.js';
 import { config } from '../config.js';
-import { inLocale, speak, tr } from '../i18n.js';
+import { inLocale, localeNow, localize, shared, speak, tr } from '../i18n.js';
+import { languages } from '../locales.js';
 import { prefsOf } from '../members.js';
 import { openConfig, sealConfig, unmaskConfig } from '../secrets.js';
 import welcome from './welcome.js';
@@ -32,8 +33,10 @@ export function getModule(guildId, mod) {
   const hit = states.get(key);
   if (hit) return hit;
   const row = get('SELECT enabled, config FROM module_config WHERE guild_id = ? AND module = ?', guildId, mod.name);
-  const parsed = mod.schema.safeParse(row ? openConfig(mod, JSON.parse(row.config)) : {});
-  const state = { enabled: row ? !!row.enabled : !!mod.defaultEnabled, config: parsed.success ? parsed.data : mod.schema.parse({}) };
+  // Default messages are in the language of the site, whoever asks first.
+  const read = shared((v) => mod.schema.safeParse(v));
+  const parsed = read(row ? openConfig(mod, JSON.parse(row.config)) : {});
+  const state = { enabled: row ? !!row.enabled : !!mod.defaultEnabled, config: parsed.success ? parsed.data : read({}).data };
   states.set(key, state);
   return state;
 }
@@ -95,7 +98,7 @@ export function detachModules() {
 }
 
 const sorry = async (i) => {
-  const msg = { content: inLocale(speak(i.locale) ?? undefined, () => tr({ en: 'Something went wrong. Try again, or tell the staff.', fr: "Quelque chose n'a pas fonctionné. Réessaie, ou avise l'équipe." })), flags: 64 };
+  const msg = { content: inLocale(speak(i.locale) ?? undefined, () => tr('Something went wrong. Try again, or tell the staff.')), flags: 64 };
   await (i.deferred || i.replied ? i.followUp(msg) : i.reply(msg)).catch(() => {});
 };
 
@@ -144,7 +147,7 @@ async function onCommand(i) {
     }
     return;
   }
-  if (!i.isAutocomplete()) await i.reply({ content: inLocale(speak(i.locale) ?? undefined, () => tr({ en: 'This module is turned off.', fr: 'Ce module est désactivé.' })), flags: 64 }).catch(() => {});
+  if (!i.isAutocomplete()) await i.reply({ content: inLocale(speak(i.locale) ?? undefined, () => tr('This module is turned off.')), flags: 64 }).catch(() => {});
 }
 
 // Buttons, menus and forms: custom ids look like "<module>:<anything>" and go to that module.
@@ -189,7 +192,8 @@ export function attachModules() {
   });
 }
 
-// Background jobs of modules: run every `every` ms for each guild where the module is on. A run that is still
+// Background jobs of modules: run every `every` ms for each guild where the module is on. `always` also runs where it is
+// off, to finish what was started (it gets `enabled`). A run that is still
 // going when the next one is due is not started twice.
 export function startJobs() {
   for (const mod of modules) {
@@ -198,9 +202,9 @@ export function startJobs() {
       timers.push(setInterval(() => {
         for (const guildId of config.guilds) {
           const state = getModule(guildId, mod);
-          if (!state.enabled || busy.has(guildId)) continue;
+          if (!(state.enabled || job.always) || busy.has(guildId)) continue;
           busy.add(guildId);
-          runAsync(job.run, { cfg: state.config, guildId }).catch((e) => console.warn(`[${mod.name}] job: ${e.message}`)).finally(() => busy.delete(guildId));
+          runAsync(job.run, { cfg: state.config, guildId, enabled: state.enabled }).catch((e) => console.warn(`[${mod.name}] job: ${e.message}`)).finally(() => busy.delete(guildId));
         }
       }, job.every).unref());
     }
@@ -212,21 +216,24 @@ export function startJobs() {
 const synced = new Map();
 const ids = new Map(); // guild -> "type:name" -> the ID Discord gave, to write a command people can press
 
+// What one person sees: the words of their language, or the usual ones.
+const seenAs = (localized, usual) => languages.get(localeNow())?.discord.map((code) => localized?.[code]).find(Boolean) ?? usual;
+
 // The commands Discord shows in a server, by module: for /help.
 export function commandList(guildId) {
   const seen = new Set();
   return byPriority().map((mod) => [mod, getModule(guildId, mod)]).filter(([, s]) => s.enabled).map(([mod, s]) => ({
     mod,
     commands: commandsOf(mod, s.config).filter((c) => !seen.has(keyOf(c)) && seen.add(keyOf(c))).map((c) => {
-      const j = c.data.toJSON();
-      return { type: j.type ?? 1, id: ids.get(guildId)?.get(keyOf(c)), name: tr({ en: j.name, fr: (j.type ?? 1) === 1 ? j.name : j.name_localizations?.fr ?? j.name }), description: tr({ en: j.description, fr: j.description_localizations?.fr ?? j.description }) ?? '', permission: j.default_member_permissions };
+      const j = localize(c.data.toJSON());
+      return { type: j.type ?? 1, id: ids.get(guildId)?.get(keyOf(c)), name: (j.type ?? 1) === 1 ? j.name : seenAs(j.name_localizations, j.name), description: seenAs(j.description_localizations, j.description) ?? '', permission: j.default_member_permissions };
     }),
   })).filter((g) => g.commands.length);
 }
 
 export async function syncCommands(guildId) {
   const seen = new Set();
-  const body = byPriority().map((m) => [m, getModule(guildId, m)]).filter(([, s]) => s.enabled).flatMap(([m, s]) => commandsOf(m, s.config)).map((c) => c.data.toJSON()).filter((c) => {
+  const body = byPriority().map((m) => [m, getModule(guildId, m)]).filter(([, s]) => s.enabled).flatMap(([m, s]) => commandsOf(m, s.config)).map((c) => localize(c.data.toJSON())).filter((c) => {
     const key = `${c.type ?? 1}:${c.name}`;
     return !seen.has(key) && seen.add(key);
   }).slice(0, 100);
@@ -274,16 +281,16 @@ export async function refreshPost(guildId, modName, slot, payload) {
 // `publish(payload)` sends the message in the chosen channel, or edits the one it posted before, and remembers it.
 export async function runAction(guildId, mod, key, body = {}) {
   const action = mod.actions?.find((a) => a.key === key);
-  if (!action) throw Object.assign(new Error('Unknown action'), { status: 404 });
+  if (!action) throw Object.assign(new Error(tr('Unknown action')), { status: 404 });
   const guild = client.guilds.cache.get(guildId);
-  if (!guild) throw Object.assign(new Error('The bot is not connected to this server.'), { status: 503 });
+  if (!guild) throw Object.assign(new Error(tr('The bot is not connected to this server.')), { status: 503 });
   const state = getModule(guildId, mod);
   let channel = null;
   if (action.channel) {
     channel = guild.channels.cache.get(String(body.channelId ?? ''));
-    if (!channel?.isTextBased() || channel.isThread()) throw Object.assign(new Error('Pick a text channel.'), { status: 400 });
+    if (!channel?.isTextBased() || channel.isThread()) throw Object.assign(new Error(tr('Pick a text channel.')), { status: 400 });
     const me = guild.members.me;
-    if (!channel.permissionsFor(me)?.has(['ViewChannel', 'SendMessages'])) throw Object.assign(new Error('The bot cannot write in that channel.'), { status: 400 });
+    if (!channel.permissionsFor(me)?.has(['ViewChannel', 'SendMessages'])) throw Object.assign(new Error(tr('The bot cannot write in that channel.')), { status: 400 });
   }
   const publish = (payload, slot = key) => publishPost(guildId, mod.name, slot, channel, payload);
   const result = await action.run({ cfg: state.config, guild, guildId, channel, body, publish });

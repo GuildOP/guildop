@@ -1,11 +1,14 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { useApp } from './app.jsx';
+import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useApp, useSay } from './app.jsx';
+import { CreateButton, CreateCtx, planOf } from './create.jsx';
 import { EMOJIS } from './emojis.js';
+import { Suggestions } from './suggest.jsx';
+import { Popover } from './ui.jsx';
 
 // The settings form of a module. Every module describes its fields the same way, so what is better here is better
 // everywhere. Limits (min, max, maxLength) are read from the module's schema by the server.
 
-const useL = () => { const { locale } = useApp(); return (o) => (typeof o === 'string' ? o : o?.[locale] ?? o?.en ?? ''); };
+const useL = () => useApp().L;
 const newId = () => (Math.random().toString(36) + '000000').slice(2, 8);
 
 // Older modules only know "text" and "number": the name of a field says enough to give it the right control.
@@ -29,34 +32,15 @@ export function explain(issue, fields, cfg, L) {
     list = f.fields; value = item;
   }
   const text = issue.origin === 'string', many = issue.origin === 'array';
-  const why = issue.code === 'too_small' ? (text || many ? (issue.min <= 1 ? L({ en: 'must not be empty', fr: 'ne doit pas être vide' }) : L({ en: `needs at least ${issue.min}`, fr: `il en faut au moins ${issue.min}` })) : L({ en: `must be ${issue.min} or more`, fr: `doit être ${issue.min} ou plus` }))
-    : issue.code === 'too_big' ? (text ? L({ en: `is too long (${issue.max} characters at most)`, fr: `est trop long (${issue.max} caractères au maximum)` }) : many ? L({ en: `has too many (${issue.max} at most)`, fr: `en a trop (${issue.max} au maximum)` }) : L({ en: `must be ${issue.max} or less`, fr: `doit être ${issue.max} ou moins` }))
-      : /\\d\{17,20\}/.test(issue.message) ? L({ en: 'pick one in the list', fr: 'choisis-en un dans la liste' })
-        : /https/.test(issue.message) ? L({ en: 'must be a link that starts with https://', fr: 'doit être un lien qui commence par https://' })
-          : issue.code === 'invalid_type' ? L({ en: 'is missing or not valid', fr: 'est manquant ou non valide' }) : issue.message;
+  const why = issue.code === 'too_small' ? (text || many ? (issue.min <= 1 ? L('must not be empty') : L('needs at least {min}', { min: issue.min })) : L('must be {min} or more', { min: issue.min }))
+    : issue.code === 'too_big' ? (text ? L('is too long ({max} characters at most)', { max: issue.max }) : many ? L('has too many ({max} at most)', { max: issue.max }) : L('must be {max} or less', { max: issue.max }))
+      : /\\d\{17,20\}/.test(issue.message) ? L('pick one in the list')
+        : /https/.test(issue.message) ? L('must be a link that starts with https://')
+          : issue.code === 'invalid_type' ? L('is missing or not valid') : issue.message;
   return { where: where.filter(Boolean).join(' › ') || issue.path, why, path: issue.path };
 }
 
 // ---- Small controls -------------------------------------------------------------
-function Popover({ label, button, children, className = '' }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
-  useEffect(() => {
-    if (!open) return;
-    const away = (e) => { if (!ref.current?.contains(e.target)) setOpen(false); };
-    const esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); ref.current?.querySelector('button')?.focus(); } };
-    document.addEventListener('mousedown', away);
-    document.addEventListener('keydown', esc, true);
-    return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc, true); };
-  }, [open]);
-  return (
-    <span className={`pop ${className}`} ref={ref}>
-      <button type="button" className="btn ghost pop-btn" aria-expanded={open} aria-haspopup="dialog" aria-label={label} onClick={() => setOpen(!open)}>{button}</button>
-      {open && <div className="pop-in" role="dialog" aria-label={label}>{children(() => setOpen(false))}</div>}
-    </span>
-  );
-}
-
 const Glyph = ({ value, meta }) => {
   const own = /^<a?:\w+:(\d+)>$/.exec(value ?? '');
   return own ? <img className="dp-emoji" src={meta.emojis?.find((e) => e.id === own[1])?.url ?? `https://cdn.discordapp.com/emojis/${own[1]}.webp?size=48`} alt="" /> : <span>{value || '🙂'}</span>;
@@ -70,29 +54,29 @@ export function EmojiInput({ id, value, onChange, meta, maxLength, described }) 
   const groups = EMOJIS.map((g) => ({ ...g, items: g.items.filter((e) => !find || e.words.includes(find)) })).filter((g) => g.items.length);
   return (
     <div className="row emoji-in">
-      <Popover label={L({ en: 'Choose an emoji', fr: 'Choisir un émoji' })} button={<Glyph value={value} meta={meta} />} className="emoji-pop">
+      <Popover label={L('Choose an emoji')} button={<Glyph value={value} meta={meta} />} className="emoji-pop">
         {(close) => {
           const take = (v) => { onChange(v); setQ(''); close(); };
           return (
             <>
-              <input className="input" type="search" autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={L({ en: 'Search: fire, trophy…', fr: 'Chercher : feu, trophée…' })} aria-label={L({ en: 'Search emojis', fr: 'Chercher un émoji' })} />
+              <input className="input" type="search" autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={L('Search: fire, trophy…')} aria-label={L('Search emojis')} />
               <div className="emoji-list">
-                {own.length > 0 && <><h5>{L({ en: 'Your server', fr: 'Ton serveur' })}</h5><div>{own.map((e) => <button type="button" key={e.id} title={e.name} aria-label={e.name} onClick={() => take(e.text)}><img src={e.url} alt="" loading="lazy" /></button>)}</div></>}
+                {own.length > 0 && <><h5>{L('Your server')}</h5><div>{own.map((e) => <button type="button" key={e.id} title={e.name} aria-label={e.name} onClick={() => take(e.text)}><img src={e.url} alt="" loading="lazy" /></button>)}</div></>}
                 {groups.map((g) => <div key={g.label.en} className="emoji-group"><h5>{L(g.label)}</h5><div>{g.items.map((e) => <button type="button" key={e.char + e.words} title={e.words} aria-label={e.words} onClick={() => take(e.char)}>{e.char}</button>)}</div></div>)}
-                {!own.length && !groups.length && <p className="muted">{L({ en: 'Nothing found. You can also paste an emoji in the field.', fr: 'Rien trouvé. Tu peux aussi coller un émoji dans le champ.' })}</p>}
+                {!own.length && !groups.length && <p className="muted">{L('Nothing found. You can also paste an emoji in the field.')}</p>}
               </div>
             </>
           );
         }}
       </Popover>
       <input id={id} aria-describedby={described} className="input grow" value={value ?? ''} maxLength={maxLength} onChange={(e) => onChange(e.target.value)} />
-      {value && <button type="button" className="icon" aria-label={L({ en: 'Remove the emoji', fr: "Retirer l'émoji" })} onClick={() => onChange('')}>✕</button>}
+      {value && <button type="button" className="icon" aria-label={L('Remove the emoji')} onClick={() => onChange('')}>✕</button>}
     </div>
   );
 }
 
 const SIZE = { s: 1, m: 60, h: 3600, d: 86400 };
-const UNIT = { s: { en: 'seconds', fr: 'secondes' }, m: { en: 'minutes', fr: 'minutes' }, h: { en: 'hours', fr: 'heures' }, d: { en: 'days', fr: 'jours' } };
+const UNIT = { s: { en: 'seconds' }, m: { en: 'minutes' }, h: { en: 'hours' }, d: { en: 'days' } };
 // A length of time, stored in the unit the module wants and shown in the largest one that stays a whole number.
 export function DurationInput({ id, f, value, onChange, described }) {
   const L = useL();
@@ -105,7 +89,7 @@ export function DurationInput({ id, f, value, onChange, described }) {
   return (
     <div className="row duration-in">
       <input id={id} aria-describedby={described} className="input narrow-input" type="number" step="any" min={f.min === undefined ? undefined : Math.ceil(f.min / k)} max={f.max === undefined ? undefined : Math.floor(f.max / k)} value={value === '' ? '' : value / k} onChange={(e) => (e.target.value === '' ? onChange('') : set(Number(e.target.value), unit))} />
-      <select className="input" aria-label={L({ en: 'Unit', fr: 'Unité' })} value={unit} onChange={(e) => { setUnit(e.target.value); if (value !== '') set(value / k, e.target.value); }}>{units.map((u) => <option key={u} value={u}>{L(UNIT[u])}</option>)}</select>
+      <select className="input" aria-label={L('Unit')} value={unit} onChange={(e) => { setUnit(e.target.value); if (value !== '') set(value / k, e.target.value); }}>{units.map((u) => <option key={u} value={u}>{L(UNIT[u])}</option>)}</select>
     </div>
   );
 }
@@ -115,7 +99,7 @@ export function ColorInput({ id, value, onChange, described }) {
   const L = useL();
   return (
     <div className="row color-in">
-      <input className="color-input" type="color" aria-label={L({ en: 'Pick a color', fr: 'Choisir une couleur' })} value={/^#[0-9a-f]{6}$/i.test(value) ? value : '#5865f2'} onChange={(e) => onChange(e.target.value)} />
+      <input className="color-input" type="color" aria-label={L('Pick a color')} value={/^#[0-9a-f]{6}$/i.test(value) ? value : '#5865f2'} onChange={(e) => onChange(e.target.value)} />
       <input id={id} aria-describedby={described} className="input narrow-input" value={value ?? ''} onChange={(e) => onChange(e.target.value)} maxLength={7} />
       <span className="swatches">{SWATCHES.map((c) => <button type="button" key={c} style={{ background: c }} aria-label={c} aria-pressed={value === c} onClick={() => onChange(c)} />)}</span>
     </div>
@@ -130,7 +114,7 @@ function ImageInput({ id, value, onChange, maxLength, described }) {
   return (
     <>
       <div className="row"><input id={id} aria-describedby={described} className="input grow" type="url" placeholder="https://…" maxLength={maxLength} value={value ?? ''} onChange={(e) => onChange(e.target.value.trim())} />{ok && !broken && <img className="image-in" src={value} alt="" onError={() => setBroken(true)} />}</div>
-      {value && (!ok || broken) && <small className="bad">{ok ? L({ en: 'This link does not show an image.', fr: "Ce lien ne montre pas d'image." }) : L({ en: 'The link must start with https://', fr: 'Le lien doit commencer par https://' })}</small>}
+      {value && (!ok || broken) && <small className="bad">{ok ? L('This link does not show an image.') : L('The link must start with https://')}</small>}
     </>
   );
 }
@@ -138,7 +122,11 @@ function ImageInput({ id, value, onChange, maxLength, described }) {
 // A text with its {variables} as buttons that insert them, and a counter near the limit.
 function TextInput({ id, f, value, onChange, described, long }) {
   const L = useL();
+  const say = useSay();
   const ref = useRef(null);
+  // Ready-made values are in the language of the site: the short ones are buttons, the others open in a box.
+  const ideas = say && f.suggest ? f.suggest.map((x) => say(x)) : [];
+  const short = ideas.every((x) => x.length <= 24 && !x.includes('\n'));
   const vars = useMemo(() => [...new Set(Object.values(f.help ?? {}).join(' ').match(/\{\w+\}/g) ?? [])], [f]);
   const put = (v) => {
     const el = ref.current;
@@ -151,10 +139,11 @@ function TextInput({ id, f, value, onChange, described, long }) {
   return (
     <>
       <Tag ref={ref} id={id} aria-describedby={described} className="input" {...(long ? { rows: Math.min(10, Math.max(3, String(value ?? '').split('\n').length + 1)) } : {})} maxLength={f.maxLength} value={value ?? ''} onChange={(e) => onChange(e.target.value)} />
-      {(vars.length > 0 || f.suggest || (left !== null && left < 40)) && (
+      {(vars.length > 0 || ideas.length > 0 || (left !== null && left < 40)) && (
         <span className="under">
-          {vars.map((v) => <button type="button" key={v} className="var" title={L({ en: 'Insert', fr: 'Insérer' })} onClick={() => put(v)}>{v}</button>)}
-          {f.suggest?.map((v) => <button type="button" key={v} className="var" aria-pressed={value === v} onClick={() => onChange(v)}>{v}</button>)}
+          {vars.map((v) => <button type="button" key={v} className="var" title={L('Insert')} onClick={() => put(v)}>{v}</button>)}
+          {short ? ideas.map((v) => <button type="button" key={v} className="var" aria-pressed={value === v} onClick={() => onChange(v)}>{v}</button>)
+            : <Suggestions items={ideas} filled={!!value && !ideas.includes(value)} onPick={onChange} />}
           {left !== null && left < 40 && <small className={left <= 0 ? 'bad' : ''}>{left}</small>}
         </span>
       )}
@@ -166,7 +155,7 @@ function PickMany({ id, ids, onChange, options, name, empty, max, described }) {
   const L = useL();
   return (
     <>
-      {ids.length > 0 && <div className="chips">{ids.map((x) => <span key={x} className="chip">{name(x)}<button type="button" aria-label={`${L({ en: 'Remove', fr: 'Retirer' })} ${name(x)}`} onClick={() => onChange(ids.filter((y) => y !== x))}>✕</button></span>)}</div>}
+      {ids.length > 0 && <div className="chips">{ids.map((x) => <span key={x} className="chip">{name(x)}<button type="button" aria-label={`${L('Remove')} ${name(x)}`} onClick={() => onChange(ids.filter((y) => y !== x))}>✕</button></span>)}</div>}
       {(max === undefined || ids.length < max) && <select id={id} aria-describedby={described} className="input" value="" onChange={(e) => e.target.value && !ids.includes(e.target.value) && onChange([...ids, e.target.value])}><option value="">{empty}</option>{options.filter((o) => !ids.includes(o.id)).map((o) => <option key={o.id} value={o.id} disabled={o.off}>{o.text}</option>)}</select>}
     </>
   );
@@ -176,6 +165,8 @@ function PickMany({ id, ids, onChange, options, name, empty, max, described }) {
 export function Field({ f, value, onChange, meta, errors = [], path = f.key }) {
   const { t } = useApp();
   const L = useL();
+  const say = useSay();
+  const making = useContext(CreateCtx);
   const id = useId();
   const kind = kindOf(f);
   if (kind === 'list') return <ListField f={f} value={value ?? []} onChange={onChange} meta={meta} errors={errors} path={path} />;
@@ -185,6 +176,7 @@ export function Field({ f, value, onChange, meta, errors = [], path = f.key }) {
   const common = { id, 'aria-describedby': described, 'aria-invalid': error ? true : undefined, className: 'input' };
   const one = (list, sign, empty) => <select {...common} value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}><option value="">{empty}</option>{list?.map((c) => <option key={c.id} value={c.id}>{sign}{c.name}</option>)}</select>;
   const many = (list, sign, empty, off) => <PickMany id={id} described={described} ids={value ?? []} max={f.max} onChange={onChange} empty={empty} name={(x) => sign + (list?.find((c) => c.id === x)?.name ?? x)} options={(list ?? []).map((c) => ({ id: c.id, text: `${sign}${c.name}${off?.(c) ? ' 🔒' : ''}`, off: off?.(c) }))} />;
+  const plan = making && planOf(f, making.mod, say);
   let input;
   switch (kind) {
     case 'bool': return (
@@ -208,9 +200,9 @@ export function Field({ f, value, onChange, meta, errors = [], path = f.key }) {
       <>
         {value.map((r, i) => (
           <div className="row" key={i}>
-            <input className="input narrow-input" type="number" min={1} aria-label={L({ en: 'Number', fr: 'Nombre' })} value={r.level} onChange={(e) => onChange(value.map((x, n) => (n === i ? { ...x, level: Number(e.target.value) } : x)))} />
-            <select className="input grow" aria-label={L({ en: 'Role', fr: 'Rôle' })} value={r.roleId} onChange={(e) => onChange(value.map((x, n) => (n === i ? { ...x, roleId: e.target.value } : x)))}>{meta.roles.map((ro) => <option key={ro.id} value={ro.id}>{ro.name}</option>)}</select>
-            <button type="button" className="icon" aria-label={L({ en: 'Remove', fr: 'Retirer' })} onClick={() => onChange(value.filter((_, n) => n !== i))}>✕</button>
+            <input className="input narrow-input" type="number" min={1} aria-label={L('Number')} value={r.level} onChange={(e) => onChange(value.map((x, n) => (n === i ? { ...x, level: Number(e.target.value) } : x)))} />
+            <select className="input grow" aria-label={L('Role')} value={r.roleId} onChange={(e) => onChange(value.map((x, n) => (n === i ? { ...x, roleId: e.target.value } : x)))}>{meta.roles.map((ro) => <option key={ro.id} value={ro.id}>{ro.name}</option>)}</select>
+            <button type="button" className="icon" aria-label={L('Remove')} onClick={() => onChange(value.filter((_, n) => n !== i))}>✕</button>
           </div>
         ))}
         <button type="button" className="btn ghost" disabled={!meta.roles.length} onClick={() => onChange([...value, { level: (value.at(-1)?.level ?? 0) + 5, roleId: meta.roles[0].id }])}>{t('addReward')}</button>
@@ -222,7 +214,7 @@ export function Field({ f, value, onChange, meta, errors = [], path = f.key }) {
     <div className={`field${error ? ' has-error' : ''}`}>
       <label htmlFor={id}>{L(f.label)}</label>
       {help && <small id={`${id}h`} className="field-help">{help}</small>}
-      {input}
+      {plan ? <div className="with-create"><div className="grow">{input}</div><CreateButton plan={plan} meta={meta} onDone={(x) => onChange(!/s$/.test(f.type) ? x : (value ?? []).includes(x) ? value : [...(value ?? []), x])} /></div> : input}
       {error && <small id={`${id}e`} className="bad" role="alert">{error.why}</small>}
     </div>
   );
@@ -252,18 +244,18 @@ function ListField({ f, value, onChange, meta, errors, path }) {
           <div key={generated ? item[f.idKey] ?? n : n} className={`mt-item${openAt === n ? ' open' : ''}${drag === n ? ' dragging' : ''}${bad ? ' has-error' : ''}`}
             onDragOver={(e) => { if (drag !== null) e.preventDefault(); }} onDrop={(e) => { e.preventDefault(); e.stopPropagation(); if (drag !== null) move(drag, n); setDrag(null); }}>
             <div className="mt-item-head">
-              <span className="grip" draggable aria-hidden="true" title={L({ en: 'Drag to move', fr: 'Glisser pour déplacer' })} onDragStart={(e) => { e.stopPropagation(); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(n)); setDrag(n); }} onDragEnd={() => setDrag(null)}>⠿</span>
+              <span className="grip" draggable aria-hidden="true" title={L('Drag to move')} onDragStart={(e) => { e.stopPropagation(); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(n)); setDrag(n); }} onDragEnd={() => setDrag(null)}>⠿</span>
               <button type="button" className="mt-item-name" aria-expanded={openAt === n} onClick={() => setOpenAt(openAt === n ? null : n)}>{item.emoji && <Glyph value={item.emoji} meta={meta} />} {nameOf(item)}{bad && ' ⚠️'}</button>
-              <button type="button" className="icon" disabled={n === 0} aria-label={`${L({ en: 'Move up', fr: 'Monter' })} ${nameOf(item)}`} onClick={() => move(n, n - 1)}>↑</button>
-              <button type="button" className="icon" disabled={n === value.length - 1} aria-label={`${L({ en: 'Move down', fr: 'Descendre' })} ${nameOf(item)}`} onClick={() => move(n, n + 1)}>↓</button>
-              {generated && <button type="button" className="icon" disabled={full} title={L({ en: 'Copy', fr: 'Copier' })} aria-label={`${L({ en: 'Copy', fr: 'Copier' })} ${nameOf(item)}`} onClick={() => add(item)}>⧉</button>}
-              <button type="button" className="icon" title={L({ en: 'Remove', fr: 'Retirer' })} aria-label={`${L({ en: 'Remove', fr: 'Retirer' })} ${nameOf(item)}`} onClick={() => { onChange(value.filter((_, k) => k !== n)); setOpenAt(null); }}>✕</button>
+              <button type="button" className="icon" disabled={n === 0} aria-label={`${L('Move up')} ${nameOf(item)}`} onClick={() => move(n, n - 1)}>↑</button>
+              <button type="button" className="icon" disabled={n === value.length - 1} aria-label={`${L('Move down')} ${nameOf(item)}`} onClick={() => move(n, n + 1)}>↓</button>
+              {generated && <button type="button" className="icon" disabled={full} title={L('Copy')} aria-label={`${L('Copy')} ${nameOf(item)}`} onClick={() => add(item)}>⧉</button>}
+              <button type="button" className="icon" title={L('Remove')} aria-label={`${L('Remove')} ${nameOf(item)}`} onClick={() => { onChange(value.filter((_, k) => k !== n)); setOpenAt(null); }}>✕</button>
             </div>
             {openAt === n && <div className="mt-item-body">{f.fields.map((sub) => <Field key={sub.key} f={sub} value={item[sub.key]} meta={meta} errors={errors} path={`${path}.${n}.${sub.key}`} onChange={(v) => patch(n, sub.key, v)} />)}</div>}
           </div>
         );
       })}
-      <button type="button" className="btn ghost" disabled={full} onClick={() => add(f.blank)}>+ {L(f.addLabel ?? { en: 'Add', fr: 'Ajouter' })}</button>
+      <button type="button" className="btn ghost" disabled={full} onClick={() => add(f.blank)}>+ {L(f.addLabel ?? { en: 'Add' })}</button>
     </div>
   );
 }

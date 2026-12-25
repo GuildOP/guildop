@@ -1,8 +1,9 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { api } from './api.js';
 import { useApp } from './app.jsx';
-import { Avatar, Loading } from './ui.jsx';
+import { Icon } from './icons.jsx';
+import { Avatar, Loading, SignIn } from './ui.jsx';
 import { Home, News, Post, CmsPage, FeedPage, NotFound } from './pages/public.jsx';
 import Staff from './pages/staff.jsx';
 import { Members, Member, Leaderboard } from './pages/members.jsx';
@@ -12,35 +13,34 @@ import Profile from './pages/profile.jsx';
 const Docs = lazy(() => import('./pages/docs.jsx'));
 const Admin = lazy(() => import('./pages/admin.jsx'));
 
-const MODES = [['dark', '🌙', 'Dark'], ['semi', '◐', 'Semi-dark'], ['light', '☀', 'Light']];
+const MODES = [['dark', 'moon', 'modeDark'], ['semi', 'half', 'modeSemi'], ['light', 'sun', 'modeLight']];
 
 export function ThemeSwitch() {
-  const { mode, pickMode } = useApp();
+  const { mode, pickMode, t, L } = useApp();
   return (
-    <div className="seg" role="group" aria-label="Theme">
-      {MODES.map(([m, icon, label]) => <button key={m} className={mode === m ? 'on' : ''} onClick={() => pickMode(m)} title={label} aria-label={label} aria-pressed={mode === m}>{icon}</button>)}
+    <div className="seg" role="group" aria-label={L('Theme')}>
+      {MODES.map(([m, icon, label]) => <button key={m} className={mode === m ? 'on' : ''} onClick={() => pickMode(m)} title={t(label)} aria-label={t(label)} aria-pressed={mode === m}><Icon name={icon} size={16} /></button>)}
     </div>
   );
 }
 
 // Reading comfort: kept in this browser only. The system settings of the visitor are the starting point.
 const COMFORT = [
-  ['size', { en: 'Text size', fr: 'Taille du texte' }, [['', { en: 'Normal', fr: 'Normale' }], ['big', { en: 'Big', fr: 'Grande' }], ['bigger', { en: 'Bigger', fr: 'Très grande' }]]],
-  ['contrast', { en: 'Contrast', fr: 'Contraste' }, [['', { en: 'Normal', fr: 'Normal' }], ['high', { en: 'High', fr: 'Élevé' }]]],
-  ['letters', { en: 'Letters', fr: 'Lettres' }, [['', { en: 'Normal', fr: 'Normales' }], ['easy', { en: 'Easier to read with dyslexia', fr: 'Plus faciles à lire avec une dyslexie' }]]],
-  ['motion', { en: 'Animations', fr: 'Animations' }, [['', { en: 'Like my device', fr: 'Comme mon appareil' }], ['less', { en: 'None', fr: 'Aucune' }]]],
+  ['size', { en: 'Text size' }, [['', { en: 'Normal' }], ['big', { en: 'Big' }], ['bigger', { en: 'Bigger' }]]],
+  ['contrast', { en: 'Contrast' }, [['', { en: 'Normal' }], ['high', { en: 'High' }]]],
+  ['letters', { en: 'Letters' }, [['', { en: 'Normal' }], ['easy', { en: 'Easier to read with dyslexia' }]]],
+  ['motion', { en: 'Animations' }, [['', { en: 'Like my device' }], ['less', { en: 'None' }]]],
 ];
 const readComfort = () => { try { return JSON.parse(localStorage.getItem('comfort')) ?? { contrast: matchMedia('(prefers-contrast: more)').matches ? 'high' : '' }; } catch { return {}; } };
 const applyComfort = (c) => { for (const [key] of COMFORT) { if (c[key]) document.documentElement.dataset[key] = c[key]; else delete document.documentElement.dataset[key]; } if (c.letters === 'easy') import('./easy-letters.js'); };
 applyComfort(readComfort());
 
 function Comfort() {
-  const { locale } = useApp();
-  const L = (o) => o[locale] ?? o.en;
+  const { L } = useApp();
   const [c, setC] = useState(readComfort);
   const set = (key, v) => { const next = { ...c, [key]: v }; setC(next); localStorage.setItem('comfort', JSON.stringify(next)); applyComfort(next); };
   return (
-    <Dropdown className="comfort-dd" align="right" role="group" title={L({ en: 'Reading comfort', fr: 'Confort de lecture' })} label={<><span aria-hidden="true">Aa</span><span className="sr-only">{L({ en: 'Reading comfort', fr: 'Confort de lecture' })}</span></>}>
+    <Dropdown className="comfort-dd" align="right" role="group" title={L('Reading comfort')} label={<><span aria-hidden="true">Aa</span><span className="sr-only">{L('Reading comfort')}</span></>}>
       <div className="comfort">{COMFORT.map(([key, title, options]) => (
         <fieldset key={key}><legend>{L(title)}</legend>{options.map(([v, label]) => <label key={v}><input type="radio" name={`comfort-${key}`} checked={(c[key] ?? '') === v} onChange={() => set(key, v)} />{L(label)}</label>)}</fieldset>
       ))}</div>
@@ -106,28 +106,39 @@ function Footer() {
 
 function useLinks() {
   const { site, t, names } = useApp();
-  const pages = site.nav.map((p) => [`/p/${p.slug}`, p.title, '§']);
-  const community = [['/staff', names.staff, '🛡'], ['/members', t('members'), '👥'], ['/leaderboard', t('leaderboard'), '🏆'], ...site.feeds.map((f) => [`/feed/${f.id}`, f.title, '#'])];
-  const inline = [['/', t('home'), '⌂'], ['/news', names.news, '✎'], ['/docs', t('docs'), '?'], ...pages.slice(0, 1)];
+  const pages = site.nav.map((p) => [`/p/${p.slug}`, p.title, 'page']);
+  const community = [['/staff', names.staff, 'shield'], ['/members', t('members'), 'members'], ['/leaderboard', t('leaderboard'), 'trophy'], ...site.feeds.map((f) => [`/feed/${f.id}`, f.title, 'hash'])];
+  const inline = [['/', t('home'), 'home'], ['/news', names.news, 'news'], ['/docs', t('docs'), 'docs'], ...pages.slice(0, 1)];
   const more = pages.slice(1);
   return { inline, community, more, all: [...inline, ...community, ...more] };
 }
 
+// Real links: a language is another address of the same page.
+function LanguageMenu() {
+  const { site, L, locale, inLanguage, pickLanguage } = useApp();
+  useLocation(); // the links follow the page
+  return (
+    <Dropdown className="lang-dd" align="right" title={L('Language')} label={<><Icon name="globe" /><b className="lang" aria-hidden="true">{locale.slice(0, 2).toUpperCase()}</b><span className="sr-only">{L('Language')}</span></>}>
+      {site.languages.map((l) => <a key={l.code} href={inLanguage(l.code)} lang={l.code} hrefLang={l.code} role="menuitem" aria-current={l.code === locale || undefined} onClick={() => pickLanguage(l.code)}>{l.name}</a>)}
+    </Dropdown>
+  );
+}
+
 function UserArea() {
-  const { me, t, locale, toggleLang, reloadMe } = useApp();
+  const { me, t, reloadMe } = useApp();
   const logout = async () => { await api('/auth/logout', { method: 'POST' }); await reloadMe(); };
   return (
     <div className="user-area">
       <ThemeSwitch />
       <Comfort />
-      <button className="icon" onClick={toggleLang} title={t('language')} aria-label={t('language')}><b className="lang" aria-hidden="true">{locale === 'fr' ? 'EN' : 'FR'}</b></button>
-      {me.admin && <Link to="/admin" className="btn admin-btn"><span aria-hidden="true">⚙</span> {t('admin')}</Link>}
+      <LanguageMenu />
+      {me.admin && <Link to="/admin" className="btn admin-btn"><Icon name="dashboard" /> {t('admin')}</Link>}
       {me.user ? (
         <Dropdown className="user-dd" align="right" label={<><Avatar src={me.user.avatarUrl} size={26} /><span className="uname">{me.user.username}</span></>}>
           <Link to="/me" role="menuitem">{t('settings')}</Link>
           <button type="button" role="menuitem" onClick={logout}>{t('signOut')}</button>
         </Dropdown>
-      ) : <a className="btn primary" href="/api/auth/login">{t('signIn')}</a>}
+      ) : <SignIn />}
     </div>
   );
 }
@@ -142,18 +153,39 @@ function Brand() {
   );
 }
 
+// The words of the menu depend on the language, the server and its pages: when they do not fit, the menu folds behind a button.
+function useFolded(content) {
+  const bar = useRef(null);
+  const needs = useRef(0);
+  const [folded, setFolded] = useState(false);
+  useLayoutEffect(() => { needs.current = 0; setFolded(false); }, [content]);
+  useLayoutEffect(() => {
+    const el = bar.current;
+    const measure = () => {
+      if (!folded && el.scrollWidth > el.clientWidth) { needs.current = el.scrollWidth; setFolded(true); }
+      else if (folded && el.clientWidth >= needs.current) setFolded(false);
+    };
+    measure();
+    const seen = new ResizeObserver(measure);
+    for (const e of [el, ...el.children]) seen.observe(e);
+    return () => seen.disconnect();
+  }, [folded, content]);
+  return [bar, folded];
+}
+
 function TopShell() {
   const [open, setOpen] = useState(false);
   const loc = useLocation();
-  const { t, me } = useApp();
+  const { t, me, locale } = useApp();
   useEffect(() => setOpen(false), [loc.pathname]);
   const links = useLinks();
+  const [bar, folded] = useFolded([locale, me.user?.username, me.admin, ...links.all.map(([, label]) => label)].join('|'));
   const item = ([to, label]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `navlink${isActive ? ' on' : ''}`}>{label}</NavLink>;
   const menuItem = ([to, label]) => <NavLink key={to} to={to} role="menuitem">{label}</NavLink>;
   return (
     <div className="site">
-      <header className="topbar">
-        <div className="topbar-in">
+      <header className={`topbar${folded ? ' folded' : ''}`}>
+        <div className="topbar-in" ref={bar}>
           <Brand />
           <nav className="topnav" aria-label="Main">
             {links.inline.map(item)}
@@ -161,9 +193,9 @@ function TopShell() {
             {links.more.length > 0 && <Dropdown label={t('more')}>{links.more.map(menuItem)}</Dropdown>}
           </nav>
           <UserArea />
-          <button className="burger" onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open}>☰</button>
+          <button className="burger" onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open}><Icon name="menu" size={20} /></button>
         </div>
-        {open && <nav className="mobile-nav">{links.all.map(item)}{me.admin && <NavLink to="/admin" className="navlink">⚙ {t('admin')}</NavLink>}</nav>}
+        {folded && open && <nav className="mobile-nav">{links.all.map(item)}{me.admin && <NavLink to="/admin" className="navlink"><Icon name="dashboard" /> {t('admin')}</NavLink>}<div className="mobile-tools"><ThemeSwitch /><Comfort /><LanguageMenu /></div></nav>}
       </header>
       <main className="main" id="main" tabIndex={-1}><Pages /></main>
       <Footer />
@@ -183,17 +215,17 @@ function SideShell() {
         <Link to="/" className="rail-item active" title={site.settings.name}>
           {site.guild.icon ? <img src={site.guild.icon} alt="" /> : <span>{site.settings.name.slice(0, 2)}</span>}
         </Link>
-        {me.admin && <><hr /><Link to="/admin" className="rail-item gear" title={t('admin')} aria-label={t('admin')}>⚙</Link></>}
+        {me.admin && <><hr /><Link to="/admin" className="rail-item gear" title={t('admin')} aria-label={t('admin')}><Icon name="dashboard" size={24} /></Link></>}
       </nav>
       <aside className="side">
         <Link to="/" className="side-head" style={site.guild.banner ? { backgroundImage: `linear-gradient(transparent 30%, var(--side)), url(${site.guild.banner})` } : undefined}><strong>{site.settings.name}</strong></Link>
         <div className="chans">
-          {links.map(([to, label, icon]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `chan${isActive ? ' on' : ''}`}><span className="hash">{icon}</span>{label}</NavLink>)}
+          {links.map(([to, label, icon]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `chan${isActive ? ' on' : ''}`}><span className="hash"><Icon name={icon} /></span>{label}</NavLink>)}
         </div>
         <div className="userbar"><UserArea /></div>
       </aside>
       <div className="main-wrap">
-        <button className="burger" onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open}>☰</button>
+        <button className="burger" onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open}><Icon name="menu" size={20} /></button>
         <main className="main" id="main" tabIndex={-1}><Pages /></main>
         <Footer />
       </div>

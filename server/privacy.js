@@ -3,6 +3,7 @@ import { all, execSchema, get, run, tx } from './db.js';
 import { config } from './config.js';
 import { client } from './discord.js';
 import { findModule, forgetStates, getModule, modules } from './modules/index.js';
+import { inLocale, tr } from './i18n.js';
 import { forgetPrefs } from './members.js';
 import { siteSettings } from './settings.js';
 
@@ -15,16 +16,16 @@ const SAFE = /^[a-z][a-z0-9_]*$/;
 
 // Where GuildOP itself keeps data about a person. `keep` rows survive an erasure request, with the reason.
 const CORE = [
-  { module: 'account', table: 'users', column: 'id', label: { en: 'Account: Discord ID, name, avatar, sign-in dates', fr: 'Compte : identifiant Discord, nom, avatar, dates de connexion' } },
-  { module: 'account', table: 'profiles', column: 'user_id', label: { en: 'Profile: bio, color, links', fr: 'Profil : bio, couleur, liens' } },
-  { module: 'levels', table: 'levels', column: 'user_id', label: { en: 'Activity: XP, level, number of messages', fr: "Activité : XP, niveau, nombre de messages" } },
-  { module: 'moderation', table: 'mod_actions', column: 'user_id', onDelete: 'keep', hide: ['mod_id'], label: { en: 'Moderation record: warnings, timeouts, kicks, bans, with the reason', fr: 'Dossier de modération : avertissements, sourdines, expulsions, bannissements, avec la raison' }, keep: { en: 'the safety of the community', fr: 'la sécurité de la communauté' } },
-  { module: 'account', table: 'departures', column: 'user_id', label: { en: 'The date you left the server, to erase your data later', fr: "La date de ton départ du serveur, pour effacer tes données ensuite" } },
-  { module: 'moderation', table: 'temp_bans', column: 'user_id', onDelete: 'keep', label: { en: 'When your temporary ban ends', fr: 'La fin de ton bannissement temporaire' }, keep: { en: 'the safety of the community', fr: 'la sécurité de la communauté' } },
-  { module: 'account', table: 'member_prefs', column: 'user_id', label: { en: 'Your choices in /settings: language, simple text', fr: 'Tes choix dans /settings : langue, texte simple' } },
-  { module: 'essentials', table: 'afk', column: 'user_id', label: { en: 'Your away message', fr: "Ton message d'absence" } },
-  { module: 'site', table: 'posts', column: 'author_id', onDelete: 'anonymize', label: { en: 'News posts you wrote', fr: 'Articles que tu as écrits' } },
-  { module: 'embeds', table: 'embeds', column: 'created_by', onDelete: 'anonymize', label: { en: 'Embeds you created', fr: 'Embeds que tu as créés' } },
+  { module: 'account', table: 'users', column: 'id', label: { en: 'Account: Discord ID, name, avatar, sign-in dates' } },
+  { module: 'account', table: 'profiles', column: 'user_id', label: { en: 'Profile: bio, color, links' } },
+  { module: 'levels', table: 'levels', column: 'user_id', label: { en: 'Activity: XP, level, number of messages' } },
+  { module: 'moderation', table: 'mod_actions', column: 'user_id', onDelete: 'keep', hide: ['mod_id'], label: { en: 'Moderation record: warnings, timeouts, kicks, bans, with the reason' }, keep: { en: 'the safety of the community' } },
+  { module: 'account', table: 'departures', column: 'user_id', label: { en: 'The date you left the server, to erase your data later' } },
+  { module: 'moderation', table: 'temp_bans', column: 'user_id', onDelete: 'keep', label: { en: 'When your temporary ban ends' }, keep: { en: 'the safety of the community' } },
+  { module: 'account', table: 'member_prefs', column: 'user_id', label: { en: 'Your choices in /settings: language, simple text' } },
+  { module: 'essentials', table: 'afk', column: 'user_id', label: { en: 'Your away message' } },
+  { module: 'site', table: 'posts', column: 'author_id', onDelete: 'anonymize', label: { en: 'News posts you wrote' } },
+  { module: 'embeds', table: 'embeds', column: 'created_by', onDelete: 'anonymize', label: { en: 'Embeds you created' } },
 ];
 
 const columnsOf = (table) => (SAFE.test(table) ? all(`PRAGMA table_info(${table})`).map((c) => c.name) : []);
@@ -46,7 +47,7 @@ function registry() {
   const known = new Set([...CORE, ...declared].map((d) => d.table));
   // Modules written before this declaration existed: any table with a user_id column counts.
   const guessed = all("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('sessions')").map((r) => r.name)
-    .filter((t) => !known.has(t) && columnsOf(t).includes('user_id')).map((table) => ({ module: table, table, column: 'user_id', label: { en: table, fr: table } }));
+    .filter((t) => !known.has(t) && columnsOf(t).includes('user_id')).map((table) => ({ module: table, table, column: 'user_id', label: { en: table } }));
   return [...CORE, ...declared, ...guessed];
 }
 
@@ -153,56 +154,45 @@ export function policyData() {
   return { stored: registry().filter(active), thirdParties: on.flatMap((m) => m.thirdParties ?? []), logs: on.some((m) => ['logging', 'logs'].includes(m.name)), title: (n) => findModule(n)?.title };
 }
 
-export function policy(lang) {
+// The page in one language.
+export const policy = (lang) => inLocale(lang, policyText);
+function policyText() {
   const s = siteSettings();
   const { stored, thirdParties, logs } = policyData();
-  const fr = lang === 'fr';
-  const L = (en, f) => (fr ? f : en);
-  const pick = (o) => o?.[fr ? 'fr' : 'en'] ?? '';
   const invite = s.inviteUrl ? `[Discord](${s.inviteUrl})` : 'Discord';
   const contact = [s.privacyOfficer, s.privacyEmail && `[${s.privacyEmail}](mailto:${s.privacyEmail})`].filter(Boolean).join(', ');
   const kept = stored.filter((d) => d.onDelete === 'keep');
   const out = [];
   if (s.privacyExtra.trim()) out.push(s.privacyExtra.trim());
-  out.push(L(
-    `**${s.name}** is a Discord community. This page says what our bot and this website know about you, why, for how long, and how to get it or erase it. It is generated from the features that are turned on.`,
-    `**${s.name}** est une communauté Discord. Cette page dit ce que notre bot et ce site savent de toi, pourquoi, pendant combien de temps, et comment l'obtenir ou l'effacer. Elle est générée à partir des fonctions activées.`));
-  out.push(`## ${L('Who is responsible', 'Qui est responsable')}\n${contact
-    ? L(`The person in charge of the protection of personal information is ${contact}.`, `La personne responsable de la protection des renseignements personnels est ${contact}.`)
-    : L(`The owner of the server is in charge of the protection of personal information. Write to the staff on ${invite}.`, `Le propriétaire du serveur est responsable de la protection des renseignements personnels. Écris à l'équipe sur ${invite}.`)}`);
-  out.push(`## ${L('What we keep', 'Ce que nous conservons')}\n${stored.map((d) => `- ${pick(d.label)}`).join('\n')}`);
-  if (logs) out.push(L(
-    'Our server also writes activity logs in private Discord channels that only the staff can read: joins and leaves, role changes, voice channel activity, and the text of edited or deleted messages. They are used for safety and moderation, and live on Discord.',
-    "Notre serveur écrit aussi des journaux d'activité dans des salons Discord privés que seule l'équipe peut lire : arrivées et départs, changements de rôles, activité vocale, et le texte des messages modifiés ou supprimés. Ils servent à la sécurité et à la modération, et restent sur Discord."));
-  out.push(`## ${L('Why', 'Pourquoi')}\n${L(
-    'Only to run the features you use and to keep the community safe. No ads, no profiling, no automated decision about you with a legal effect, no sale of data. This website has no trackers and no analytics.',
-    "Uniquement pour faire fonctionner ce que tu utilises et garder la communauté en sécurité. Aucune publicité, aucun profilage, aucune décision automatisée ayant un effet juridique, aucune vente de données. Ce site n'a ni traceur ni outil d'analyse.")}`);
-  out.push(`## ${L('Cookies', 'Témoins (cookies)')}\n${L(
-    'Two, both needed for sign-in: your session (30 days) and a security code that lasts ten minutes while you sign in. Your language and theme are remembered in your browser and never sent to us.',
-    'Deux, tous deux nécessaires à la connexion : ta session (30 jours) et un code de sécurité valable dix minutes pendant la connexion. Ta langue et ton thème sont gardés dans ton navigateur et ne nous sont jamais envoyés.')}`);
-  out.push(`## ${L('How long', 'Combien de temps')}\n${[
-    s.leaveDays ? L(`If you leave the server, your data is erased after ${s.leaveDays} days.`, `Si tu quittes le serveur, tes données sont effacées après ${s.leaveDays} jours.`) : L('Until you erase it, or until it is no longer useful.', "Jusqu'à ce que tu les effaces, ou jusqu'à ce qu'elles ne soient plus utiles."),
-    s.modDays ? L(`Moderation records are erased after ${s.modDays} days.`, `Les dossiers de modération sont effacés après ${s.modDays} jours.`) : '',
-    config.BACKUP_KEEP ? L(`Backups may keep a copy for ${config.BACKUP_KEEP} more days, then they are replaced.`, `Les sauvegardes peuvent en garder une copie ${config.BACKUP_KEEP} jours de plus, puis elles sont remplacées.`) : '',
+  out.push(tr('**{name}** is a Discord community. This page says what our bot and this website know about you, why, for how long, and how to get it or erase it. It is generated from the features that are turned on.', { name: s.name }));
+  out.push(`## ${tr('Who is responsible')}\n${contact
+    ? tr('The person in charge of the protection of personal information is {contact}.', { contact })
+    : tr('The owner of the server is in charge of the protection of personal information. Write to the staff on {invite}.', { invite })}`);
+  out.push(`## ${tr('What we keep')}\n${stored.map((d) => `- ${tr(d.label)}`).join('\n')}`);
+  if (logs) out.push(tr('Our server also writes activity logs in private Discord channels that only the staff can read: joins and leaves, role changes, voice channel activity, and the text of edited or deleted messages. They are used for safety and moderation, and live on Discord.'));
+  out.push(`## ${tr('Why')}\n${tr('Only to run the features you use and to keep the community safe. No ads, no profiling, no automated decision about you with a legal effect, no sale of data. This website has no trackers and no analytics.')}`);
+  out.push(`## ${tr('Cookies')}\n${tr('Two, both needed for sign-in: your session (30 days) and a security code that lasts ten minutes while you sign in. Your language and theme are remembered in your browser and never sent to us.')}`);
+  out.push(`## ${tr('How long')}\n${[
+    s.leaveDays ? tr('If you leave the server, your data is erased after {days} days.', { days: s.leaveDays }) : tr('Until you erase it, or until it is no longer useful.'),
+    s.modDays ? tr('Moderation records are erased after {days} days.', { days: s.modDays }) : '',
+    config.BACKUP_KEEP ? tr('Backups may keep a copy for {days} more days, then they are replaced.', { days: config.BACKUP_KEEP }) : '',
   ].filter(Boolean).map((x) => `- ${x}`).join('\n')}`);
-  out.push(`## ${L('Who else sees it', "Qui d'autre y a accès")}\n${[
-    L('**Discord** (Discord Inc., United States) carries every message and handles the sign-in. Its own [privacy policy](https://discord.com/privacy) applies.', "**Discord** (Discord Inc., États-Unis) transporte tous les messages et gère la connexion. Sa propre [politique de confidentialité](https://discord.com/privacy) s'applique."),
-    s.dataLocation ? L(`Our database is on this server: ${s.dataLocation}.`, `Notre base de données est sur ce serveur : ${s.dataLocation}.`) : '',
-    ...thirdParties.map((p) => pick(p)),
-    L('Your data can therefore be processed outside Quebec and Canada.', 'Tes données peuvent donc être traitées hors du Québec et du Canada.'),
-    config.ANNOUNCE_INSTANCE ? L("When this site was first set up, it told the makers of GuildOP that it exists: the server's name, its number of members and the version. Nothing about any member.", "Lors de son installation, ce site a signalé son existence aux créateurs de GuildOP : le nom du serveur, son nombre de membres et la version. Rien sur les membres.") : '',
+  out.push(`## ${tr('Who else sees it')}\n${[
+    tr('**Discord** (Discord Inc., United States) carries every message and handles the sign-in. Its own [privacy policy](https://discord.com/privacy) applies.'),
+    s.dataLocation ? tr('Our database is on this server: {place}.', { place: s.dataLocation }) : '',
+    ...thirdParties.map((p) => tr(p)),
+    tr('Your data can therefore be processed outside Quebec and Canada.'),
+    config.ANNOUNCE_INSTANCE ? tr("When this site was first set up, it told the makers of GuildOP that it exists: the server's name, its number of members and the version. Nothing about any member.") : '',
   ].filter(Boolean).map((x) => `- ${x}`).join('\n')}`);
-  out.push(`## ${L('Your rights', 'Tes droits')}\n${[
-    L('**Get a copy or erase your data**: type `/privacy` in our Discord server, or use [your profile](/me) on this site. It is immediate and free.', '**Obtenir une copie ou effacer tes données** : écris `/privacy` sur notre serveur Discord, ou utilise [ton profil](/me) sur ce site. C\'est immédiat et gratuit.'),
-    L('**Correct** your profile yourself, or ask us to correct anything else.', '**Corriger** ton profil toi-même, ou nous demander de corriger autre chose.'),
-    L('**Withdraw your consent** at any time by erasing your data or leaving the server.', '**Retirer ton consentement** en tout temps en effaçant tes données ou en quittant le serveur.'),
-    kept.length ? L(`Kept even after you ask for erasure: ${kept.map((d) => `${pick(d.label).toLowerCase()} (for ${pick(d.keep) || 'safety'})`).join('; ')}.`, `Conservé même après une demande d'effacement : ${kept.map((d) => `${pick(d.label).toLowerCase()} (pour ${pick(d.keep) || 'la sécurité'})`).join(' ; ')}.`) : '',
-    L('We answer other requests within 30 days. If you are not satisfied, you can complain to the [Commission d\'accès à l\'information du Québec](https://www.cai.gouv.qc.ca).', "Nous répondons aux autres demandes dans les 30 jours. Si tu n'es pas satisfait, tu peux porter plainte à la [Commission d'accès à l'information du Québec](https://www.cai.gouv.qc.ca)."),
+  out.push(`## ${tr('Your rights')}\n${[
+    tr('**Get a copy or erase your data**: type `/privacy` in our Discord server, or use [your profile](/me) on this site. It is immediate and free.'),
+    tr('**Correct** your profile yourself, or ask us to correct anything else.'),
+    tr('**Withdraw your consent** at any time by erasing your data or leaving the server.'),
+    kept.length ? tr('Kept even after you ask for erasure: {list}.', { list: kept.map((d) => `${tr(d.label)} (${tr('for {why}', { why: tr(d.keep ?? { en: 'the safety of the community' }) })})`).join('; ') }) : '',
+    tr("We answer other requests within 30 days. If you are not satisfied, you can complain to the [Commission d'accès à l'information du Québec](https://www.cai.gouv.qc.ca)."),
   ].filter(Boolean).map((x) => `- ${x}`).join('\n')}`);
-  out.push(`## ${L('Under 14', 'Moins de 14 ans')}\n${L(
-    'In Quebec, a parent must consent for a child under 14. Discord itself is not open to children under 13. If your child under 14 used this site without your consent, write to us and we erase the data.',
-    "Au Québec, un parent doit consentir pour un enfant de moins de 14 ans. Discord n'est pas ouvert aux moins de 13 ans. Si ton enfant de moins de 14 ans a utilisé ce site sans ton consentement, écris-nous et nous effaçons les données.")}`);
-  return { slug: 'privacy', title: L('Privacy', 'Confidentialité'), body: out.join('\n\n'), updated_at: null };
+  out.push(`## ${tr('Under 14')}\n${tr('In Quebec, a parent must consent for a child under 14. Discord itself is not open to children under 13. If your child under 14 used this site without your consent, write to us and we erase the data.')}`);
+  return { slug: 'privacy', title: tr('Privacy'), body: out.join('\n\n'), updated_at: null };
 }
 
 // ---- Admin overview --------------------------------------------------------------

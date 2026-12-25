@@ -1,13 +1,14 @@
 import { NavLink, Navigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useApp } from '../app.jsx';
-import { ErrorView, Loading, Markdown, PageHeader, useAsync } from '../ui.jsx';
+import { ErrorView, Loading, Markdown, PageHeader, useAsync, useTitle } from '../ui.jsx';
 
 export default function Docs() {
   const { slug } = useParams();
   const { t, locale } = useApp();
   const list = useAsync(() => api(`/docs?lang=${locale}`), [locale]);
   const doc = useAsync(() => (slug ? api(`/docs/${slug}?lang=${locale}`) : Promise.resolve(null)), [slug, locale]);
+  useTitle(doc.data?.title ?? t('docs'));
   if (list.loading) return <Loading />;
   if (list.error) return <ErrorView error={list.error} />;
   if (!slug) return <Navigate to={`/docs/${list.data[0].slug}`} replace />;

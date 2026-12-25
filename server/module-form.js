@@ -1,4 +1,5 @@
 import { client } from './discord.js';
+import { tr } from './i18n.js';
 import { getModule } from './modules/index.js';
 import { unmaskConfig } from './secrets.js';
 
@@ -38,7 +39,7 @@ const plain = (p) => JSON.parse(JSON.stringify({
 // actions marked `preview` only build a message and hand it to publish(), and `previews()` returns messages.
 export async function previewModule(guildId, mod, input, userId) {
   const guild = client.guilds.cache.get(guildId);
-  if (!guild) throw Object.assign(new Error('The bot is not connected to this server.'), { status: 503 });
+  if (!guild) throw Object.assign(new Error(tr('The bot is not connected to this server.')), { status: 503 });
   const cfg = mod.schema.parse(unmaskConfig(mod, input ?? {}, getModule(guildId, mod).config));
   const member = guild.members.cache.get(userId) ?? guild.members.me;
   const out = [];
@@ -49,7 +50,7 @@ export async function previewModule(guildId, mod, input, userId) {
     const from = (a.fields ?? []).find((f) => f.from);
     const picks = from ? cfg[from.from.list].slice(0, 5).map((x) => [x[from.from.value], x[from.from.label]]) : [[null, null]];
     for (const [value, name] of picks) {
-      await attempt(name ? { en: name, fr: name } : a.label, async () => {
+      await attempt(name ? { en: name } : a.label, async () => {
         let got = null;
         await a.run({ cfg, guild, guildId, channel: null, body: from ? { [from.key]: value } : {}, publish: async (payload) => { got = payload; return { id: '0' }; } });
         return got;

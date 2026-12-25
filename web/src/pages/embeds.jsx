@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
-import { useApp } from '../app.jsx';
+import { sayAll, useApp, useSay } from '../app.jsx';
 import { Loading, fmtDate, useAsync } from '../ui.jsx';
 import { MessagePreview } from '../embed-preview.jsx';
 
 const COLORS = ['#5865f2', '#23a559', '#f0b232', '#f23f43', '#eb459e', '#00a8fc', '#ffffff', '#4e5058'];
 const blankEmbed = () => ({ author: null, title: '', url: null, description: '', color: '#5865f2', fields: [], image: null, thumbnail: null, footer: null, timestamp: false });
+// Filled in the language of the site.
 const TEMPLATES = {
   embedBlank: () => ({ content: '', embeds: [blankEmbed()], buttons: [] }),
-  embedAnnounce: () => ({ content: '', embeds: [{ ...blankEmbed(), title: '📢 Announcement', description: 'Write your news here.\n\n**Bold**, *italic*, [links](https://example.com) all work.', footer: { text: 'Posted by the team', iconUrl: null }, timestamp: true }], buttons: [] }),
-  embedRules: () => ({ content: '', embeds: [{ ...blankEmbed(), color: '#f23f43', title: '📜 Server rules', description: 'Read these before you chat.', fields: [{ name: '1. Be kind', value: 'No harassment, hate or personal attacks.', inline: false }, { name: '2. Stay on topic', value: 'Use the right channel for each subject.', inline: false }, { name: '3. No spam', value: 'No ads or self-promotion without permission.', inline: false }] }], buttons: [] }),
-  embedWelcome: () => ({ content: '', embeds: [{ ...blankEmbed(), color: '#23a559', title: '👋 Welcome!', description: 'Glad to have you here. Say hi and pick your roles.', fields: [{ name: 'Start here', value: '#rules · #roles · #general', inline: false }] }], buttons: [{ label: 'Visit our website', url: 'https://example.com' }] }),
+  embedAnnounce: () => ({ content: '', embeds: [{ ...blankEmbed(), title: { en: '📢 Announcement' }, description: { en: 'Write your news here.\n\n**Bold**, *italic*, [links](https://example.com) all work.' }, footer: { text: { en: 'Posted by the team' }, iconUrl: null }, timestamp: true }], buttons: [] }),
+  embedRules: () => ({ content: '', embeds: [{ ...blankEmbed(), color: '#f23f43', title: { en: '📜 Server rules' }, description: { en: 'Read these before you chat.' }, fields: [{ name: { en: '1. Be kind' }, value: { en: 'No harassment, hate or personal attacks.' }, inline: false }, { name: { en: '2. Stay on topic' }, value: { en: 'Use the right channel for each subject.' }, inline: false }, { name: { en: '3. No spam' }, value: { en: 'No ads or self-promotion without permission.' }, inline: false }] }], buttons: [] }),
+  embedWelcome: () => ({ content: '', embeds: [{ ...blankEmbed(), color: '#23a559', title: { en: '👋 Welcome!' }, description: { en: 'Glad to have you here. Say hi and pick your roles.' }, fields: [{ name: { en: 'Start here' }, value: { en: '#rules · #roles · #general' }, inline: false }] }], buttons: [{ label: { en: 'Visit our website' }, url: 'https://example.com' }] }),
 };
 
 // Accepts our own format and Discord's API format (icon_url, numeric color, {url} images), so JSON from other tools works.
@@ -133,12 +134,15 @@ export function EmbedEditor() {
   const { id } = useParams();
   const { state } = useLocation();
   const nav = useNavigate();
-  const { t, site } = useApp();
+  const { t, L, site } = useApp();
   const isNew = id === 'new';
   const guilds = useAsync(() => api('/admin/guilds'), []);
-  const [name, setName] = useState('Untitled');
+  const [name, setName] = useState(() => L('Untitled'));
   const [guildId, setGuildId] = useState(null);
-  const [payload, setPayload] = useState(() => (TEMPLATES[state?.template] ?? TEMPLATES.embedBlank)());
+  const [payload, setPayload] = useState(TEMPLATES.embedBlank);
+  const say = useSay();
+  const template = isNew && TEMPLATES[state?.template];
+  useEffect(() => { if (template && say) setPayload(sayAll(say, template())); }, [template, say]);
   const [channelId, setChannelId] = useState('');
   const [messageId, setMessageId] = useState(null);
   const [active, setActive] = useState(0);
@@ -230,7 +234,7 @@ export function EmbedEditor() {
             <option value="">{t('embedChannel')}…</option>
             {meta.data?.channels.map((c) => <option key={c.id} value={c.id}>#{c.name}</option>)}
           </select>
-          <button type="button" className="btn primary" disabled={busy || !channelId} onClick={send}>{messageId ? `${t('embedSend')} (new)` : t('embedSend')}</button>
+          <button type="button" className="btn primary" disabled={busy || !channelId} onClick={send}>{messageId ? L('Send as a new message') : t('embedSend')}</button>
           {messageId && <button type="button" className="btn primary" disabled={busy} onClick={update}>{t('embedUpdate')}</button>}
           <button type="button" className="btn ghost" disabled={busy} onClick={saveDraft}>{t('embedSaveDraft')}</button>
           {jumpUrl && <a className="btn ghost" href={jumpUrl} target="_blank" rel="noopener noreferrer">{t('openInDiscord')}</a>}
