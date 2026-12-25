@@ -3,6 +3,7 @@ export const FAMILY = {
   logging: 'guard', moderation: 'guard', automod: 'guard', logs: 'guard', verification: 'guard',
   welcome: 'social', autoroles: 'social', levels: 'social', birthdays: 'social', rolebuttons: 'social', starboard: 'social',
   giveaways: 'fun', polls: 'fun', suggestions: 'fun', tickets: 'fun', reminders: 'fun', tags: 'fun', embeds: 'fun',
+  essentials: 'fun', events: 'social', automodrules: 'guard',
   privacy: 'guard', antinuke: 'guard', antiraid: 'guard', appeals: 'guard', honeypot: 'guard', wordfilter: 'guard', rolebackup: 'guard', rolemanager: 'guard',
   activity: 'social', confessions: 'social', invites: 'social', tempvoice: 'social', twitch: 'social', kick: 'social', crossroles: 'social',
   forms: 'fun', voicesupport: 'fun', customcommands: 'fun', cashtags: 'fun', channels: 'fun', chanstats: 'fun', github: 'fun',
@@ -10,7 +11,19 @@ export const FAMILY = {
 };
 export const FAMILIES = [['guard', { en: 'Safety and logs', fr: 'Sécurité et journaux' }], ['social', { en: 'Community', fr: 'Communauté' }], ['fun', { en: 'Engagement and tools', fr: 'Engagement et outils' }], ['play', { en: 'Games', fr: 'Jeux' }], ['extra', { en: 'Extra', fr: 'Extra' }]];
 
+// Ready-made choices of modules for a kind of server. A pack installs what is missing: each module is still turned
+// on and set up by the owner.
+export const PACKS = [
+  { key: 'roleplay', title: { en: 'Roleplay', fr: 'RP' }, text: { en: 'FiveM or RedM city: whitelist, tickets, status board', fr: 'Ville FiveM ou RedM : whitelist, tickets, tableau du serveur' }, modules: ['fivem', 'forms', 'tickets', 'verification', 'voicesupport', 'rolemanager', 'antiraid', 'tempvoice'] },
+  { key: 'gaming', title: { en: 'Gaming', fr: 'Jeux' }, text: { en: 'Friends and teams: roles, voice, free games, polls', fr: 'Amis et équipes : rôles, vocal, jeux gratuits, sondages' }, modules: ['rolebuttons', 'tempvoice', 'freegames', 'patchnotes', 'games', 'polls', 'giveaways', 'events'] },
+  { key: 'support', title: { en: 'Support and business', fr: 'Soutien et entreprise' }, text: { en: 'Customers: tickets, FAQ, forms, reminders', fr: 'Clients : tickets, FAQ, formulaires, rappels' }, modules: ['tickets', 'tags', 'forms', 'suggestions', 'customcommands', 'reminders', 'wordfilter'] },
+  { key: 'streamer', title: { en: 'Streamer', fr: 'Streameur' }, text: { en: 'Viewers: live alerts, giveaways, polls, starboard', fr: 'Spectateurs : alertes de direct, concours, sondages, starboard' }, modules: ['twitch', 'kick', 'giveaways', 'polls', 'starboard', 'rolebuttons', 'suggestions', 'events'] },
+];
+
 export const ICON = {
+  essentials: 'M4 7h16M4 12h10M4 17h7M17 14l3 3-3 3',
+  events: 'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4M12 13v4M10 15h4',
+  automodrules: 'M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3zM8.5 10h7M8.5 13.5h5',
   logging: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
   logs: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5zM14 3v5h5M9 13h6M9 17h6',
   moderation: 'M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z',

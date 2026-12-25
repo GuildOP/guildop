@@ -56,7 +56,7 @@ export async function buildApp() {
   });
 
   app.setErrorHandler((err, req, reply) => {
-    if (err instanceof ZodError) return reply.code(400).send({ error: 'invalid', issues: err.issues.map((i) => ({ path: i.path.join('.'), message: i.message })) });
+    if (err instanceof ZodError) return reply.code(400).send({ error: 'invalid', issues: err.issues.map((i) => ({ path: i.path.join('.'), message: i.message, code: i.code, min: i.minimum, max: i.maximum, origin: i.origin })) });
     if (err.statusCode && err.statusCode < 500) return reply.code(err.statusCode).send({ error: err.code ?? 'error', message: err.message });
     req.log.error(err);
     reply.code(500).send({ error: 'server' });

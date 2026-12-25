@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { config } from './config.js';
 import { all, execSchema, get, run, tx } from './db.js';
 import { client } from './discord.js';
-import { fill, tr } from './i18n.js';
+import { fill, shared, tr } from './i18n.js';
 import { forgetStates, modules, publishPost, refreshPost } from './modules/index.js';
 import { now } from './util.js';
 import { registerUserData } from './privacy.js';
@@ -20,6 +20,8 @@ export const loadErrors = [];
 // What an installed module may use. Modules never import GuildOP files directly, so they keep working across updates.
 const api = (name) => ({
   z, discord, client, tr, fill, now, v2,
+  // shared(fn): fn builds a message for a whole channel, so it uses the language of the site. See memberLanguage.
+  shared,
   // http.json(url, options) and http.request(url, options): the only safe way to call the internet (see safe-fetch.js).
   http: { json, request, checkUrl },
   db: { run, get, all, tx },

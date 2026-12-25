@@ -3,6 +3,7 @@ import { all, execSchema, get, run, tx } from './db.js';
 import { config } from './config.js';
 import { client } from './discord.js';
 import { findModule, forgetStates, getModule, modules } from './modules/index.js';
+import { forgetPrefs } from './members.js';
 import { siteSettings } from './settings.js';
 
 // Everything about personal information (Quebec Law 25): what is kept, export, erasure, retention, and the
@@ -19,6 +20,9 @@ const CORE = [
   { module: 'levels', table: 'levels', column: 'user_id', label: { en: 'Activity: XP, level, number of messages', fr: "Activité : XP, niveau, nombre de messages" } },
   { module: 'moderation', table: 'mod_actions', column: 'user_id', onDelete: 'keep', hide: ['mod_id'], label: { en: 'Moderation record: warnings, timeouts, kicks, bans, with the reason', fr: 'Dossier de modération : avertissements, sourdines, expulsions, bannissements, avec la raison' }, keep: { en: 'the safety of the community', fr: 'la sécurité de la communauté' } },
   { module: 'account', table: 'departures', column: 'user_id', label: { en: 'The date you left the server, to erase your data later', fr: "La date de ton départ du serveur, pour effacer tes données ensuite" } },
+  { module: 'moderation', table: 'temp_bans', column: 'user_id', onDelete: 'keep', label: { en: 'When your temporary ban ends', fr: 'La fin de ton bannissement temporaire' }, keep: { en: 'the safety of the community', fr: 'la sécurité de la communauté' } },
+  { module: 'account', table: 'member_prefs', column: 'user_id', label: { en: 'Your choices in /settings: language, simple text', fr: 'Tes choix dans /settings : langue, texte simple' } },
+  { module: 'essentials', table: 'afk', column: 'user_id', label: { en: 'Your away message', fr: "Ton message d'absence" } },
   { module: 'site', table: 'posts', column: 'author_id', onDelete: 'anonymize', label: { en: 'News posts you wrote', fr: 'Articles que tu as écrits' } },
   { module: 'embeds', table: 'embeds', column: 'created_by', onDelete: 'anonymize', label: { en: 'Embeds you created', fr: 'Embeds que tu as créés' } },
 ];
@@ -75,6 +79,7 @@ export function eraseUser(userId, guildId = null) {
       else run(`DELETE FROM ${d.table} WHERE ${where}`, ...args);
     }
   });
+  forgetPrefs(userId);
   for (const m of modules) m.onErase?.(userId, guildId);
   return kept;
 }

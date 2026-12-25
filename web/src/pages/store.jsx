@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { useApp } from '../app.jsx';
-import { FAMILIES, FAMILY, ICON, ICON_DEFAULT } from '../modules-meta.js';
+import { FAMILIES, FAMILY, ICON, ICON_DEFAULT, PACKS } from '../modules-meta.js';
 
 const familyOf = (m) => FAMILY[m.name] ?? 'extra';
 const Icon = ({ name }) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICON[name] ?? ICON_DEFAULT} /></svg>;
@@ -34,6 +34,8 @@ export function Store() {
   const q = query.trim().toLowerCase();
   const updates = data.items.filter((m) => m.update);
   const updateAll = () => act('updates', async () => { for (const m of updates) await api(`/admin/store/${m.name}/install`, { method: 'POST' }); });
+  const missing = (p) => p.modules.map((n) => data.items.find((m) => m.name === n)).filter((m) => m && !m.installed);
+  const installPack = (p) => act(p.key, async () => { for (const m of missing(p)) await api(`/admin/store/${m.name}/install`, { method: 'POST' }); });
   const pending = data.items.filter((m) => m.pending).length;
   const inShow = (m) => show === 'all' || (show === 'in' ? m.installed : show === 'up' ? m.update : familyOf(m) === show);
   const found = data.items.filter((m) => inShow(m) && (!q || `${m.name} ${pick(m.title)} ${pick(m.description)} ${m.commands?.join(' ')}`.toLowerCase().includes(q)));
@@ -64,6 +66,13 @@ export function Store() {
       {err && <div className="alert" role="alert">{err.message}</div>}
       {data.errors.map((e) => <div className="alert" key={e.name}>{e.name}: {e.error}</div>)}
       {updates.length > 0 && show !== 'in' && <div className="shop-up"><span>{updates.length === 1 ? L('1 update is ready.', '1 mise à jour est prête.') : L(`${updates.length} updates are ready.`, `${updates.length} mises à jour sont prêtes.`)}</span><button type="button" className="btn" disabled={!!busy} onClick={updateAll}>{busy === 'updates' ? '…' : L('Update all', 'Tout mettre à jour')}</button></div>}
+      {show === 'all' && !q && (
+        <section aria-labelledby="packs-t">
+          <h3 id="packs-t">{L('Starter packs', 'Ensembles de départ')}</h3>
+          <div className="shop-packs">{PACKS.map((p) => { const n = missing(p).length; return (
+            <button type="button" key={p.key} disabled={!!busy || !n} onClick={() => installPack(p)}><b>{pick(p.title)}</b><small>{pick(p.text)}<br />{busy === p.key ? L('Installing…', 'Installation…') : n ? L(`Installs ${n} modules`, `Installe ${n} modules`) : L('All installed', 'Tout est installé')}</small></button>); })}</div>
+        </section>
+      )}
       {groups.map(([k, label, list]) => (
         <section key={k} className={`shop-group fam-${k}`}>
           <h3>{pick(label)}</h3>

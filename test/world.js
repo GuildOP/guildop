@@ -24,7 +24,7 @@ export const messages = new Map();
 export function checkMessage(b, where) {
   const fail = (why) => { throw new Error(`Discord would refuse this message (${where}): ${why}`); };
   const v2 = !!((b.flags ?? 0) & 32768);
-  if (!v2 && !b.content && !b.embeds?.length && !b.components?.length && !b.attachments?.length) fail('empty');
+  if (!v2 && !b.poll && !b.content && !b.embeds?.length && !b.components?.length && !b.attachments?.length) fail('empty');
   if (b.content?.length > 2000) fail('content too long');
   if (v2 && (b.content || b.embeds?.length)) fail('content or embeds in a V2 message');
   let count = 0, text = 0;
@@ -45,6 +45,11 @@ export function checkMessage(b, where) {
       if (ids.has(c.custom_id)) fail(`custom_id twice: ${c.custom_id}`);
       ids.add(c.custom_id);
     }
+    if (c.type === 24) {
+      if (!(c.items.length >= 1 && c.items.length <= 10)) fail(`${c.items.length} folds`);
+      for (const it of c.items) { if (!it.label || !it.components?.length) fail('empty fold'); for (const x of it.components) walk(x); }
+    }
+    if (c.type === 25) { const all = c.groups.flatMap((g) => g.components); if (!(all.length >= 1 && all.length <= 8)) fail(`${all.length} menu items`); for (const x of all) walk(x); }
     if (c.type === 9 && !(c.accessory && c.components.length >= 1 && c.components.length <= 3)) fail('bad section');
     if (c.type === 12) for (const m of c.items) if (!/^(https?|attachment):\/\//.test(m.media.url)) fail(`bad image ${m.media.url}`);
     for (const x of c.components ?? []) walk(x);
@@ -55,12 +60,26 @@ export function checkMessage(b, where) {
   if (text > 4000) fail(`${text} characters`);
 }
 
+// A question of a form, as Discord checks it.
+function checkLabel(l) {
+  const c = l.component;
+  if (!(l.label?.length >= 1 && l.label.length <= 45)) throw new Error(`modal label: ${l.label}`);
+  if (l.description?.length > 100) throw new Error(`modal description: ${l.description}`);
+  if (c.type === 21 && !(c.options.length >= 2 && c.options.length <= 10)) throw new Error(`${c.options.length} radio options`);
+  if (c.type === 22 && !(c.options.length >= 1 && c.options.length <= 10)) throw new Error(`${c.options.length} checkbox options`);
+  if (c.type === 22 && c.required !== false && c.min_values === 0) throw new Error('required checkbox group with min_values 0');
+  if (c.type === 23 && 'required' in c) throw new Error('a checkbox cannot be required');
+  for (const o of c.options ?? []) if (!(o.label.length <= 100 && o.value.length <= 100)) throw new Error(`option too long: ${o.label}`);
+  if (c.options && new Set(c.options.map((o) => o.value)).size !== c.options.length) throw new Error('two options with the same value');
+}
+
 const user = (uid, name) => ({ id: uid, username: name, global_name: name, discriminator: '0', avatar: null, bot: uid === BOT });
 export const NAMES = { [OWNER]: 'owner', [ADMIN]: 'admin', [USER]: 'user', [OTHER]: 'other', [BOT]: 'guildop' };
 export const member = (uid, roles = []) => ({ user: user(uid, NAMES[uid] ?? 'someone'), roles, joined_at: '2024-01-01T00:00:00Z', deaf: false, mute: false, flags: 0, permissions: '0' });
 
 const messageOf = (channelId, b) => ({ id: id(), channel_id: channelId, guild_id: G, author: user(BOT, 'guildop'), content: b.content ?? '', embeds: [], attachments: [], components: b.components ?? [], flags: b.flags ?? 0, timestamp: new Date().toISOString(), edited_timestamp: null, mentions: [], mention_roles: [], pinned: false, type: 0, tts: false, mention_everyone: false });
 
+export const rules = []; // AutoMod rules of the server
 async function reply(method, path, options = {}) {
   const b = options.body ?? {};
   calls.push({ method, path, body: b, reason: options.reason });
@@ -78,6 +97,7 @@ async function reply(method, path, options = {}) {
     if (b.type === 9) {
       if (!(b.data.components.length >= 1 && b.data.components.length <= 5)) throw new Error('modal without questions');
       if (!b.data.title || b.data.title.length > 45) throw new Error('modal title');
+      for (const r of b.data.components) if (r.type === 18) checkLabel(r);
       for (const r of b.data.components) for (const c of [r.component ?? r.components[0]]) if (r.type === 1 && !(c.label?.length >= 1 && c.label.length <= 45)) throw new Error(`modal label: ${c.label}`);
     }
     return {};
@@ -90,7 +110,12 @@ async function reply(method, path, options = {}) {
   if ((m = /^\/guilds\/\d+\/members\/(\d+)$/.exec(path)) && method === 'PATCH' && b.channel_id) voice(m[1], b.channel_id);
   if ((m = /^\/guilds\/\d+\/members\/(\d+)$/.exec(path)) && method !== 'DELETE') return member(m[1], b.roles ?? client.guilds.cache.get(G).members.cache.get(m[1])?.roles.cache.filter((r) => r.id !== G).map((r) => r.id) ?? []);
   if (/^\/users\/\d+$/.test(path)) return user(path.split('/')[2], 'someone');
+  if (/^\/guilds\/\d+\/scheduled-events$/.test(path)) return method === 'GET' ? [] : { id: id(), guild_id: G, creator_id: BOT, status: 1, entity_id: null, entity_metadata: null, channel_id: null, ...b };
+  if (/^\/guilds\/\d+\/auto-moderation\/rules$/.test(path)) return method === 'GET' ? rules : (rules.push({ id: id(), guild_id: G, creator_id: BOT, ...b, trigger_metadata: b.trigger_metadata ?? {} }), rules.at(-1));
+  if (/^\/guilds\/\d+\/auto-moderation\/rules\/\d+$/.test(path)) { const r = rules.find((x) => x.id === path.split('/').pop()); return method === 'DELETE' ? (rules.splice(rules.indexOf(r), 1), {}) : Object.assign(r, JSON.parse(JSON.stringify(b))); }
+  if (/^\/channels\/\d+\/webhooks$/.test(path)) return method === 'GET' ? [] : { id: id(), type: 1, token: 'hook', channel_id: path.split('/')[2], guild_id: G, name: b.name, user: user(BOT, 'guildop') };
   if (/^\/guilds\/\d+\/bans\/\d+$/.test(path) && method === 'GET') return { user: user(path.split('/')[4], 'banned'), reason: 'test' };
+  if (/^\/channels\/\d+\/threads$/.test(path)) return { id: id(), guild_id: G, parent_id: path.split('/')[2], owner_id: BOT, name: b.name, type: b.type, message_count: 0, member_count: 1, thread_metadata: { archived: false, locked: false, auto_archive_duration: 10080, archive_timestamp: new Date().toISOString() } };
   if (/^\/channels\/\d+$/.test(path)) return { ...client.channels.cache.get(path.split('/')[2])?.toJSON(), id: path.split('/')[2], type: client.channels.cache.get(path.split('/')[2])?.type ?? 0, guild_id: G, ...b };
   return method === 'GET' ? [] : {};
 }
@@ -129,7 +154,7 @@ async function fire(payload) {
   return calls.slice(from);
 }
 
-const resolved = (uid) => ({ users: { [uid]: user(uid, NAMES[uid]) }, members: { [uid]: member(uid, [R_MEMBER]) }, roles: { [R_VIP]: role(R_VIP, 'VIP', 3, 0n) }, channels: { [TEXT]: channel(TEXT, 'general', 0) } });
+const resolved = (uid) => ({ users: { [uid]: user(uid, NAMES[uid]) }, members: { [uid]: member(uid, client.guilds.cache.get(G).members.cache.get(uid)?.roles.cache.filter((r) => r.id !== G).map((r) => r.id) ?? [R_MEMBER]) }, roles: { [R_VIP]: role(R_VIP, 'VIP', 3, 0n) }, channels: { [TEXT]: channel(TEXT, 'general', 0) } });
 // Runs a slash command, with a plausible value for every option it has.
 export const command = (json, sub, uid = ADMIN) => {
   const value = (o) => ({ 3: o.choices?.[0].value ?? 'test', 4: o.min_value ?? 1, 5: true, 6: USER, 7: TEXT, 8: R_VIP, 10: o.min_value ?? 1 })[o.type];
@@ -138,17 +163,20 @@ export const command = (json, sub, uid = ADMIN) => {
   const type = json.type ?? 1;
   return fire(interaction(uid, { type: 2, data: { id: id(), name: json.name, type, resolved: { ...resolved(USER), ...(type === 3 ? { messages: { [TARGET]: { ...messageOf(TEXT, { content: 'x' }), id: TARGET } } } : {}) }, ...(type === 1 ? { options } : { target_id: type === 3 ? TARGET : USER }) } }));
 };
+// A slash command with exactly these options.
+export const rawCommand = ({ locale, ...data }, uid) => fire(interaction(uid, { ...(locale ? { locale } : {}), type: 2, data: { id: id(), resolved: Object.assign(resolved(data.options?.find((o) => o.type === 6)?.value ?? USER)), ...data } }));
 const at = (cid) => { const c = cid && client.channels.cache.get(cid); return c ? { channel_id: cid, channel: channel(cid, c.name, c.type) } : {}; };
 export const press = (message, component, uid = ADMIN, values) => fire(interaction(uid, {
   type: 3, ...at(message.channel_id), message: { ...messageOf(TEXT, {}), ...message }, data: { custom_id: component.custom_id, component_type: component.type, ...(component.type === 2 ? {} : { values: values ?? component.default_values?.map((v) => v.id) ?? (component.type === 3 ? [component.options[0].value] : component.type === 6 ? [R_VIP] : component.type === 5 ? [USER] : [TEXT]), resolved: resolved(USER) }) },
 }));
+const answer = (c, text) => (c.type === 4 ? { value: c.testValue ?? text } : c.type === 21 ? { value: c.testValue ?? c.options[0].value } : c.type === 23 ? { value: true } : c.type === 28 ? { value: 0x123456 } : c.type === 19 ? { values: [] } : { values: c.testValue ?? [c.options?.[0]?.value ?? USER] });
 export const submit = (modal, uid = ADMIN, text = '1') => fire(interaction(uid, {
-  type: 5, message: messageOf(TEXT, { content: 'x' }), data: { custom_id: modal.custom_id, components: modal.components.map((r) => (r.component ? { type: 18, id: 1, component: { type: r.component.type, id: 2, custom_id: r.component.custom_id, ...(r.component.type === 4 ? { value: text } : { values: [r.component.options?.[0]?.value ?? USER] }) } } : { type: 1, id: 1, components: r.components.map((c) => ({ type: c.type, id: 2, custom_id: c.custom_id, value: text })) })) },
+  type: 5, message: messageOf(TEXT, { content: 'x' }), data: { custom_id: modal.custom_id, components: modal.components.map((r) => (r.component ? { type: 18, id: 1, component: { type: r.component.type, id: 2, custom_id: r.component.custom_id, ...answer(r.component, text) } } : { type: 1, id: 1, components: r.components.map((c) => ({ type: c.type, id: 2, custom_id: c.custom_id, value: c.testValue ?? text })) })) },
 }));
 
-export const say = async (content, uid = USER, channelId = TEXT) => {
+export const say = async (content, uid = USER, channelId = TEXT, mentions = []) => {
   const from = calls.length;
-  client.actions.MessageCreate.handle({ ...messageOf(channelId, { content }), author: user(uid, NAMES[uid]), member: member(uid, client.guilds.cache.get(G).members.cache.get(uid).roles.cache.filter((r) => r.id !== G).map((r) => r.id)) });
+  client.actions.MessageCreate.handle({ ...messageOf(channelId, { content }), mentions: mentions.map((m) => user(m, NAMES[m])), author: user(uid, NAMES[uid]), member: member(uid, client.guilds.cache.get(G).members.cache.get(uid).roles.cache.filter((r) => r.id !== G).map((r) => r.id)) });
   await settle();
   return calls.slice(from);
 };

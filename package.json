@@ -1,6 +1,6 @@
 {
   "name": "guildop",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "private": true,
   "type": "module",
   "description": "Bot, website, blog and forum for one Discord guild.",
@@ -21,7 +21,7 @@
     "@fastify/cookie": "^11.1.5",
     "@fastify/rate-limit": "^11.3.0",
     "@fastify/static": "^11.0.0",
-    "discord.js": "^14.28.1",
+    "discord.js": "^14.29.0",
     "fastify": "^5.12.9",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -31,6 +31,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@fontsource/opendyslexic": "^5.3.1",
     "@vitejs/plugin-react": "^6.3.1",
     "concurrently": "^10.1.0",
     "vite": "^8.4.2"

@@ -8,7 +8,8 @@ A module is one feature of the bot. You turn modules on or off in **Admin, Modul
 - **Welcome and goodbye.** A message in a channel when someone joins or leaves, as plain text or a card, plus an optional private message to the new member. Placeholders such as the member name and the server name are explained in the form.
 - **Auto roles.** Give roles to new members and different roles to new bots.
 - **Levels.** Members earn XP by chatting, with minimum and maximum XP per message, a cooldown, level-up announcements, role rewards and channels that give no XP. Levels show on the member profile and the leaderboard.
-- **Moderation.** Warn, timeout, kick and ban with a case history and a log channel.
+- **Moderation.** Warn, timeout, kick, ban for a while or for good, clean, lock and slow down a channel. Case history, log channel and automatic sanctions after a number of warnings.
+- **Everyday commands.** `/help`, `/settings`, `/userinfo`, `/serverinfo`, `/avatar`, `/afk`, `/report` and `/say`. Each one can be turned off. Pick the channel that receives the reports.
 - **Privacy.** Adds `/privacy`: members read the policy, download their data and erase it. On by default. See [Privacy and Law 25](/docs/privacy).
 - **Embed editor.** Adds `/embed` and a right-click action. See [the admin panel](/docs/admin).
 
@@ -32,7 +33,7 @@ The bot needs the **View Audit Log** permission, and **Manage Channels** for the
 
 ## The module store
 
-Open **Admin, Module store**. The catalog comes from the public repository [guildop-modules](https://github.com/GuildOP/guildop-modules) and has 43 modules:
+Open **Admin, Module store**. The catalog comes from the public repository [guildop-modules](https://github.com/GuildOP/guildop-modules) and has 45 modules:
 
 ### Safety
 
@@ -42,6 +43,7 @@ Open **Admin, Module store**. The catalog comes from the public repository [guil
 | Anti-raid | Detects waves of new accounts and mass mentions, pauses invites and acts on the raiders. |
 | Ban appeals | Banned people send one appeal, the staff votes, and the ban is lifted when enough say yes. |
 | AutoMod | Deletes messages with blocked words, invites, links, too many mentions, capitals or emojis, repeats or spam, and can time the member out. |
+| Discord AutoMod | Sets up Discord's own AutoMod: bad messages are stopped before anyone sees them, even when the bot is off. |
 | Honeypot | A trap channel: spam bots and stolen accounts that write in it are removed at once. |
 | Logs | Logs messages, members, roles, channels, bans, voice and threads in one channel. |
 | Role backup | Saves every role and who has it, each day, and brings them back after an accident or an attack. |
@@ -53,13 +55,14 @@ Open **Admin, Module store**. The catalog comes from the public repository [guil
 
 | Module | What it does |
 | --- | --- |
-| Activity report | Counts messages and voice time, then posts a weekly ranking. No message text is kept. |
+| Activity report | Counts messages and voice time, then posts a daily ranking. No message text is kept. |
 | Birthdays | Birthdays with a member panel, announcement card, birthday role for the day and a list of the next ones. |
 | Confessions | Anonymous messages with an anonymous reply button. You choose whether the staff can see who wrote. |
+| Events | Creates real Discord events, once or every week, announces them and reminds people before they start. |
 | Giveaways | Giveaways started from the panel: live card, bonus entries, role requirements, auto draw and reroll. |
-| Invite tracker | Says who invited whom, ranks the recruiters and gives roles for a number of invites. |
+| Invite tracker | Says who invited whom, ranks the recruiters, gives roles for a number of invites, and makes invites that give roles. |
 | Kick alerts | Announces when Kick streamers go live, keeps the card fresh, then closes it. |
-| Polls | Polls created from the panel with live result bars, multiple choices and automatic closing. |
+| Polls | Polls with /poll or from the panel: live results on a card, or Discord's own polls. Multiple choices, hidden results, automatic closing. |
 | Starboard | Messages that get enough ⭐ reactions are posted to a starboard channel. |
 | Suggestions | Suggestions with a form button, live votes, staff review buttons, threads and result channel. |
 | Temporary voice | Join a channel, get your own. Buttons to rename, limit, lock. It disappears when empty. |
@@ -69,8 +72,8 @@ Open **Admin, Module store**. The catalog comes from the public repository [guil
 
 | Module | What it does |
 | --- | --- |
-| Forms | Applications and forms with up to 5 questions. The staff accepts or denies with a button, roles follow. |
-| Tickets | Support tickets with types, questions, claim, priority, transcripts and auto-close. Everything is set from the panel. |
+| Forms | Applications and forms: text, choices, menus, boxes to check, members and files. The staff accepts or denies with a button, roles follow. |
+| Tickets | Tickets in private channels or threads: types with their own questions, claim, priority, transcripts and automatic closing. |
 | Voice support | A waiting room calls the staff, who take the person into a free support room with one button. |
 
 ### Tools
@@ -83,9 +86,9 @@ Open **Admin, Module store**. The catalog comes from the public repository [guil
 | Cross-server roles | A role on one server gives a role on another. For communities with more than one server. |
 | Custom commands | Create your own slash commands: text or card, picture, roles to give or remove, who may use it. |
 | GitHub feed | Posts the new commits and releases of any public repository. No key needed. |
-| Reminders | Members set reminders from a panel button. Delivered in the channel or by private message. |
+| Reminders | Members set reminders with /remind, a right-click on a message, or a panel button. Once, every day or every week. |
 | Role buttons | Role panels with buttons or a dropdown, several panels, exclusive mode and descriptions. Built entirely in the panel. |
-| Tags (FAQ) | A FAQ panel: questions and answers with images, shown as a dropdown or buttons. Only the asker sees the answer. |
+| Tags (FAQ) | A FAQ panel: questions and answers with images, as a dropdown, buttons or sections that fold open. |
 
 ### Games
 

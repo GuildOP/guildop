@@ -17,6 +17,7 @@ export const SITE_DEFAULTS = {
   staffRoles: [],
   staffPublic: true,
   membersPublic: false,
+  simpleText: false,
   // Privacy (Quebec Law 25): who answers for personal information, and how long data is kept in days (0 = no limit).
   privacyOfficer: '',
   privacyEmail: '',

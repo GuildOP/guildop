@@ -23,8 +23,33 @@ export function ThemeSwitch() {
   );
 }
 
+// Reading comfort: kept in this browser only. The system settings of the visitor are the starting point.
+const COMFORT = [
+  ['size', { en: 'Text size', fr: 'Taille du texte' }, [['', { en: 'Normal', fr: 'Normale' }], ['big', { en: 'Big', fr: 'Grande' }], ['bigger', { en: 'Bigger', fr: 'Très grande' }]]],
+  ['contrast', { en: 'Contrast', fr: 'Contraste' }, [['', { en: 'Normal', fr: 'Normal' }], ['high', { en: 'High', fr: 'Élevé' }]]],
+  ['letters', { en: 'Letters', fr: 'Lettres' }, [['', { en: 'Normal', fr: 'Normales' }], ['easy', { en: 'Easier to read with dyslexia', fr: 'Plus faciles à lire avec une dyslexie' }]]],
+  ['motion', { en: 'Animations', fr: 'Animations' }, [['', { en: 'Like my device', fr: 'Comme mon appareil' }], ['less', { en: 'None', fr: 'Aucune' }]]],
+];
+const readComfort = () => { try { return JSON.parse(localStorage.getItem('comfort')) ?? { contrast: matchMedia('(prefers-contrast: more)').matches ? 'high' : '' }; } catch { return {}; } };
+const applyComfort = (c) => { for (const [key] of COMFORT) { if (c[key]) document.documentElement.dataset[key] = c[key]; else delete document.documentElement.dataset[key]; } if (c.letters === 'easy') import('./easy-letters.js'); };
+applyComfort(readComfort());
+
+function Comfort() {
+  const { locale } = useApp();
+  const L = (o) => o[locale] ?? o.en;
+  const [c, setC] = useState(readComfort);
+  const set = (key, v) => { const next = { ...c, [key]: v }; setC(next); localStorage.setItem('comfort', JSON.stringify(next)); applyComfort(next); };
+  return (
+    <Dropdown className="comfort-dd" align="right" role="group" title={L({ en: 'Reading comfort', fr: 'Confort de lecture' })} label={<><span aria-hidden="true">Aa</span><span className="sr-only">{L({ en: 'Reading comfort', fr: 'Confort de lecture' })}</span></>}>
+      <div className="comfort">{COMFORT.map(([key, title, options]) => (
+        <fieldset key={key}><legend>{L(title)}</legend>{options.map(([v, label]) => <label key={v}><input type="radio" name={`comfort-${key}`} checked={(c[key] ?? '') === v} onChange={() => set(key, v)} />{L(label)}</label>)}</fieldset>
+      ))}</div>
+    </Dropdown>
+  );
+}
+
 // A small menu that opens on click and closes on outside click, Escape or navigation.
-function Dropdown({ label, children, className = '', align = 'left' }) {
+function Dropdown({ label, children, className = '', align = 'left', role = 'menu', title }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const loc = useLocation();
@@ -39,8 +64,8 @@ function Dropdown({ label, children, className = '', align = 'left' }) {
   }, [open]);
   return (
     <div className={`dd ${className}`} ref={ref}>
-      <button type="button" className={`navlink dd-btn${open ? ' on' : ''}`} aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen(!open)}>{label}<span className="caret" aria-hidden="true">▾</span></button>
-      {open && <div className={`dd-menu ${align}`} role="menu">{children}</div>}
+      <button type="button" className={`navlink dd-btn${open ? ' on' : ''}`} aria-expanded={open} aria-haspopup={role === 'menu' ? 'menu' : 'true'} title={title} onClick={() => setOpen(!open)}>{label}<span className="caret" aria-hidden="true">▾</span></button>
+      {open && <div className={`dd-menu ${align}`} role={role}>{children}</div>}
     </div>
   );
 }
@@ -94,6 +119,7 @@ function UserArea() {
   return (
     <div className="user-area">
       <ThemeSwitch />
+      <Comfort />
       <button className="icon" onClick={toggleLang} title={t('language')} aria-label={t('language')}><b className="lang" aria-hidden="true">{locale === 'fr' ? 'EN' : 'FR'}</b></button>
       {me.admin && <Link to="/admin" className="btn admin-btn"><span aria-hidden="true">⚙</span> {t('admin')}</Link>}
       {me.user ? (

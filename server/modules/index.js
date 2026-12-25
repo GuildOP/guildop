@@ -2,6 +2,8 @@ import { ApplicationCommandType, Events, Guild, PermissionFlagsBits, Routes } fr
 import { all, get, run } from '../db.js';
 import { client, isConfiguredGuild, rest } from '../discord.js';
 import { config } from '../config.js';
+import { inLocale, speak, tr } from '../i18n.js';
+import { prefsOf } from '../members.js';
 import { openConfig, sealConfig, unmaskConfig } from '../secrets.js';
 import welcome from './welcome.js';
 import autoroles from './autoroles.js';
@@ -10,13 +12,14 @@ import moderation from './moderation.js';
 import embeds from './embeds.js';
 import logging from './logging.js';
 import privacy from './privacy.js';
+import essentials from './essentials.js';
 
 // A handler that throws at once is caught like one that fails later. (Promise.try does this, but not in Node 22.)
 const runAsync = async (fn, ...args) => fn(...args);
 
 // To add a module: create server/modules/<name>.js and list it here.
 // Built-in modules ship with GuildOP. Installed modules live in data/modules and load at start (see installed.js).
-export const modules = [logging, embeds, welcome, autoroles, levels, moderation, privacy];
+export const modules = [logging, embeds, welcome, autoroles, levels, moderation, essentials, privacy];
 export const findModule = (name) => modules.find((m) => m.name === name);
 
 // The state of a module in a guild is read on every Discord event, so it is kept in memory. saveModule is the
@@ -92,15 +95,40 @@ export function detachModules() {
 }
 
 const sorry = async (i) => {
-  const msg = { content: 'Something went wrong.', flags: 64 };
+  const msg = { content: inLocale(speak(i.locale) ?? undefined, () => tr({ en: 'Something went wrong. Try again, or tell the staff.', fr: "Quelque chose n'a pas fonctionné. Réessaie, ou avise l'équipe." })), flags: 64 };
   await (i.deferred || i.replied ? i.followUp(msg) : i.reply(msg)).catch(() => {});
 };
 
 // Static commands, plus the ones a module builds from its settings (dynamicCommands).
 const commandsOf = (mod, cfg) => [...(mod.commands ?? []), ...(mod.dynamicCommands?.(cfg) ?? [])];
 
+// Discord accepts a name once. A command the owner wrote (dynamicCommands) wins over the one of a module, then the
+// first module of the list wins.
+const written = (m) => !!m.dynamicCommands && !m.givesWay;
+const byPriority = () => [...modules.filter(written), ...modules.filter((m) => !written(m))];
+const keyOf = (c) => `${c.data.type ?? ApplicationCommandType.ChatInput}:${c.data.name}`;
+
+// Commands that Discord will not show, for the panel: [{ name, module, by }], both modules being on.
+export function hiddenCommands(guildId) {
+  const seen = new Map(), out = [];
+  for (const m of byPriority()) {
+    const state = getModule(guildId, m);
+    if (!state.enabled) continue;
+    for (const c of commandsOf(m, state.config)) {
+      const key = keyOf(c);
+      if (seen.has(key)) out.push({ name: c.data.name, module: m.name, by: seen.get(key) });
+      else seen.set(key, m.name);
+    }
+  }
+  return out;
+}
+
+// A module with memberLanguage answers each member in the language of their Discord app (or the one they picked with
+// /settings). It wraps the messages a whole channel reads in shared().
+const speakTo = (mod, i, fn) => (mod.memberLanguage ? inLocale(prefsOf(i.user.id).locale ?? speak(i.locale) ?? undefined, fn, !!prefsOf(i.user.id).simple) : fn());
+
 async function onCommand(i) {
-  for (const mod of modules) {
+  for (const mod of byPriority()) {
     if (!mod.commands?.length && !mod.dynamicCommands) continue;
     const state = getModule(i.guildId, mod);
     const cmd = commandsOf(mod, state.config).find((c) => c.data.name === i.commandName && (c.data.type ?? ApplicationCommandType.ChatInput) === i.commandType);
@@ -109,14 +137,14 @@ async function onCommand(i) {
     if (!state.enabled) continue;
     try {
       if (i.isAutocomplete()) await cmd.autocomplete?.(i, { cfg: state.config });
-      else await cmd.execute(i, { cfg: state.config });
+      else await speakTo(mod, i, () => cmd.execute(i, { cfg: state.config }));
     } catch (e) {
       console.warn(`[${mod.name}] /${i.commandName}: ${e.message}`);
       if (!i.isAutocomplete()) await sorry(i);
     }
     return;
   }
-  if (!i.isAutocomplete()) await i.reply({ content: 'This module is turned off.', flags: 64 }).catch(() => {});
+  if (!i.isAutocomplete()) await i.reply({ content: inLocale(speak(i.locale) ?? undefined, () => tr({ en: 'This module is turned off.', fr: 'Ce module est désactivé.' })), flags: 64 }).catch(() => {});
 }
 
 // Buttons, menus and forms: custom ids look like "<module>:<anything>" and go to that module.
@@ -127,7 +155,7 @@ async function onComponent(i) {
   const state = getModule(i.guildId, mod);
   if (!state.enabled) return;
   try {
-    await mod.interactions(i, { cfg: state.config, args });
+    await speakTo(mod, i, () => mod.interactions(i, { cfg: state.config, args }));
   } catch (e) {
     console.warn(`[${mod.name}] interaction: ${e.message}`);
     await sorry(i);
@@ -182,17 +210,32 @@ export function startJobs() {
 // Slash commands are registered per guild (instant), only for the modules that are turned on there. Discord
 // refuses the whole list if a name comes twice, so the first module wins. Nothing is sent when nothing changed.
 const synced = new Map();
+const ids = new Map(); // guild -> "type:name" -> the ID Discord gave, to write a command people can press
+
+// The commands Discord shows in a server, by module: for /help.
+export function commandList(guildId) {
+  const seen = new Set();
+  return byPriority().map((mod) => [mod, getModule(guildId, mod)]).filter(([, s]) => s.enabled).map(([mod, s]) => ({
+    mod,
+    commands: commandsOf(mod, s.config).filter((c) => !seen.has(keyOf(c)) && seen.add(keyOf(c))).map((c) => {
+      const j = c.data.toJSON();
+      return { type: j.type ?? 1, id: ids.get(guildId)?.get(keyOf(c)), name: tr({ en: j.name, fr: (j.type ?? 1) === 1 ? j.name : j.name_localizations?.fr ?? j.name }), description: tr({ en: j.description, fr: j.description_localizations?.fr ?? j.description }) ?? '', permission: j.default_member_permissions };
+    }),
+  })).filter((g) => g.commands.length);
+}
+
 export async function syncCommands(guildId) {
   const seen = new Set();
-  const body = modules.map((m) => [m, getModule(guildId, m)]).filter(([, s]) => s.enabled).flatMap(([m, s]) => commandsOf(m, s.config)).map((c) => c.data.toJSON()).filter((c) => {
+  const body = byPriority().map((m) => [m, getModule(guildId, m)]).filter(([, s]) => s.enabled).flatMap(([m, s]) => commandsOf(m, s.config)).map((c) => c.data.toJSON()).filter((c) => {
     const key = `${c.type ?? 1}:${c.name}`;
     return !seen.has(key) && seen.add(key);
   }).slice(0, 100);
   const print = JSON.stringify(body);
   if (synced.get(guildId) === print) return;
   try {
-    await rest.put(Routes.applicationGuildCommands(config.DISCORD_CLIENT_ID, guildId), { body });
+    const list = await rest.put(Routes.applicationGuildCommands(config.DISCORD_CLIENT_ID, guildId), { body });
     synced.set(guildId, print);
+    ids.set(guildId, new Map((Array.isArray(list) ? list : []).map((c) => [`${c.type ?? 1}:${c.name}`, c.id])));
   } catch (e) {
     console.warn(`Commands for ${guildId}: ${e.message}`);
   }

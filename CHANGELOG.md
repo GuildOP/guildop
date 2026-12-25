@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.9.0
+
+After the update, run `npm install` and `npm run build`. The bot asks for a few new permissions (polls, events, webhooks, nicknames, private threads): Admin, Modules shows a link when one is missing.
+
+- **New settings form**, for every module: a live preview of the Discord message, ready-made settings, an emoji picker with your server's emojis, lengths of time in the unit you want, lists you can drag, copy and reorder, limits shown before you save, clear error messages, and a warning before you leave without saving. Help texts of checkboxes are now visible.
+- **Look of the bot**: its own name, picture, banner and bio in each server, and one color for every module. **Starter packs** in the store.
+- **Everyday commands** (new built-in module, off until you turn it on): `/help`, `/settings`, `/userinfo`, `/serverinfo`, `/avatar`, `/afk`, `/report` (and right-click a message) and `/say` with a card, a picture and another name.
+- **Moderation**: `/unban`, `/untimeout`, `/purge`, `/slowmode`, `/lock`, `/unlock`, `/note`, `/nick`, `/case`, right-click Warn and History, temporary bans, automatic sanctions after a number of warnings, and ready-made reasons. `/timeout` takes a length like `1h30` instead of minutes.
+- `/xp` to give, remove or set XP.
+- **Languages**: the bot answers each member in the language of their Discord, or the one they pick with `/settings`. Messages for everyone stay in the language of the site.
+- **Accessibility**: high contrast, bigger text, letters for dyslexia and no animation on the website; image descriptions and optional simple text (no bars made of symbols) in Discord.
+- **Module API**: `shared`, `v2.form`, `v2.answers`, `v2.fold`, `v2.more`, `v2.bar`, image descriptions, `preview`, `previews`, `presets`, `memberLanguage`, field types `emoji` and `image`, `unit` and `suggest`. Older modules keep working.
+- Fixed: a custom command with the name of a module's command disappeared without a word. Yours now wins and the panel tells you.
+- **Look of the website**: buttons, switches, the admin menu and the save bar have the shape and colors of the ones in Discord.
+- discord.js 14.29.
+
 ## 1.8.0
 
 Everyone has to sign in to the website once more after this update: the session cookie changed name.

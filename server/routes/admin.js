@@ -7,8 +7,9 @@ import { client, guildMeta, guildSummary, missingPermissions } from '../discord.
 import { tr } from '../i18n.js';
 import { maskConfig } from '../secrets.js';
 import { setupLogChannels } from '../modules/logging.js';
+import { hasPreview, previewModule, withLimits } from '../module-form.js';
 import { SITE_DEFAULTS, saveSiteSettings } from '../settings.js';
-import { findModule, forbiddenRole, getModule, modules, postsOf, runAction, saveModule, syncCommands } from '../modules/index.js';
+import { findModule, forbiddenRole, getModule, hiddenCommands, modules, postsOf, runAction, saveModule, syncCommands } from '../modules/index.js';
 import { color, httpsUrl, id as idSchema, now, slugify } from '../util.js';
 
 // Secrets never leave the server: the panel gets a mask.
@@ -42,7 +43,8 @@ export default async function adminRoutes(app) {
   app.get('/api/admin/guilds/:gid/modules', async (req, reply) => {
     const gid = guildParam(req, reply);
     if (!gid) return;
-    return modules.map((m) => ({ name: m.name, title: m.title, description: m.description, fields: m.fields, installed: !!m.installed, version: m.version ?? null, commands: (m.commands ?? []).map((c) => c.data.name), actions: (m.actions ?? []).map((a) => ({ key: a.key, label: a.label, help: a.help ?? null, channel: !!a.channel, fields: a.fields ?? [] })), posts: postsOf(gid, m), missing: missingPermissions(gid, m), ...shown(m, getModule(gid, m)) }));
+    const hidden = hiddenCommands(gid);
+    return modules.map((m) => ({ hidden: hidden.filter((h) => h.module === m.name || h.by === m.name), name: m.name, title: m.title, description: m.description, fields: withLimits(m.fields, m.schema), presets: m.presets ?? [], preview: hasPreview(m), installed: !!m.installed, version: m.version ?? null, commands: [...(m.commands ?? []), ...(m.dynamicCommands?.(getModule(gid, m).config) ?? [])].map((c) => c.data.name), actions: (m.actions ?? []).map((a) => ({ key: a.key, label: a.label, help: a.help ?? null, channel: !!a.channel, fields: a.fields ?? [] })), posts: postsOf(gid, m), missing: missingPermissions(gid, m), ...shown(m, getModule(gid, m)) }));
   });
 
   // Builds the LOGS category and the log channels, then turns the Logging module on.
@@ -66,7 +68,50 @@ export default async function adminRoutes(app) {
     if (role) return reply.code(403).send({ error: 'role', message: tr({ en: `Your own role must be above "${role.name}" to use it here.`, fr: `Ton propre rôle doit être au-dessus de « ${role.name} » pour l'utiliser ici.` }) });
     const saved = saveModule(gid, mod, d.enabled, d.config);
     await syncCommands(gid);
-    return shown(mod, saved);
+    return { ...shown(mod, saved), hidden: hiddenCommands(gid).filter((h) => h.module === mod.name || h.by === mod.name) };
+  });
+
+  // The messages these settings give, before they are saved. Sends and stores nothing.
+  app.post('/api/admin/guilds/:gid/modules/:name/preview', { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }, async (req, reply) => {
+    const gid = guildParam(req, reply);
+    if (!gid) return;
+    const mod = findModule(req.params.name);
+    if (!mod) return reply.code(404).send({ error: 'not_found' });
+    try { return await previewModule(gid, mod, z.object({ config: z.unknown() }).parse(req.body).config, req.user.id); } catch (e) {
+      if (e.status) return reply.code(e.status).send({ error: 'preview', message: e.message });
+      throw e;
+    }
+  });
+
+  // One color for every module of the server: each color field of the settings, lists included.
+  app.post('/api/admin/guilds/:gid/style', async (req, reply) => {
+    const gid = guildParam(req, reply);
+    if (!gid) return;
+    const { color: c } = z.object({ color }).parse(req.body);
+    let changed = 0;
+    for (const mod of modules) {
+      const paint = (fields, cfg) => { for (const f of fields ?? []) if (f.type === 'color') cfg[f.key] = c; else if (f.type === 'list') for (const item of cfg[f.key] ?? []) paint(f.fields, item); };
+      const state = getModule(gid, mod);
+      const next = structuredClone(state.config);
+      paint(mod.fields, next);
+      if (JSON.stringify(next) === JSON.stringify(state.config)) continue;
+      saveModule(gid, mod, state.enabled, next);
+      changed++;
+    }
+    return { changed };
+  });
+
+  // Name, picture, banner and bio of the bot in this server only. An empty value goes back to the usual one.
+  const image = z.string().max(4_000_000).regex(/^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/).nullable();
+  app.put('/api/admin/guilds/:gid/bot', { bodyLimit: 9 * 1024 * 1024, config: { rateLimit: { max: 6, timeWindow: '1 minute' } } }, async (req, reply) => {
+    const gid = guildParam(req, reply);
+    if (!gid) return;
+    const d = z.object({ nick: z.string().trim().max(32).optional(), bio: z.string().trim().max(190).optional(), avatar: image.optional(), banner: image.optional() }).strict().parse(req.body);
+    const guild = client.guilds.cache.get(gid);
+    if (!guild) return reply.code(503).send({ error: 'bot_offline', message: 'The bot is not connected to this server.' });
+    if ('nick' in d) d.nick ||= null;
+    try { await guild.members.editMe(d); } catch (e) { return reply.code(400).send({ error: 'discord', message: e.message }); }
+    return guildMeta(gid).bot;
   });
 
   // Runs a panel action of a module (post a panel, draw a winner...). The saved config is used, so save first.
@@ -98,6 +143,7 @@ export default async function adminRoutes(app) {
       staffRoles: z.array(z.string().regex(/^\d{17,20}$/)).max(12),
       staffPublic: z.boolean(),
       membersPublic: z.boolean(),
+      simpleText: z.boolean().default(false),
       privacyOfficer: z.string().trim().max(80),
       privacyEmail: z.email().max(120).or(z.literal('')),
       privacyExtra: z.string().max(8000),

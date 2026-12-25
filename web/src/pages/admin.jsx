@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useApp } from '../app.jsx';
@@ -6,6 +6,8 @@ import { ErrorView, Loading, PageHeader, useAsync } from '../ui.jsx';
 import { EmbedEditor, EmbedList } from './embeds.jsx';
 import { PrivacyAdmin } from './privacy-admin.jsx';
 import { Store } from './store.jsx';
+import { DiscordPreview } from '../discord-preview.jsx';
+import { ColorInput, Field, explain } from '../module-form.jsx';
 import { FAMILIES, FAMILY, ICON, ICON_DEFAULT } from '../modules-meta.js';
 
 export default function Admin() {
@@ -19,6 +21,7 @@ export default function Admin() {
         <div className="dash-title">{t('admin')}</div>
         {item('/admin/modules', '🧩', t('modules'))}
         {item('/admin/store', '🛒', t('store'))}
+        {item('/admin/bot', '🤖', t('botLook'))}
         {item('/admin/appearance', '🎨', t('appearance'))}
         {item('/admin/site', '⚙', t('siteSettings'))}
         {item('/admin/embeds', '💬', t('embeds'))}
@@ -32,6 +35,7 @@ export default function Admin() {
           <Route index element={<Navigate to="modules" replace />} />
           <Route path="modules" element={<Modules />} />
           <Route path="store" element={<Store />} />
+          <Route path="bot" element={<BotLook />} />
           <Route path="appearance" element={<Appearance />} />
           <Route path="site" element={<SiteSettings />} />
           <Route path="pages" element={<List kind="pages" cols={['title', 'slug']} />} />
@@ -132,26 +136,32 @@ function LogSetup({ gid, cfg, onDone }) {
   );
 }
 
+// Leaving with changes that are not saved asks first.
+function useLeaveGuard(dirty) {
+  useEffect(() => {
+    if (!dirty) return;
+    const stop = (e) => { e.preventDefault(); };
+    const link = (e) => { const a = e.target.closest?.('a[href]'); if (a && a.target !== '_blank' && !confirm(document.documentElement.lang === 'fr' ? 'Quitter sans enregistrer tes changements ?' : 'Leave without saving your changes?')) { e.preventDefault(); e.stopPropagation(); } };
+    window.addEventListener('beforeunload', stop);
+    document.addEventListener('click', link, true);
+    return () => { window.removeEventListener('beforeunload', stop); document.removeEventListener('click', link, true); };
+  }, [dirty]);
+}
+
 function ModuleTile({ gid, mod, meta, onState, onSetup }) {
   const [open, setOpen] = useState(false);
-  const card = useRef(null);
   const { t, locale } = useApp();
   const [enabled, setEnabled] = useState(mod.enabled);
   const [cfg, setCfg] = useState(mod.config);
+  const [saved, setSaved] = useState(mod.config); // what the server has, to know what changed
+  const [hidden, setHidden] = useState(mod.hidden ?? []);
+  const [errors, setErrors] = useState([]);
+  const [state, setState] = useState(null); // null, 'busy', 'ok' or a sentence
   const [tab, setTab] = useState(0);
-  const [s, save] = useSaved();
-  const L = (o) => o[locale] ?? o.en;
+  const L = (o) => o?.[locale] ?? o?.en;
+  const dirty = JSON.stringify(cfg) !== JSON.stringify(saved);
+  useLeaveGuard(dirty);
   const editable = mod.fields.length > 0 || (mod.actions?.length ?? 0) > 0 || mod.name === 'logging';
-  // The answer holds the settings as stored (cleaned up, secrets masked).
-  const put = (body) => save(async () => setCfg((await api(`/admin/guilds/${gid}/modules/${mod.name}`, { method: 'PUT', body })).config));
-  const submit = (e) => { e.preventDefault(); put({ enabled, config: cfg }); };
-  const flip = (v) => { setEnabled(v); onState(v); if (v && editable) setOpen(true); put({ enabled: v, config: cfg }); };
-  const icon = (size) => <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICON[mod.name] ?? ICON_DEFAULT} /></svg>;
-  const toggle = (
-    <label className="hw" title={enabled ? t('modOn') : t('modOff')}>
-      <input type="checkbox" checked={enabled} onChange={(e) => flip(e.target.checked)} aria-label={L(mod.title)} /><i />
-    </label>
-  );
   // Fields are split into tabs at each "group" entry; fields before the first group go to a first tab.
   const tabs = [];
   for (const f of mod.fields) {
@@ -159,32 +169,107 @@ function ModuleTile({ gid, mod, meta, onState, onSetup }) {
     if (f.type !== 'group') tabs[tabs.length - 1].fields.push(f);
   }
   const cur = tabs[Math.min(tab, tabs.length - 1)];
-  const onCard = (e) => { if (editable && !e.target.closest('.hw, .mt-body, a, input')) setOpen(!open); };
+
+  // The answer holds the settings as stored (cleaned up, secrets masked). Returns whether it worked.
+  const put = async (on, config) => {
+    setState('busy'); setErrors([]);
+    try {
+      const r = await api(`/admin/guilds/${gid}/modules/${mod.name}`, { method: 'PUT', body: { enabled: on, config } });
+      setSaved(r.config); setCfg((now) => (JSON.stringify(now) === JSON.stringify(config) ? r.config : now)); setHidden(r.hidden ?? []); setState('ok');
+      return true;
+    } catch (e) {
+      const list = (e.data?.issues ?? []).map((x) => explain(x, mod.fields, config, L));
+      setErrors(list);
+      setState(list.length ? L({ en: 'Not saved. Fix what is in red.', fr: "Pas enregistré. Corrige ce qui est en rouge." }) : e.data?.message ?? t('error'));
+      const at = tabs.findIndex((x) => x.fields.some((f) => list[0]?.path.split('.')[0] === f.key));
+      if (at >= 0) setTab(at);
+      return false;
+    }
+  };
+  const submit = (e) => { e.preventDefault(); put(enabled, cfg); };
+  // The switch saves the last settings that were saved, never a half-written form.
+  const flip = async (v) => { setEnabled(v); onState(v); if (v && editable) setOpen(true); if (!(await put(v, saved))) { setEnabled(!v); onState(!v); } };
+  const icon = (size) => <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICON[mod.name] ?? ICON_DEFAULT} /></svg>;
+  const toggle = (
+    <label className="hw" title={enabled ? t('modOn') : t('modOff')}>
+      <input type="checkbox" checked={enabled} onChange={(e) => flip(e.target.checked)} aria-label={L(mod.title)} /><i />
+    </label>
+  );
+  const onCard = (e) => { if (editable && !e.target.closest('.hw, .mt-body, a, input, button')) setOpen(!open); };
+  const preview = mod.preview && open;
   return (
-    <div ref={card} className={`mt-tile${enabled ? ' is-on' : ''}${editable ? ' can-open' : ''}${open ? ' open' : ''}`}>
+    <div className={`mt-tile${enabled ? ' is-on' : ''}${editable ? ' can-open' : ''}${open ? ' open' : ''}`}>
       <div className="mt-top" onClick={onCard}>
         <span className="mt-ico">{icon(18)}</span>
         <strong>{L(mod.title)}</strong>
         <span className="mt-desc">{L(mod.description)}</span>
+        {dirty && <span className="mt-dirty">{L({ en: 'Not saved', fr: 'Pas enregistré' })}</span>}
         {mod.installed && <span className="mt-src">v{mod.version ?? '1'}</span>}
         {toggle}
-        {editable && <button type="button" className="mt-chev" aria-expanded={open} aria-label={`${t('settings2')} ${L(mod.title)}`} onClick={(e) => { e.stopPropagation(); setOpen(!open); }}>›</button>}
+        {editable && <button type="button" className="mt-chev" aria-expanded={open} aria-label={`${t('settings2')} ${L(mod.title)}`} onClick={() => setOpen(!open)}>›</button>}
       </div>
       {open && (
         <div className="mt-body">
           <p className="mod-desc mt-fulldesc">{L(mod.description)}</p>
           {mod.missing?.length > 0 && <div className="alert">{t('missingPerms')} <b>{mod.missing.join(', ')}</b>. {meta.invite && <a href={meta.invite} target="_blank" rel="noopener">{t('fixPerms')}</a>}</div>}
+          {hidden.map((h) => <div className="mod-note" key={h.name + h.module}><span>{h.by === mod.name
+            ? L({ en: `Your /${h.name} replaces the /${h.name} of the module "${h.module}". Rename yours to get both.`, fr: `Ton /${h.name} remplace le /${h.name} du module « ${h.module} ». Renomme le tien pour avoir les deux.` })
+            : L({ en: `/${h.name} does not show: "${h.by}" uses the same name.`, fr: `/${h.name} n'apparaît pas : « ${h.by} » utilise le même nom.` })}</span></div>)}
           {mod.name === 'logging' && <LogSetup gid={gid} cfg={cfg} onDone={onSetup} />}
-          {mod.actions?.length > 0 && <Actions gid={gid} mod={mod} cfg={cfg} meta={meta} save={() => api(`/admin/guilds/${gid}/modules/${mod.name}`, { method: 'PUT', body: { enabled, config: cfg } })} />}
-          <form className="form mod-form" onSubmit={submit}>
-            {tabs.length > 1 && <div className="mt-tabs" role="tablist">{tabs.map((x, n) => <button type="button" key={n} role="tab" className={cur === x ? 'on' : ''} onClick={() => setTab(n)}>{L(x.label)}</button>)}</div>}
-            {cur?.help && <p className="muted mt-tabhelp">{L(cur.help)}</p>}
-            {cur?.fields.map((f) => <Field key={f.key} f={f} value={cfg[f.key]} meta={meta} onChange={(v) => setCfg({ ...cfg, [f.key]: v })} />)}
-            {mod.fields.length > 0 && <div className="row sheet-actions"><button className="btn primary">{t('save')}</button><SaveState s={s} /></div>}
-          </form>
+          {mod.actions?.length > 0 && <Actions gid={gid} mod={mod} cfg={cfg} meta={meta} save={async () => { if (dirty && !(await put(enabled, cfg))) throw new Error(L({ en: 'Fix the settings below first.', fr: "Corrige d'abord les réglages plus bas." })); }} />}
+          <div className={preview ? 'mt-split' : ''}>
+            <form className="form mod-form" onSubmit={submit} noValidate>
+              {mod.presets?.length > 0 && (
+                <div className="presets" role="group" aria-label={L({ en: 'Ready-made settings', fr: 'Réglages tout prêts' })}>
+                  <span>{L({ en: 'Start from', fr: 'Partir de' })}</span>
+                  {mod.presets.map((p) => <button type="button" key={p.key} className="btn ghost" title={L(p.help)} onClick={() => setCfg({ ...cfg, ...structuredClone(p.config) })}>{L(p.label)}</button>)}
+                </div>
+              )}
+              {tabs.length > 1 && <div className="mt-tabs" role="tablist">{tabs.map((x, n) => <button type="button" key={n} role="tab" aria-selected={cur === x} className={cur === x ? 'on' : ''} onClick={() => setTab(n)}>{L(x.label)}{errors.some((e) => x.fields.some((f) => e.path.split('.')[0] === f.key)) && ' ⚠️'}</button>)}</div>}
+              {cur?.help && <p className="muted mt-tabhelp">{L(cur.help)}</p>}
+              {cur?.fields.map((f) => <Field key={f.key} f={f} value={cfg[f.key]} meta={meta} errors={errors} onChange={(v) => setCfg((c) => ({ ...c, [f.key]: v }))} />)}
+              {errors.length > 0 && <ul className="form-errors">{errors.map((e) => <li key={e.path}><b>{e.where}</b> {e.why}</li>)}</ul>}
+              {mod.fields.length > 0 && (
+                <div className={`savebar${dirty ? ' dirty' : ''}`}>
+                  <span role="status">{dirty && state !== 'busy' && (state === null || state === 'ok') ? <span className="muted">{L({ en: 'You have changes that are not saved.', fr: "Tu as des changements pas enregistrés." })}</span> : state === 'ok' ? <span className="ok">✓ {t('saved')}</span> : state && state !== 'busy' ? <span className="bad">{state}</span> : null}</span>
+                  {dirty && <button type="button" className="btn ghost" onClick={() => { setCfg(saved); setErrors([]); setState(null); }}>{L({ en: 'Undo changes', fr: 'Annuler les changements' })}</button>}
+                  <button className="btn success" disabled={state === 'busy' || !dirty}>{t('save')}</button>
+                </div>
+              )}
+            </form>
+            {preview && <LivePreview gid={gid} mod={mod} cfg={cfg} meta={meta} />}
+          </div>
         </div>
       )}
     </div>
+  );
+}
+
+// The messages these settings give, drawn like Discord, a moment after each change.
+function LivePreview({ gid, mod, cfg, meta }) {
+  const { locale } = useApp();
+  const [data, setData] = useState(null);
+  const [note, setNote] = useState(null);
+  const print = JSON.stringify(cfg);
+  useEffect(() => {
+    let old = false;
+    const timer = setTimeout(async () => {
+      try { const r = await api(`/admin/guilds/${gid}/modules/${mod.name}/preview`, { method: 'POST', body: { config: cfg } }); if (!old) { setData(r); setNote(null); } } catch (e) {
+        if (old) return;
+        const first = e.data?.issues?.[0];
+        const x = first && explain(first, mod.fields, cfg, (o) => o?.[locale] ?? o?.en);
+        setNote(x ? `${x.where} ${x.why}` : e.data?.message ?? null);
+      }
+    }, 350);
+    return () => { old = true; clearTimeout(timer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [print]);
+  return (
+    <aside className="lp" aria-label={locale === 'fr' ? 'Aperçu dans Discord' : 'Preview in Discord'}>
+      <h4>{locale === 'fr' ? 'Aperçu dans Discord' : 'Preview in Discord'}</h4>
+      {note && <p className="dp-note" role="status">{note}</p>}
+      {data && <DiscordPreview messages={data.messages} meta={{ ...meta, names: data.names }} locale={locale} />}
+    </aside>
   );
 }
 
@@ -232,70 +317,71 @@ function ActionBox({ gid, mod, a, cfg, meta, save, L }) {
   );
 }
 
-function Field({ f, value, onChange, meta }) {
-  const { t, locale } = useApp();
-  const label = f.label[locale] ?? f.label.en;
-  const help = f.help && (f.help[locale] ?? f.help.en);
-  const channelOpts = meta.channels.map((c) => <option key={c.id} value={c.id}>#{c.name}</option>);
-  const roleName = (id) => meta.roles.find((r) => r.id === id)?.name ?? id;
-  const addTo = (id) => id && !value.includes(id) && onChange([...value, id]);
-  const chips = (ids, remove, name) => <div className="chips">{ids.map((id) => <span key={id} className="chip">{name(id)}<button type="button" onClick={() => remove(id)}>✕</button></span>)}</div>;
-  let input;
-  switch (f.type) {
-    case 'select': input = <select className="input" value={value ?? ''} onChange={(e) => onChange(e.target.value)}>{f.options.map((o) => <option key={o.value} value={o.value}>{o.label[locale] ?? o.label.en}</option>)}</select>; break;
-    case 'color': input = <div className="row"><input className="color-input" type="color" value={value || '#5865f2'} onChange={(e) => onChange(e.target.value)} /><input className="input grow" value={value ?? ''} onChange={(e) => onChange(e.target.value)} maxLength={7} /></div>; break;
-    case 'list': return <ListField f={f} value={value} onChange={onChange} meta={meta} label={label} help={help} />;
-    case 'bool': return <label className="check"><input type="checkbox" checked={!!value} onChange={(e) => onChange(e.target.checked)} /> {label}</label>;
-    case 'number': input = <input className="input" type="number" value={value} onChange={(e) => onChange(Number(e.target.value))} />; break;
-    case 'textarea': input = <textarea className="input" rows={3} value={value} onChange={(e) => onChange(e.target.value)} />; break;
-    case 'channel': input = <select className="input" value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}><option value="">{t('pickChannel')}</option>{channelOpts}</select>; break;
-    case 'secret': input = <input className="input" type="password" autoComplete="new-password" value={value ?? ''} onFocus={(e) => e.target.select()} onChange={(e) => onChange(e.target.value)} />; break;
-    case 'voice': input = <select className="input" value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}><option value="">{t('pickChannel')}</option>{meta.voice?.map((c) => <option key={c.id} value={c.id}>🔊 {c.name}</option>)}</select>; break;
-    case 'voices': input = <>{chips(value, (id) => onChange(value.filter((x) => x !== id)), (id) => `🔊 ${meta.voice?.find((c) => c.id === id)?.name ?? id}`)}<select className="input" value="" onChange={(e) => addTo(e.target.value)}><option value="">{t('pickChannel')}</option>{meta.voice?.map((c) => <option key={c.id} value={c.id}>🔊 {c.name}</option>)}</select></>; break;
-    case 'category': input = <select className="input" value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}><option value="">{t('pickChannel')}</option>{meta.categories?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>; break;
-    case 'role': input = <select className="input" value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}><option value="">{t('pickRole')}</option>{meta.roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>; break;
-    case 'channels': input = <>{chips(value, (id) => onChange(value.filter((x) => x !== id)), (id) => `#${meta.channels.find((c) => c.id === id)?.name ?? id}`)}<select className="input" value="" onChange={(e) => addTo(e.target.value)}><option value="">{t('pickChannel')}</option>{channelOpts}</select></>; break;
-    case 'roles': input = <>{chips(value, (id) => onChange(value.filter((x) => x !== id)), roleName)}<select className="input" value="" onChange={(e) => addTo(e.target.value)}><option value="">{t('pickRole')}</option>{meta.roles.map((r) => <option key={r.id} value={r.id} disabled={!r.assignable}>{r.name}{!r.assignable ? ' 🔒' : ''}</option>)}</select></>; break;
-    case 'rewards': input = (
-      <>
-        {value.map((r, i) => (
-          <div className="row" key={i}>
-            <input className="input narrow-input" type="number" min={1} value={r.level} onChange={(e) => onChange(value.map((x, n) => (n === i ? { ...x, level: Number(e.target.value) } : x)))} />
-            <select className="input grow" value={r.roleId} onChange={(e) => onChange(value.map((x, n) => (n === i ? { ...x, roleId: e.target.value } : x)))}>
-              {meta.roles.map((ro) => <option key={ro.id} value={ro.id}>{ro.name}</option>)}
-            </select>
-            <button type="button" className="icon" onClick={() => onChange(value.filter((_, n) => n !== i))}>✕</button>
-          </div>
-        ))}
-        <button type="button" className="btn ghost" disabled={!meta.roles.length} onClick={() => onChange([...value, { level: 5, roleId: meta.roles[0].id }])}>{t('addReward')}</button>
-      </>
-    ); break;
-    default: input = <input className="input" value={value} onChange={(e) => onChange(e.target.value)} />;
-  }
-  return <label>{label}{help && <small> — {help}</small>}{input}</label>;
+// ---- Look of the bot ----------------------------------------------------------
+// Shrinks a picture in the browser, so a photo straight from a phone is accepted. Animated GIFs go as they are.
+async function pictureOf(file, width, height) {
+  const read = () => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(file); });
+  if (file.type === 'image/gif') return read();
+  const img = await createImageBitmap(file);
+  const k = Math.max(width / img.width, height / img.height);
+  const canvas = Object.assign(document.createElement('canvas'), { width, height });
+  canvas.getContext('2d').drawImage(img, (width - img.width * k) / 2, (height - img.height * k) / 2, img.width * k, img.height * k);
+  return canvas.toDataURL('image/png');
 }
 
-// A repeatable group of fields (ticket types, role buttons...). Each item folds open to edit.
-function ListField({ f, value, onChange, meta, label, help }) {
+function BotLook() {
   const { locale } = useApp();
-  const [openAt, setOpenAt] = useState(null);
-  const L = (o) => o[locale] ?? o.en;
-  const add = () => { onChange([...value, { ...f.blank, [f.idKey]: (Math.random().toString(36) + '000000').slice(2, 8) }]); setOpenAt(value.length); };
-  const patch = (n, key, v) => onChange(value.map((x, k) => (k === n ? { ...x, [key]: v } : x)));
+  const guilds = useAsync(() => api('/admin/guilds'), []);
+  const [gid, setGid] = useState(null);
+  if (guilds.loading) return <Loading />;
+  const current = gid ?? guilds.data[0]?.id;
   return (
-    <div className="mt-list">
-      <span className="mt-list-title">{label}{help && <small> — {help}</small>}</span>
-      {value.map((item, n) => (
-        <div key={item[f.idKey] ?? n} className={`mt-item${openAt === n ? ' open' : ''}`}>
-          <div className="mt-item-head" onClick={() => setOpenAt(openAt === n ? null : n)}>
-            <button type="button" className="mt-item-name" aria-expanded={openAt === n}>{item[f.itemLabel] || '…'}</button>
-            <button type="button" className="icon" aria-label={L({ en: 'Remove', fr: 'Retirer' })} onClick={(e) => { e.stopPropagation(); onChange(value.filter((_, k) => k !== n)); setOpenAt(null); }}>✕</button>
-          </div>
-          {openAt === n && <div className="mt-item-body">{f.fields.map((sub) => <Field key={sub.key} f={sub} value={item[sub.key]} meta={meta} onChange={(v) => patch(n, sub.key, v)} />)}</div>}
+    <>
+      {guilds.data.length > 1 && <div className="row">{guilds.data.map((g) => <button key={g.id} className={`btn ${g.id === current ? 'primary' : 'ghost'}`} onClick={() => setGid(g.id)}>{g.name ?? g.id}</button>)}</div>}
+      {current && <GuildLook key={current} gid={current} locale={locale} />}
+    </>
+  );
+}
+
+function GuildLook({ gid, locale }) {
+  const { t } = useApp();
+  const L = (en, fr) => (locale === 'fr' ? fr : en);
+  const meta = useAsync(() => api(`/admin/guilds/${gid}/meta`), [gid]);
+  const [d, setD] = useState({});
+  const [color, setColor] = useState('#5865f2');
+  const [s, save] = useSaved();
+  const [painted, paint] = useSaved();
+  const [count, setCount] = useState(null);
+  if (meta.loading) return <Loading />;
+  const bot = meta.data?.bot;
+  if (!bot) return <div className="alert">{t('botOffline')}</div>;
+  const pick = (key, w, h) => async (e) => { const file = e.target.files[0]; e.target.value = ''; if (file) setD({ ...d, [key]: await pictureOf(file, w, h) }); };
+  const own = (key, has) => (d[key] !== undefined ? d[key] !== null : has);
+  return (
+    <>
+      <form className="form" onSubmit={(e) => { e.preventDefault(); save(async () => { await api(`/admin/guilds/${gid}/bot`, { method: 'PUT', body: d }); setD({}); await meta.reload(); }); }}>
+        <h2>{L('The bot in this server', 'Le bot dans ce serveur')}</h2>
+        <p className="muted">{L('Give it a name and a face that match your server. Your other servers do not change.', 'Donne-lui un nom et un visage qui vont avec ton serveur. Tes autres serveurs ne changent pas.')}</p>
+        <div className="bot-look">
+          <div className="bot-banner" style={d.banner ? { backgroundImage: `url(${d.banner})` } : undefined} />
+          <img src={d.avatar ?? bot.avatar} alt="" />
+          <strong>{d.nick || (d.nick === undefined ? bot.name : L('Usual name', 'Nom habituel'))}</strong>
         </div>
-      ))}
-      <button type="button" className="btn ghost" disabled={value.length >= (f.max ?? 10)} onClick={add}>+ {L(f.addLabel ?? { en: 'Add', fr: 'Ajouter' })}</button>
-    </div>
+        <label>{L('Name', 'Nom')}<input className="input" maxLength={32} value={d.nick ?? bot.nick} placeholder={bot.name} onChange={(e) => setD({ ...d, nick: e.target.value })} /></label>
+        <label>{L('Bio', 'Bio')}<textarea className="input" rows={2} maxLength={190} value={d.bio ?? ''} placeholder={L('Leave empty to keep the current one', 'Laisse vide pour garder celle en place')} onChange={(e) => setD((x) => { const { bio, ...rest } = x; return e.target.value ? { ...rest, bio: e.target.value } : rest; })} /></label>
+        <label>{L('Picture', 'Photo')}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={pick('avatar', 512, 512)} /></label>
+        {own('avatar', bot.ownAvatar) && <button type="button" className="link" onClick={() => setD({ ...d, avatar: null })}>{L('Go back to the usual picture', 'Revenir à la photo habituelle')}</button>}
+        <label>{L('Banner', 'Bannière')}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={pick('banner', 960, 384)} /></label>
+        {own('banner', bot.ownBanner) && <button type="button" className="link" onClick={() => setD({ ...d, banner: null })}>{L('Go back to the usual banner', 'Revenir à la bannière habituelle')}</button>}
+        <div className="row"><button className="btn primary" disabled={!Object.keys(d).length || s === '…'}>{t('save')}</button><SaveState s={s} /></div>
+      </form>
+      <form className="form" onSubmit={(e) => { e.preventDefault(); paint(async () => setCount((await api(`/admin/guilds/${gid}/style`, { method: 'POST', body: { color } })).changed)); }}>
+        <h2>{L('One color everywhere', 'Une couleur partout')}</h2>
+        <p className="muted">{L('Puts this color on the cards of every module of this server. Messages already posted change when you post them again.', 'Met cette couleur sur les cartes de tous les modules de ce serveur. Les messages déjà publiés changent quand tu les publies de nouveau.')}</p>
+        <ColorInput value={color} onChange={setColor} />
+        <div className="row"><button className="btn primary" disabled={painted === '…' || !/^#[0-9a-f]{6}$/i.test(color)}>{L('Use it everywhere', "L'utiliser partout")}</button>{painted === 'ok' && <span className="ok" role="status">✓ {L(`${count} modules changed`, `${count} modules modifiés`)}</span>}{painted && !['ok', '…'].includes(painted) && <span className="bad">{painted}</span>}</div>
+      </form>
+    </>
   );
 }
 
@@ -329,6 +415,7 @@ function SiteSettings() {
       </label>
       <label className="check"><input type="checkbox" checked={v.staffPublic} onChange={(e) => set('staffPublic', e.target.checked)} /> {t('staffPublic')}</label>
       <label className="check"><input type="checkbox" checked={v.membersPublic} onChange={(e) => set('membersPublic', e.target.checked)} /> {t('membersPublic')}</label>
+      <label className="check"><input type="checkbox" checked={!!v.simpleText} onChange={(e) => set('simpleText', e.target.checked)} /> {t('simpleText')}</label>
       <div className="row"><button className="btn primary">{t('save')}</button><SaveState s={s} /></div>
     </form>
   );

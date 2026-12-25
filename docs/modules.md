@@ -1,6 +1,6 @@
 # Writing a module
 
-Needs GuildOP 1.8.0 or newer. The [official modules](https://github.com/GuildOP/guildop-modules) are all written this way: copy a small one such as `cashtags` and change it.
+Needs GuildOP 1.8.0 or newer; what is marked **1.9** needs 1.9.0. The [official modules](https://github.com/GuildOP/guildop-modules) are all written this way: copy a small one such as `cashtags` and change it.
 
 A module is a folder in `data/modules/` with two files.
 
@@ -42,7 +42,8 @@ Never import GuildOP files or packages: everything comes from the argument, so t
 | `db` | `run`, `get`, `all`, `tx` on the SQLite database. Always pass values as parameters |
 | `tr({ en, fr })`, `fill(text, vars)` | The language of the site, and `{placeholders}` |
 | `now()` | Seconds since 1970 |
-| `v2` | Cards: `card`, `text`, `section`, `row`, `button`, `sep`, `thumb`, `gallery`, `msg`, `hex` |
+| `shared(fn)` | **1.9** Wraps a function that builds a message for a whole channel. See `memberLanguage` |
+| `v2` | Cards: `card`, `text`, `section`, `row`, `button`, `sep`, `thumb(url, alt)`, `gallery(url or { url, alt, spoiler })`, `msg`, `hex`. **1.9**: `fold` (sections that open), `more` (the ⋯ menu), `bar` (hidden for people who want simple text: write the number too), `form` and `answers` |
 | `http.json(url, options)`, `http.request(url, options)` | The only safe way to call the internet: no private addresses, no redirects, a time limit and a size limit |
 | `posts.publish(guildId, slot, channel, payload)`, `posts.refresh(guildId, slot, payload)` | A message the module keeps up to date |
 | `send(guildId, channelId, payload)` | Sends, or returns `null` when it cannot. Never throws |
@@ -56,14 +57,33 @@ Never import GuildOP files or packages: everything comes from the argument, so t
 | `dynamicCommands(cfg)` | Commands built from the settings |
 | `interactions(interaction, { cfg, args })` | Buttons, menus and forms whose id starts with `<module>:` |
 | `jobs` | `[{ every: 60_000, run({ cfg, guildId }) }]` |
-| `actions` | Buttons in the panel: `{ key, label, help, channel, fields, run({ cfg, guild, guildId, channel, body, publish }) }`. Return `{ message }` to say something |
+| `actions` | Buttons in the panel: `{ key, label, help, channel, fields, run({ cfg, guild, guildId, channel, body, publish }) }`. Return `{ message }` to say something. **1.9** `preview: true` shows the message it publishes beside the form: only for actions that do nothing but call `publish()` |
+| `memberLanguage: true` | **1.9** `tr` uses the language of the person who pressed the button or typed the command. Messages that everyone reads must then be built inside `shared()` |
+| `presets` | **1.9** `[{ key, label, help?, config }]`: ready-made settings, merged into the form. Nothing is saved until the admin saves |
+| `previews({ cfg, guild, member })` | **1.9** `[{ label, payload }]`: messages drawn beside the form. Build them, never send or store anything |
 | `migrations` | SQL, one entry per version of your tables. Never edit an entry that was published |
 | `userData` | **Required if a table holds a member's ID.** See below |
 | `tables` | Every table you create, so "Remove and erase its data" can drop them |
 | `thirdParties` | `[{ en, fr }]`: services that receive personal information, shown on the privacy page |
 | `onErase(userId, guildId)` | When erasing rows is not enough |
 
-Field types: `text`, `textarea`, `number`, `bool`, `color`, `select`, `role`, `roles`, `channel`, `channels`, `voice`, `voices`, `category`, `rewards`, `list`, `group` and `secret`. A `secret` is encrypted in the database and never sent back to the browser.
+Field types: `text`, `textarea`, `number`, `bool`, `color`, `select`, `role`, `roles`, `channel`, `channels`, `voice`, `voices`, `category`, `rewards`, `list`, `group`, `secret`, and in **1.9** `emoji` and `image`. A `number` with `unit: 's'`, `'m'`, `'h'` or `'d'` becomes a length of time, `suggest: ['1h', '1d']` adds quick choices under a text, and `{variables}` written in `help` become buttons. Limits (`min`, `max`, length) are read from your schema. A `secret` is encrypted in the database and never sent back to the browser.
+
+## Forms
+
+```js
+i.showModal(v2.form('hello:save', 'Tell us', [
+  { id: 'name', label: 'Name', max: 60 },
+  { id: 'side', type: 'choice', label: 'Your side', options: ['Police', 'Mechanic'] },
+  { id: 'proof', type: 'file', label: 'Picture', types: ['image'], required: false },
+]));
+// then in interactions, when i.isModalSubmit():
+const { name, side, proof } = v2.answers(i);
+```
+
+Types: `short`, `long`, `choice`, `choices`, `yesno`, `list`, `user`, `role`, `channel`, `file`, `color`. Five questions at most.
+
+To keep a module working on 1.8, take new things with a fallback: `({ v2, shared = (f) => f })` and `if (v2.form) …`.
 
 ## Personal information
 

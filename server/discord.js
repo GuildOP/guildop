@@ -3,7 +3,7 @@ import { config } from './config.js';
 
 // What the bot asks for when it is invited, by the names Discord shows. Administrator is never needed.
 export const BOT_PERMISSIONS = new PermissionsBitField([
-  'ViewChannel', 'SendMessages', 'SendMessagesInThreads', 'CreatePublicThreads', 'EmbedLinks', 'AttachFiles', 'AddReactions', 'UseExternalEmojis',
+  'ViewChannel', 'SendMessages', 'SendPolls', 'ManageNicknames', 'ManageWebhooks', 'CreateEvents', 'ManageEvents', 'CreatePrivateThreads', 'CreateInstantInvite', 'ChangeNickname', 'MuteMembers', 'SendMessagesInThreads', 'CreatePublicThreads', 'EmbedLinks', 'AttachFiles', 'AddReactions', 'UseExternalEmojis',
   'ReadMessageHistory', 'ManageMessages', 'ManageChannels', 'ManageRoles', 'ManageThreads', 'ViewAuditLog', 'ManageGuild',
   'KickMembers', 'BanMembers', 'ModerateMembers', 'Connect', 'MoveMembers', 'DeafenMembers',
 ]).bitfield.toString();
@@ -61,7 +61,7 @@ export function missingPermissions(guildId, mod) {
 // Text-ish channels and assignable roles, for the admin pickers.
 export function guildMeta(guildId) {
   const g = client.guilds.cache.get(guildId);
-  if (!g) return { channels: [], voice: [], categories: [], roles: [] };
+  if (!g) return { channels: [], voice: [], categories: [], roles: [], emojis: [], bot: null };
   const me = g.members.me;
   const channels = g.channels.cache
     .filter((c) => c.isTextBased() && !c.isThread() && !c.isVoiceBased())
@@ -74,7 +74,9 @@ export function guildMeta(guildId) {
   const categories = g.channels.cache.filter((c) => c.type === 4).map((c) => ({ id: c.id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name));
   const voice = g.channels.cache.filter((c) => c.isVoiceBased()).map((c) => ({ id: c.id, name: c.name, position: c.rawPosition })).sort((a, b) => a.position - b.position);
   const invite = `https://discord.com/oauth2/authorize?${new URLSearchParams({ client_id: config.DISCORD_CLIENT_ID, scope: 'bot applications.commands', permissions: BOT_PERMISSIONS, guild_id: guildId })}`;
-  return { channels: [...channels], voice: [...voice], categories: [...categories], roles: [...roles], invite };
+  const emojis = g.emojis.cache.filter((e) => e.available !== false).map((e) => ({ id: e.id, name: e.name, text: e.toString(), url: e.imageURL({ size: 48 }) }));
+  const bot = me && { name: me.displayName, avatar: me.displayAvatarURL({ size: 128, extension: 'png' }), nick: me.nickname ?? '', ownAvatar: !!me.avatar, ownBanner: !!me.banner };
+  return { emojis: [...emojis], bot, server: g.name, memberCount: g.memberCount, channels: [...channels], voice: [...voice], categories: [...categories], roles: [...roles], invite };
 }
 
 export async function startBot(onReady) {

@@ -13,6 +13,7 @@ const card = (md, buttons) => v2.msg(v2.card({ parts: [v2.text(md), ...(buttons 
 
 export default {
   name: 'privacy',
+  memberLanguage: true,
   title: { en: 'Privacy', fr: 'Confidentialité' },
   description: { en: 'Adds /privacy: members read the policy, download their data and erase it. Keep it on to respect Law 25.', fr: 'Ajoute /privacy : les membres lisent la politique, téléchargent leurs données et les effacent. À garder actif pour respecter la Loi 25.' },
   defaultEnabled: true,

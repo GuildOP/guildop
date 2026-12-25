@@ -134,6 +134,13 @@ const migrations = [
   );
   CREATE INDEX mod_age ON mod_actions(created_at);
   `,
+  // 1.9: what a member chose for themselves (/settings), away messages, locked channels and who may be told what.
+  `
+  CREATE TABLE member_prefs (user_id TEXT PRIMARY KEY, locale TEXT, simple INTEGER NOT NULL DEFAULT 0);
+  CREATE TABLE afk (guild_id TEXT NOT NULL, user_id TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '', since INTEGER NOT NULL, PRIMARY KEY (guild_id, user_id));
+  CREATE TABLE temp_bans (guild_id TEXT NOT NULL, user_id TEXT NOT NULL, until INTEGER NOT NULL, PRIMARY KEY (guild_id, user_id));
+  CREATE TABLE channel_locks (channel_id TEXT PRIMARY KEY, guild_id TEXT NOT NULL, send TEXT, threads TEXT);
+  `,
 ];
 
 const version = get('PRAGMA user_version').user_version;

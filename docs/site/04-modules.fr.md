@@ -8,7 +8,8 @@ Un module est une fonction du bot. Tu actives ou désactives les modules dans **
 - **Bienvenue et au revoir.** Un message dans un salon quand quelqu'un arrive ou part, en texte ou en carte, plus un message privé optionnel au nouveau membre. Les variables comme le nom du membre et le nom du serveur sont expliquées dans le formulaire.
 - **Rôles automatiques.** Donne des rôles aux nouveaux membres et d'autres rôles aux nouveaux bots.
 - **Niveaux.** Les membres gagnent de l'XP en discutant, avec un XP minimum et maximum par message, un délai entre deux gains, des annonces de niveau, des rôles en récompense et des salons sans XP. Les niveaux apparaissent sur le profil et le classement.
-- **Modération.** Avertir, mettre en sourdine, expulser et bannir, avec historique et salon de logs.
+- **Modération.** Avertir, mettre en sourdine, expulser, bannir pour un temps ou pour toujours, nettoyer, verrouiller et ralentir un salon. Historique, salon de logs et sanctions automatiques après un nombre d'avertissements.
+- **Commandes de tous les jours.** `/help`, `/settings`, `/userinfo`, `/serverinfo`, `/avatar`, `/afk`, `/report` et `/say`. Chacune se désactive. Choisis le salon qui reçoit les signalements.
 - **Confidentialité.** Ajoute `/privacy` : les membres lisent la politique, téléchargent leurs données et les effacent. Actif par défaut. Voir [Confidentialité et Loi 25](/docs/privacy).
 - **Éditeur d'embeds.** Ajoute `/embed` et une action clic droit. Voir [le panneau admin](/docs/admin).
 
@@ -32,7 +33,7 @@ Le bot a besoin de la permission **Voir les logs du serveur** (View Audit Log), 
 
 ## La boutique de modules
 
-Ouvre **Admin, Boutique**. Le catalogue vient du dépôt public [guildop-modules](https://github.com/GuildOP/guildop-modules) et compte 43 modules :
+Ouvre **Admin, Boutique**. Le catalogue vient du dépôt public [guildop-modules](https://github.com/GuildOP/guildop-modules) et compte 45 modules :
 
 ### Sécurité
 
@@ -42,6 +43,7 @@ Ouvre **Admin, Boutique**. Le catalogue vient du dépôt public [guildop-modules
 | Anti-raid | Détecte les vagues de nouveaux comptes et les mentions de masse, met les invitations en pause et agit sur les raiders. |
 | Appels de bannissement | Les personnes bannies envoient un appel, le staff vote, et le bannissement est levé quand assez de votes disent oui. |
 | AutoMod | Supprime les messages avec mots bloqués, invitations, liens, trop de mentions, majuscules ou émojis, répétitions ou pourriel, et peut mettre le membre en sourdine. |
+| AutoMod de Discord | Configure l'AutoMod de Discord : les mauvais messages sont arrêtés avant que quelqu'un les voie, même quand le bot est éteint. |
 | Pot de miel | Un salon piège : les bots de pourriel et les comptes volés qui y écrivent sont retirés aussitôt. |
 | Journaux | Journalise messages, membres, rôles, salons, bannissements, vocal et fils dans un salon. |
 | Sauvegarde des rôles | Sauvegarde chaque rôle et qui le porte, chaque jour, et les ramène après un accident ou une attaque. |
@@ -53,13 +55,14 @@ Ouvre **Admin, Boutique**. Le catalogue vient du dépôt public [guildop-modules
 
 | Module | Ce qu'il fait |
 | --- | --- |
-| Rapport d'activité | Compte les messages et le temps vocal, puis publie un classement chaque semaine. Aucun texte de message n'est gardé. |
+| Rapport d'activité | Compte les messages et le temps vocal, puis publie un classement chaque jour. Aucun texte de message n'est gardé. |
 | Anniversaires | Anniversaires avec un panneau pour les membres, carte d'annonce, rôle d'anniversaire pour la journée et liste des prochains. |
 | Confessions | Messages anonymes avec un bouton pour répondre anonymement. Tu choisis si le staff peut voir qui a écrit. |
+| Événements | Crée de vrais événements Discord, une fois ou chaque semaine, les annonce et les rappelle avant le début. |
 | Concours | Concours lancés depuis le panneau : carte en direct, participations bonus, rôle requis, tirage auto et nouveau tirage. |
-| Suivi des invitations | Dit qui a invité qui, classe les recruteurs et donne des rôles selon le nombre d'invitations. |
+| Suivi des invitations | Dit qui a invité qui, classe les recruteurs, donne des rôles selon le nombre d'invitations, et crée des invitations qui donnent des rôles. |
 | Alertes Kick | Annonce quand des streameurs Kick sont en direct, garde la carte à jour, puis la ferme. |
-| Sondages | Sondages créés depuis le panneau avec barres de résultats en direct, choix multiples et fermeture automatique. |
+| Sondages | Sondages avec /poll ou depuis le panneau : résultats en direct sur une carte, ou sondages de Discord. Choix multiples, résultats cachés, fermeture automatique. |
 | Starboard | Les messages qui reçoivent assez de ⭐ sont publiés dans un salon starboard. |
 | Suggestions | Suggestions avec bouton de formulaire, votes en direct, boutons de traitement pour le personnel, fils et salon des résultats. |
 | Vocaux temporaires | Rejoins un salon, obtiens le tien. Boutons pour renommer, limiter, verrouiller. Il disparaît une fois vide. |
@@ -69,8 +72,8 @@ Ouvre **Admin, Boutique**. Le catalogue vient du dépôt public [guildop-modules
 
 | Module | Ce qu'il fait |
 | --- | --- |
-| Formulaires | Candidatures et formulaires jusqu'à 5 questions. Le staff accepte ou refuse avec un bouton, les rôles suivent. |
-| Tickets | Tickets de support avec types, questions, prise en charge, priorité, transcriptions et fermeture auto. Tout se règle depuis le panneau. |
+| Formulaires | Candidatures et formulaires : texte, choix, menus, cases à cocher, membres et fichiers. Le staff accepte ou refuse avec un bouton, les rôles suivent. |
+| Tickets | Tickets dans des salons ou des fils privés : types avec leurs questions, prise en charge, priorité, transcriptions et fermeture automatique. |
 | Soutien vocal | Une salle d'attente appelle le staff, qui amène la personne dans une salle libre avec un bouton. |
 
 ### Outils
@@ -83,9 +86,9 @@ Ouvre **Admin, Boutique**. Le catalogue vient du dépôt public [guildop-modules
 | Rôles entre serveurs | Un rôle sur un serveur donne un rôle sur un autre. Pour les communautés qui ont plus d'un serveur. |
 | Commandes personnalisées | Crée tes propres commandes : texte ou carte, image, rôles à donner ou à retirer, qui peut l'utiliser. |
 | Fil GitHub | Publie les nouveaux commits et les nouvelles versions de n'importe quel dépôt public. Aucune clé requise. |
-| Rappels | Les membres créent des rappels avec un bouton du panneau. Livrés dans le salon ou en message privé. |
+| Rappels | Les membres créent des rappels avec /remind, un clic droit sur un message ou un bouton. Une fois, chaque jour ou chaque semaine. |
 | Boutons de rôles | Panneaux de rôles avec boutons ou menu déroulant, plusieurs panneaux, mode exclusif et descriptions. Tout se construit dans le panneau. |
-| Étiquettes (FAQ) | Un panneau FAQ : questions et réponses avec images, en menu déroulant ou en boutons. Seul celui qui demande voit la réponse. |
+| Étiquettes (FAQ) | Un panneau FAQ : questions et réponses avec images, en menu déroulant, en boutons ou en sections à déplier. |
 
 ### Jeux
 

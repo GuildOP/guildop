@@ -22,8 +22,10 @@
 | **A real website** | Home, news, staff page, member list, leaderboard, built-in docs and your own pages. Dark, semi-dark and light modes, color presets, layouts and fonts. Phone friendly. |
 | **Channel feeds** | Pick a Discord channel and its latest messages appear on your home page, news page or on their own page. |
 | **Embed editor** | Build, send and edit embeds with a live preview, templates, fields, link buttons and import. Edit an old bot message by right-clicking it. |
-| **A bot that works** | Welcome and goodbye, auto roles, levels with role rewards, and moderation (warn, timeout, kick, ban) with a history. Turn each one on or off. |
-| **Module store** | 43 more modules install from the admin in one click: tickets, forms, giveaways, polls, suggestions, anti-raid, anti-nuke, automod, temporary voice, invites, Twitch and Kick alerts, FiveM and RedM status, free games, mini-games and [more](https://github.com/GuildOP/guildop-modules) |
+| **A bot that works** | Welcome and goodbye, auto roles, levels with role rewards, and moderation (warn, timeout, kick, temporary bans, clean, lock, slow down) with a history and automatic sanctions. Turn each one on or off. |
+| **Module store** | 45 more modules install from the admin in one click: tickets, forms, giveaways, polls, suggestions, anti-raid, anti-nuke, automod, temporary voice, invites, Twitch and Kick alerts, FiveM and RedM status, free games, mini-games and [more](https://github.com/GuildOP/guildop-modules) |
+| **Easy settings** | A live Discord preview while you type, ready-made settings, emoji picker, drag and drop, and starter packs for roleplay, gaming, support and streamers. |
+| **Made for everyone** | The bot answers each member in French or English. High contrast, bigger text, letters for dyslexia, image descriptions and simple text for screen readers. |
 | **GitHub in Discord** | Commits, merged pull requests and releases posted in your channels. See [docs](docs/github.md). |
 | **Simple to run** | One Node process, SQLite, no other services. Free HTTPS. About **5 $/month** for the server. |
 | **Yours** | One guild, plus up to 2 extra (like a staff server). English and French. MIT license, no subscription, no tracking. |
@@ -69,7 +71,7 @@ Any VPS works (AWS Lightsail, Hetzner, DigitalOcean…). Choose Ubuntu 24.04. Op
 3. **Bot**: click **Reset Token**, copy the **token**. Turn on **Server Members Intent**. Save.
 4. **OAuth2**: copy the **Client Secret**. Under **Redirects**, add `https://YOUR-DOMAIN/api/auth/callback`.
 5. Invite the bot to your server (replace `YOUR_APP_ID`):
-   `https://discord.com/oauth2/authorize?client_id=YOUR_APP_ID&scope=bot+applications.commands&permissions=1426224180470`
+   `https://discord.com/oauth2/authorize?client_id=YOUR_APP_ID&scope=bot+applications.commands&permissions=582046415449335`
 6. In Discord: Settings > Advanced > turn on **Developer Mode**. Right-click your server icon > **Copy Server ID**.
 
 ### 4. Install on the server

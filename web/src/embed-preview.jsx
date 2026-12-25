@@ -56,7 +56,7 @@ export function MessagePreview({ payload, botName, botAvatar }) {
         {payload.content && <div className="dc-content"><Md>{payload.content}</Md></div>}
         {payload.embeds.map((e, i) => <EmbedCard key={i} e={{ ...e, footer: e.footer }} />)}
         {payload.buttons.length > 0 && (
-          <div className="dc-buttons">{payload.buttons.map((b, i) => <span key={i} className="dc-button">{b.label || '…'} ↗</span>)}</div>
+          <div className="dc-buttons">{payload.buttons.map((b, i) => <span key={i} className="dp-btn grey">{b.label || '…'} ↗</span>)}</div>
         )}
       </div>
     </div>

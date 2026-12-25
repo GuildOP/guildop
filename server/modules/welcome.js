@@ -1,6 +1,6 @@
 import { EmbedBuilder } from 'discord.js';
 import { z } from 'zod';
-import { fill } from '../i18n.js';
+import { fill, tr } from '../i18n.js';
 import { v2 } from '../v2.js';
 
 const snowflake = z.string().regex(/^\d{17,20}$/);
@@ -20,6 +20,7 @@ export default {
     pingRole: snowflake.nullable().default(null),
     deleteAfter: z.number().int().min(0).max(86400).default(0),
     rulesButton: text(500),
+    rulesLabel: text(80),
     dmMessage: text(1500),
     goodbyeChannel: snowflake.nullable().default(null),
     goodbyeMessage: text(1500, '**{username}** left the server.'),
@@ -33,11 +34,24 @@ export default {
     { key: 'showAvatar', type: 'bool', label: { en: "Show the member's avatar", fr: 'Afficher la photo du membre' } },
     { key: 'pingRole', type: 'role', label: { en: 'Role to ping with the welcome (optional)', fr: 'Rôle à mentionner avec la bienvenue (optionnel)' } },
     { key: 'rulesButton', type: 'text', label: { en: 'Link button URL, e.g. your rules (optional)', fr: "URL d'un bouton lien, ex. tes règles (optionnel)" } },
-    { key: 'deleteAfter', type: 'number', label: { en: 'Delete the welcome after this many seconds (0 = keep)', fr: 'Supprimer la bienvenue après ce nombre de secondes (0 = garder)' } },
+    { key: 'rulesLabel', type: 'text', label: { en: 'Text of that button (empty = Rules)', fr: 'Texte de ce bouton (vide = Règles)' } },
+    { key: 'deleteAfter', type: 'number', unit: 's', label: { en: 'Delete the welcome after (0 = keep)', fr: 'Supprimer la bienvenue après (0 = garder)' } },
     { key: 'dmMessage', type: 'textarea', label: { en: 'Private message to the new member (optional)', fr: 'Message privé au nouveau membre (optionnel)' } },
     { key: 'goodbyeChannel', type: 'channel', label: { en: 'Goodbye channel', fr: "Salon d'au revoir" } },
     { key: 'goodbyeMessage', type: 'textarea', label: { en: 'Goodbye message', fr: "Message d'au revoir" } },
   ],
+  presets: [
+    { key: 'friendly', label: { en: 'Friendly', fr: 'Amical' }, config: { style: 'card', showAvatar: true, color: '#23a559', welcomeMessage: '## 👋 {username}!\nWelcome to **{server}**, {user}. You are member #{memberCount}: say hello, we do not bite.' } },
+    { key: 'roleplay', label: { en: 'Roleplay', fr: 'RP' }, config: { style: 'card', showAvatar: true, color: '#f97316', welcomeMessage: '## 🚗 A new arrival in town\n{user} just landed in **{server}**. Read the rules, then write your character.' } },
+    { key: 'gaming', label: { en: 'Gaming', fr: 'Jeux' }, config: { style: 'card', showAvatar: true, color: '#8b5cf6', welcomeMessage: '## 🎮 Player {memberCount} has joined\nWelcome to **{server}**, {user}. Pick your roles and find a team.' } },
+    { key: 'simple', label: { en: 'Simple', fr: 'Simple' }, config: { style: 'text', welcomeMessage: 'Welcome {user} to **{server}**!' } },
+    { key: 'fr', label: { en: 'In French', fr: 'En français' }, config: { style: 'card', showAvatar: true, color: '#5865f2', welcomeMessage: '## 👋 Bienvenue {username} !\nContent de te voir sur **{server}**, {user}. Tu es le membre n° {memberCount}.', goodbyeMessage: '**{username}** a quitté le serveur.' } },
+  ],
+  previews: ({ cfg, member }) => [
+    { label: { en: 'Welcome', fr: 'Bienvenue' }, payload: () => welcomeMessage(cfg, member, fill(cfg.welcomeMessage, vars_(member))) },
+    cfg.goodbyeMessage && { label: { en: 'Goodbye', fr: 'Au revoir' }, payload: { content: fill(cfg.goodbyeMessage, vars_(member)) } },
+    cfg.dmMessage && { label: { en: 'Private message', fr: 'Message privé' }, payload: { content: fill(cfg.dmMessage, vars_(member)) } },
+  ].filter(Boolean),
   actions: [{
     key: 'test',
     label: { en: 'Send a test welcome', fr: 'Envoyer une bienvenue de test' },
@@ -69,22 +83,28 @@ export default {
   },
 };
 
-export async function sendWelcome(ch, cfg, member, body) {
+// The message, without sending it: also used by the live preview of the panel.
+export function welcomeMessage(cfg, member, body) {
   const users = [member.id];
   const roles = cfg.pingRole ? [cfg.pingRole] : [];
-  let payload;
   if (cfg.style === 'card') {
     const avatar = member.displayAvatarURL({ size: 256 });
-    const link = /^https:\/\//.test(cfg.rulesButton) ? v2.row(v2.button(cfg.rulesButton, 'Rules')) : null;
-    payload = v2.msg(v2.card({ color: v2.hex(cfg.color), parts: [cfg.image ? v2.gallery(cfg.image) : null, cfg.showAvatar ? v2.section(body, v2.thumb(avatar)) : v2.text(body), link] }), { users, roles });
-  } else if (cfg.style === 'embed') {
+    const link = /^https:\/\//.test(cfg.rulesButton) ? v2.row(v2.button(cfg.rulesButton, cfg.rulesLabel || tr({ en: 'Rules', fr: 'Règles' }))) : null;
+    return v2.msg(v2.card({ color: v2.hex(cfg.color), parts: [cfg.image ? v2.gallery({ url: cfg.image, alt: member.guild.name }) : null, cfg.showAvatar ? v2.section(body, v2.thumb(avatar, tr({ en: `Avatar of ${member.displayName}`, fr: `Photo de ${member.displayName}` }))) : v2.text(body), link] }), { users, roles });
+  }
+  if (cfg.style === 'embed') {
     const e = new EmbedBuilder().setColor(v2.hex(cfg.color)).setDescription(body);
     if (cfg.showAvatar) e.setThumbnail(member.displayAvatarURL());
     if (cfg.image) e.setImage(cfg.image);
-    payload = { embeds: [e], allowedMentions: { users, roles } };
-  } else payload = { content: body, allowedMentions: { users, roles } };
+    return { embeds: [e], allowedMentions: { users, roles } };
+  }
+  return { content: cfg.pingRole ? `${body}\n<@&${cfg.pingRole}>` : body, allowedMentions: { users, roles } };
+}
+
+export async function sendWelcome(ch, cfg, member, body) {
+  const roles = cfg.pingRole ? [cfg.pingRole] : [];
   if (cfg.pingRole && cfg.style !== 'text') await ch.send({ content: `<@&${cfg.pingRole}>`, allowedMentions: { roles } }).then((m) => setTimeout(() => m.delete().catch(() => {}), 3000)).catch(() => {});
-  const sent = await ch.send(payload);
+  const sent = await ch.send(welcomeMessage(cfg, member, body));
   if (cfg.deleteAfter) setTimeout(() => sent.delete().catch(() => {}), cfg.deleteAfter * 1000);
 }
 
