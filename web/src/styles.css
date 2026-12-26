@@ -641,3 +641,8 @@ html { scrollbar-gutter: stable; } /* the width stays the same from one page to 
 .pb-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; padding: 12px; border: 1px dashed var(--line); border-radius: var(--r-sm); } .pb-add b { flex-basis: 100%; font-size: .85rem; }
 .pb-kits { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 8px; }
 @media (max-width: 640px) { .bk-banner { padding: 28px 20px; } .pb-head { flex-wrap: wrap; } .pb-name { flex-basis: 100%; } }
+
+/* ---- Trial and settings file ---- */
+.trial { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 18px; border-left: 4px solid var(--btn-green); } .trial > div:first-child { flex: 1 1 320px; } .trial p { margin: 4px 0 0; color: var(--muted); }
+.transfer { margin-top: 28px; } .transfer h3 { margin: 0 0 4px; } .transfer .row { margin: 12px 0 0; } .transfer label { position: relative; cursor: pointer; } .transfer label.off { opacity: .6; } .transfer label:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sr-file { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 0; }

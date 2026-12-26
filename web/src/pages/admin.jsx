@@ -7,6 +7,7 @@ import { LogSetup } from '../log-setup.jsx';
 import { Icon } from '../icons.jsx';
 import { PageBuilder } from '../page-builder.jsx';
 import { Suggestions, useContent } from '../suggest.jsx';
+import { Transfer, TrialNotice } from '../transfer.jsx';
 import { Languages } from '../translate.jsx';
 import { ErrorView, Loading, useAsync, useTitle } from '../ui.jsx';
 import { EmbedEditor, EmbedList } from './embeds.jsx';
@@ -18,10 +19,12 @@ import { ColorInput, Field, explain } from '../module-form.jsx';
 import { FAMILIES, FAMILY, ICON, ICON_DEFAULT } from '../modules-meta.js';
 
 export default function Admin() {
-  const { me, t, L, names } = useApp();
+  const { me, t, L, names, site } = useApp();
   useTitle(t('admin'));
   if (!me.user) return <ErrorView error={{ status: 401 }} />;
   if (!me.admin && !me.tickets) return <ErrorView error={{ status: 403 }} />;
+  // Someone who tries the bot runs their own server here, not this site.
+  const main = me.admin && me.adminGuilds.includes(site.guild.id);
   const item = (to, icon, label) => <NavLink to={to} className={({ isActive }) => `dash-link${isActive ? ' on' : ''}`}><Icon name={icon} />{label}</NavLink>;
   return (
     <div className="dash">
@@ -29,12 +32,12 @@ export default function Admin() {
         <div className="dash-title">{t('admin')}</div>
         {me.admin && item('/admin/modules', 'modules', t('modules'))}
         {item('/admin/tickets', 'ticket', L('Tickets'))}
-        {me.admin && <>
-        {item('/admin/store', 'store', t('store'))}
-        {item('/admin/bot', 'bot', t('botLook'))}
+        {main && item('/admin/store', 'store', t('store'))}
+        {me.admin && item('/admin/bot', 'bot', t('botLook'))}
+        {me.admin && item('/admin/embeds', 'message', t('embeds'))}
+        {main && <>
         {item('/admin/appearance', 'palette', t('appearance'))}
         {item('/admin/site', 'site', t('siteSettings'))}
-        {item('/admin/embeds', 'message', t('embeds'))}
         {item('/admin/feeds', 'feed', t('feeds'))}
         {item('/admin/posts', 'news', names.news)}
         {item('/admin/pages', 'page', t('pages'))}
@@ -48,16 +51,18 @@ export default function Admin() {
           <Route path="tickets/:id" element={<Ticket back="/admin/tickets" />} />
           {me.admin && <>
           <Route path="modules" element={<Modules />} />
-          <Route path="store" element={<Store />} />
           <Route path="bot" element={<BotLook />} />
+          <Route path="embeds" element={<EmbedList />} />
+          <Route path="embeds/:id" element={<EmbedEditor />} />
+          </>}
+          {main && <>
+          <Route path="store" element={<Store />} />
           <Route path="appearance" element={<Appearance />} />
           <Route path="site" element={<SiteSettings />} />
           <Route path="pages" element={<List kind="pages" cols={['title', 'slug']} />} />
           <Route path="pages/:id" element={<PageEditor />} />
           <Route path="posts" element={<List kind="posts" cols={['title', 'slug']} />} />
           <Route path="posts/:id" element={<PostEditor />} />
-          <Route path="embeds" element={<EmbedList />} />
-          <Route path="embeds/:id" element={<EmbedEditor />} />
           <Route path="privacy" element={<PrivacyAdmin />} />
           <Route path="feeds" element={<Feeds />} />
           </>}
@@ -90,18 +95,19 @@ function Modules() {
           {guilds.data.map((g) => <button key={g.id} className={`btn ${g.id === current ? 'primary' : 'ghost'}`} onClick={() => setGid(g.id)}>{g.name ?? g.id}{g.main && ` (${t('main')})`}</button>)}
         </div>
       )}
-      {current && <GuildModules key={current} gid={current} />}
+      {current && <GuildModules key={current} gid={current} guild={guilds.data.find((g) => g.id === current)} />}
     </>
   );
 }
 
-function GuildModules({ gid }) {
+function GuildModules({ gid, guild }) {
   const { t, L } = useApp();
   const meta = useAsync(() => api(`/admin/guilds/${gid}/meta`), [gid]);
   const mods = useAsync(() => api(`/admin/guilds/${gid}/modules`), [gid]);
   const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
   const [on, setOn] = useState({});
+  const [version, setVersion] = useState(0); // a settings file was opened: the tiles start again from the server
   if (meta.loading || mods.loading) return <Loading />;
   const isOn = (m) => on[m.name] ?? m.enabled;
   const q = query.trim().toLowerCase();
@@ -109,6 +115,7 @@ function GuildModules({ gid }) {
   const count = mods.data.filter(isOn).length;
   return (
     <>
+      <TrialNotice guild={guild} />
       {meta.data.channels.length === 0 && <div className="alert">{t('botOffline')}</div>}
       <div className="mt-bar">
         <div className="mod-read"><b>{count}</b><i>/ {mods.data.length}</i><span>{t('modActive')}</span></div>
@@ -124,12 +131,13 @@ function GuildModules({ gid }) {
           <section key={fam} className="mt-group">
             <h3>{L(label)}<em>{list.length}</em></h3>
             <div className="mt-grid">
-              {list.map((m) => <ModuleTile key={m.name} gid={gid} mod={m} meta={meta.data} setMeta={meta.setData} onState={(v) => setOn((st) => ({ ...st, [m.name]: v }))} />)}
+              {list.map((m) => <ModuleTile key={m.name + version} gid={gid} mod={m} meta={meta.data} setMeta={meta.setData} onState={(v) => setOn((st) => ({ ...st, [m.name]: v }))} />)}
             </div>
           </section>
         );
       })}
       {shown.length === 0 && <div className="empty">{t('modNone')}</div>}
+      <Transfer guild={guild} onDone={async () => { mods.setData(await api(`/admin/guilds/${gid}/modules`)); setOn({}); setVersion((v) => v + 1); }} />
     </>
   );
 }

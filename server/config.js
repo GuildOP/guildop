@@ -37,6 +37,8 @@ const schema = z.object({
   AUTO_UPDATE: z.enum(['0', '1']).optional(),
   // The guides of GuildOP itself, in the menu of the site. Only guildop.xyz needs them: elsewhere the site is about the guild.
   SHOW_DOCS: z.enum(['0', '1']).default('0').transform((v) => v === '1'),
+  // Anyone can invite this bot to their server, for this many days. 0 = only the servers above. See server/trial.js.
+  TRIAL_DAYS: z.coerce.number().int().min(0).max(90).default(0),
   // How many daily copies of the database to keep in DATA_DIR/backups. 0 turns them off.
   BACKUP_KEEP: z.coerce.number().int().min(0).max(365).default(14),
   // Optional: show GitHub commits, merged pull requests and releases in Discord. See docs/github.md.
@@ -54,11 +56,13 @@ if (!parsed.success) {
 }
 
 const env = parsed.data;
+const own = [env.GUILD_ID, ...env.EXTRA_GUILD_IDS.filter((g) => g !== env.GUILD_ID)];
 export const config = {
   ...env,
   dev: env.NODE_ENV === 'development',
   dataDir: resolve(ROOT, env.DATA_DIR),
-  guilds: [env.GUILD_ID, ...env.EXTRA_GUILD_IDS.filter((g) => g !== env.GUILD_ID)],
+  guilds: [...own], // with TRIAL_DAYS, the servers that try the bot come and go in this list
+  isTrial: (guildId) => env.TRIAL_DAYS > 0 && !own.includes(guildId),
   mainGuild: env.GUILD_ID,
   autoUpdate: env.AUTO_UPDATE ? env.AUTO_UPDATE === '1' : !!env.HOSTED_BY,
   // Only on a developer machine, never in production: sign in as a fake user without Discord.

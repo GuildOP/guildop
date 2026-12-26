@@ -2,10 +2,12 @@ import { ApplicationCommandType, ContextMenuCommandBuilder, PermissionFlagsBits 
 import { z } from 'zod';
 import { all, get, run } from '../db.js';
 import { client } from '../discord.js';
+import { config } from '../config.js';
 import { inLocale, shared, speak, tr } from '../i18n.js';
 import { languages } from '../locales.js';
 import { prefsOf, savePrefs } from '../members.js';
 import { sendAs } from '../persona.js';
+import { trialButtons, trialEnds } from '../trial.js';
 import { v2 } from '../v2.js';
 import { commandList } from './index.js';
 
@@ -25,7 +27,8 @@ function help(i) {
   for (const g of groups) { const t = `**${g.title}**\n${g.list.map(line).join('\n')}`; if (t.length + 2 > left) { hidden += g.list.length; continue; } left -= t.length + 2; parts.push(t); }
   return i.reply(v2.msg(v2.card({ parts: [
     v2.text(`## 👋 ${tr('What I can do here')}\n${tr('You only see what you can use. Press a command to try it.')}`), v2.sep(),
-    v2.text(parts.join('\n\n') || '—'), hidden ? v2.text(`-# ${tr('And {hidden} more: type / to see them all.', { hidden })}`) : null] }), { ephemeral: true }));
+    v2.text(parts.join('\n\n') || '—'), hidden ? v2.text(`-# ${tr('And {hidden} more: type / to see them all.', { hidden })}`) : null,
+    ...(config.isTrial(i.guildId) ? [v2.sep(), v2.text(tr('The trial ends {when}', { when: `<t:${trialEnds(i.guildId)}:R>` })), trialButtons()] : [])] }), { ephemeral: true }));
 }
 
 // ---- /settings -------------------------------------------------------------------

@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { config } from './config.js';
 import { get, run } from './db.js';
-import { getMember, isAdminMember, isConfiguredGuild } from './discord.js';
+import { client, getMember, isAdminMember, isConfiguredGuild } from './discord.js';
 
 const SESSION_DAYS = 30;
 const sha = (s) => createHash('sha256').update(s).digest('hex');
@@ -60,6 +60,22 @@ export function userFromToken(token) {
 
 export const avatarUrl = (u) => (u.avatar ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=128` : `https://cdn.discordapp.com/embed/avatars/${Number((BigInt(u.id) >> 22n) % 6n)}.png`);
 
+// Asked at every request, for every server: Discord is only asked about someone when the member list here is not complete,
+// and a "no" is remembered for a minute.
+const absent = new Map();
+async function memberOf(guildId, userId) {
+  const guild = client.guilds.cache.get(guildId);
+  if (!guild) return null;
+  const here = guild.members.cache.get(userId);
+  if (here || guild.members.cache.size >= guild.memberCount) return here;
+  const key = `${guildId}:${userId}`;
+  if (absent.get(key) > Date.now()) return null;
+  const found = await getMember(guildId, userId);
+  if (absent.size > 5000) absent.clear();
+  if (!found) absent.set(key, Date.now() + 60_000);
+  return found;
+}
+
 // Who the user is on the site: a member of a configured guild, and maybe an admin of it.
 export async function access(user) {
   if (!user) return { member: false, admin: false, adminGuilds: [] };
@@ -70,7 +86,7 @@ export async function access(user) {
   const adminGuilds = [];
   let member = false;
   for (const gid of config.guilds) {
-    const m = await getMember(gid, user.id);
+    const m = await memberOf(gid, user.id);
     if (!m) continue;
     if (gid === config.mainGuild) member = true;
     if (isAdminMember(m)) adminGuilds.push(gid);

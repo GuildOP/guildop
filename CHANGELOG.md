@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.3
+
+- **Move your settings**: Admin, Modules has a file with the settings of every module and your embeds. Open it on another GuildOP of the same Discord server, and it starts the same way. The missing modules are installed. Passwords and API keys are not in the file.
+- **Trial mode**: with `TRIAL_DAYS=7` in `.env`, anyone can invite the bot to their server for 7 days. It says when it leaves, then erases everything about that server. guildop.xyz uses it.
+- An admin of a second server only sees the parts of the dashboard they can use.
+
 ## 1.9.2
 
 - **Hosted bots update themselves**: GuildOP and its modules, a few minutes after each release, with a copy of the database first and a way back when something fails.

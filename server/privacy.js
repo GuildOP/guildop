@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { all, execSchema, get, run, tx } from './db.js';
 import { config } from './config.js';
 import { client } from './discord.js';
-import { findModule, forgetStates, getModule, modules } from './modules/index.js';
+import { findModule, forgetGuild, forgetStates, getModule, modules } from './modules/index.js';
 import { inLocale, tr } from './i18n.js';
 import { forgetPrefs } from './members.js';
 import { siteSettings } from './settings.js';
@@ -83,6 +83,23 @@ export function eraseUser(userId, guildId = null) {
   forgetPrefs(userId);
   for (const m of modules) m.onErase?.(userId, guildId);
   return kept;
+}
+
+// Erases everything about a server, members included. Never the main one.
+export function eraseGuild(guildId) {
+  if (guildId === config.mainGuild) throw new Error('the main server cannot be erased');
+  tx(() => {
+    run('PRAGMA defer_foreign_keys = ON');
+    const tables = all("SELECT name FROM sqlite_master WHERE type = 'table'").map((r) => r.name).filter((t) => SAFE.test(t)).map((name) => ({ name, columns: columnsOf(name) }));
+    const scoped = tables.filter((t) => t.columns.includes('guild_id'));
+    for (const t of scoped) run(`DELETE FROM ${t.name} WHERE guild_id = ?`, guildId);
+    // Rows that only name their parent, like the votes of a poll (poll_id -> polls).
+    for (const t of tables.filter((x) => !scoped.includes(x))) for (const c of t.columns) {
+      const parent = c.endsWith('_id') && scoped.find((p) => p.name === `${c.slice(0, -3)}s` && p.columns.includes('id'));
+      if (parent) run(`DELETE FROM ${t.name} WHERE ${c} NOT IN (SELECT id FROM ${parent.name})`);
+    }
+  });
+  forgetGuild(guildId);
 }
 
 // "Uninstall and erase": drops the module's tables, settings and posts.
@@ -177,6 +194,7 @@ function policyText() {
     s.modDays ? tr('Moderation records are erased after {days} days.', { days: s.modDays }) : '',
     config.BACKUP_KEEP ? tr('Backups may keep a copy for {days} more days, then they are replaced.', { days: config.BACKUP_KEEP }) : '',
   ].filter(Boolean).map((x) => `- ${x}`).join('\n')}`);
+  if (config.TRIAL_DAYS) out.push(tr('This bot can also be tried on other servers for {days} days. When it leaves one, everything about that server and its members is erased.', { days: config.TRIAL_DAYS }));
   out.push(`## ${tr('Who else sees it')}\n${[
     tr('**Discord** (Discord Inc., United States) carries every message and handles the sign-in. Its own [privacy policy](https://discord.com/privacy) applies.'),
     s.dataLocation ? tr('Our database is on this server: {place}.', { place: s.dataLocation }) : '',

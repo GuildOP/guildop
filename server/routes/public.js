@@ -10,6 +10,7 @@ import { findModule } from '../modules/index.js';
 import { isOldDefaultPage, policy } from '../privacy.js';
 import { languages } from '../locales.js';
 import { inLanguage, langOf } from '../translations.js';
+import { trialInvite } from '../trial.js';
 import { page, person } from '../util.js';
 
 const VERSION = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
@@ -34,6 +35,7 @@ export default async function publicRoutes(app) {
     languages: [...languages.values()].map(({ code, name }) => ({ code, name })),
     guild: guildSummary(config.mainGuild),
     docs: config.SHOW_DOCS,
+    trial: config.TRIAL_DAYS ? { days: config.TRIAL_DAYS, invite: trialInvite() } : null,
     nav: all('SELECT id, slug, title, link FROM pages WHERE published = 1 AND in_nav = 1 ORDER BY position, title').map((p) => ({ slug: p.slug, link: p.link, title: inLanguage('page', p.id, langOf(req.query), p).title })),
     feeds: all("SELECT id, title FROM feeds WHERE placement = 'page' ORDER BY position, id"),
     bot: client.user ? { name: client.user.username, avatar: client.user.displayAvatarURL({ size: 128, extension: 'png' }) } : null,

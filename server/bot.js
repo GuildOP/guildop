@@ -2,12 +2,14 @@ import { attachModules, detachModules, startJobs, syncAllCommands } from './modu
 import { loadInstalledModules, unloadInstalledModules } from './installed.js';
 import { botReady, startBot } from './discord.js';
 import { sayHello } from './hello.js';
+import { startTrials } from './trial.js';
 
 // Starts the bot half of GuildOP: modules, listeners, jobs, login. The website is not touched.
 export async function startBotStack() {
   attachModules();
   startJobs();
   await startBot(async () => {
+    await startTrials();
     await syncAllCommands();
     await sayHello();
   }).catch((e) => {

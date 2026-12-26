@@ -28,6 +28,17 @@ export const findModule = (name) => modules.find((m) => m.name === name);
 // only writer. Treat the returned config as read-only.
 const states = new Map();
 export const forgetStates = () => states.clear();
+// The bot left this server: its commands went with it.
+export function forgetGuild(guildId) {
+  for (const key of [...states.keys()]) if (key.startsWith(`${guildId}:`)) states.delete(key);
+  synced.delete(guildId);
+  ids.delete(guildId);
+}
+
+// These act on another server of the bot, or read it. Between the servers of one owner that is the point. Someone who
+// tries the bot must not reach ours: an appeal opened on a trial server would lift a ban of the main one.
+const ACROSS = ['appeals', 'crossroles'];
+export const offered = (guildId, mod) => !(config.isTrial(guildId) && ACROSS.includes(mod.name));
 
 export function getModule(guildId, mod) {
   const key = `${guildId}:${mod.name}`;
@@ -37,12 +48,13 @@ export function getModule(guildId, mod) {
   // Default messages are in the language of the site, whoever asks first.
   const read = shared((v) => mod.schema.safeParse(v));
   const parsed = read(row ? openConfig(mod, JSON.parse(row.config)) : {});
-  const state = { enabled: row ? !!row.enabled : !!mod.defaultEnabled, config: parsed.success ? parsed.data : read({}).data };
+  const state = { enabled: offered(guildId, mod) && (row ? !!row.enabled : !!mod.defaultEnabled), config: parsed.success ? parsed.data : read({}).data };
   states.set(key, state);
   return state;
 }
 
 export function saveModule(guildId, mod, enabled, input) {
+  if (enabled && !offered(guildId, mod)) throw Object.assign(new Error(tr('This module works across servers, so it is not in the trial.')), { statusCode: 400 });
   const cfg = mod.schema.parse(unmaskConfig(mod, input ?? {}, getModule(guildId, mod).config));
   run(
     `INSERT INTO module_config (guild_id, module, enabled, config) VALUES (?, ?, ?, ?)

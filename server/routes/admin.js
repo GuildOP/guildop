@@ -11,7 +11,9 @@ import { hasPreview, previewModule, withLimits } from '../module-form.js';
 import { SITE_DEFAULTS, saveSiteSettings, siteSettings } from '../settings.js';
 import { createChannel, createRole } from '../setup.js';
 import { FIELDS, dropTranslations, saveTranslation, translationsOf } from '../translations.js';
-import { findModule, forbiddenRole, forgetStates, getModule, hiddenCommands, modules, postsOf, runAction, saveModule, syncAllCommands, syncCommands } from '../modules/index.js';
+import { findModule, forbiddenRole, forgetStates, getModule, hiddenCommands, modules, offered, postsOf, runAction, saveModule, syncAllCommands, syncCommands } from '../modules/index.js';
+import { exportSettings, importSettings } from '../transfer.js';
+import { trialEnds } from '../trial.js';
 import { color, httpsUrl, id as idSchema, now, slugify } from '../util.js';
 
 // Secrets never leave the server: the panel gets a mask.
@@ -42,7 +44,7 @@ export default async function adminRoutes(app) {
 
   // ---- Guilds and modules -------------------------------------------------
   app.get('/api/admin/guilds', async (req) =>
-    config.guilds.filter((g) => canAdminGuild(req.acc, g)).map((g) => ({ ...guildSummary(g), main: g === config.mainGuild })));
+    config.guilds.filter((g) => canAdminGuild(req.acc, g)).map((g) => ({ ...guildSummary(g), main: g === config.mainGuild, trialEnds: trialEnds(g) })));
 
   app.get('/api/admin/guilds/:gid/meta', async (req, reply) => {
     const gid = guildParam(req, reply);
@@ -53,7 +55,7 @@ export default async function adminRoutes(app) {
     const gid = guildParam(req, reply);
     if (!gid) return;
     const hidden = hiddenCommands(gid);
-    return modules.map((m) => ({ hidden: hidden.filter((h) => h.module === m.name || h.by === m.name), name: m.name, title: m.title, description: m.description, fields: withLimits(m.fields, m.schema), presets: m.presets ?? [], preview: hasPreview(m), installed: !!m.installed, version: m.version ?? null, commands: [...(m.commands ?? []), ...(m.dynamicCommands?.(getModule(gid, m).config) ?? [])].map((c) => c.data.name), actions: (m.actions ?? []).map((a) => ({ key: a.key, label: a.label, help: a.help ?? null, channel: !!a.channel, fields: a.fields ?? [] })), posts: postsOf(gid, m), missing: missingPermissions(gid, m), ...shown(m, getModule(gid, m)) }));
+    return modules.filter((m) => offered(gid, m)).map((m) => ({ hidden: hidden.filter((h) => h.module === m.name || h.by === m.name), name: m.name, title: m.title, description: m.description, fields: withLimits(m.fields, m.schema), presets: m.presets ?? [], preview: hasPreview(m), installed: !!m.installed, version: m.version ?? null, commands: [...(m.commands ?? []), ...(m.dynamicCommands?.(getModule(gid, m).config) ?? [])].map((c) => c.data.name), actions: (m.actions ?? []).map((a) => ({ key: a.key, label: a.label, help: a.help ?? null, channel: !!a.channel, fields: a.fields ?? [] })), posts: postsOf(gid, m), missing: missingPermissions(gid, m), ...shown(m, getModule(gid, m)) }));
   });
 
   // "Create" beside a field of the panel: one channel or one role, named by the admin. The answer has the fresh lists.
@@ -161,6 +163,23 @@ export default async function adminRoutes(app) {
       return r.saved ? { ...r, ...shown(mod, getModule(gid, mod)), meta: guildMeta(gid) } : r;
     } catch (e) {
       return reply.code(e.status >= 400 && e.status < 600 ? e.status : 400).send({ error: 'action', message: e.message });
+    }
+  });
+
+  // The settings of a server, to a file and back.
+  app.get('/api/admin/guilds/:gid/settings-file', async (req, reply) => {
+    const gid = guildParam(req, reply);
+    const guild = gid && connected(gid, reply);
+    if (!guild) return;
+    reply.header('Content-Disposition', `attachment; filename="guildop-${slugify(guild.name)}.json"`);
+    return exportSettings(guild);
+  });
+  app.post('/api/admin/guilds/:gid/settings-file', { bodyLimit: 8 * 1024 * 1024, config: { rateLimit: { max: 6, timeWindow: '1 minute' } } }, async (req, reply) => {
+    const gid = guildParam(req, reply);
+    if (!gid) return;
+    try { return await importSettings(gid, req.body, req.user.id, { mayInstall: canAdminGuild(req.acc, config.mainGuild) }); } catch (e) {
+      if (e.status) return reply.code(e.status).send({ error: 'file', message: e.message });
+      throw e;
     }
   });
 

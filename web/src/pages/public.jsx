@@ -100,7 +100,7 @@ function StatusCard({ posts }) {
 }
 
 export function Home() {
-  const { site, t, names, locale } = useApp();
+  const { site, t, L, names, locale } = useApp();
   useTitle();
   const [params] = useSearchParams();
   const posts = useAsync(() => api(`/posts?page=1&lang=${locale}`), [locale]);
@@ -115,7 +115,8 @@ export function Home() {
         <p className="lead">{settings.tagline}</p>
         <p className="muted">{settings.description}</p>
         <div className="row">
-          {settings.inviteUrl && <a className="btn primary big" href={settings.inviteUrl}>{settings.inviteLabel || t('joinDiscord')}</a>}
+          {site.trial && <a className="btn primary big" href={site.trial.invite}>{L('Try it free for {days} days').replace('{days}', site.trial.days)}</a>}
+          {settings.inviteUrl && <a className={`btn big ${site.trial ? '' : 'primary'}`} href={settings.inviteUrl}>{settings.inviteLabel || t('joinDiscord')}</a>}
           <Link className="btn ghost big" to="/news">{names.news}</Link>
         </div>
         </div><StatusCard posts={posts.data} />
