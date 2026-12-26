@@ -66,6 +66,7 @@
     "logRepair": "確認して修復",
     "logCreate": "カテゴリーとチャンネルを作成",
     "error": "問題が発生しました",
+    "reload": "ページを再読み込み",
     "stSearch": "モジュールを検索",
     "modActive": "有効",
     "modAll": "すべて",

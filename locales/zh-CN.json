@@ -66,6 +66,7 @@
     "logRepair": "检查并修复",
     "logCreate": "创建类别和频道",
     "error": "出了点问题",
+    "reload": "重新加载页面",
     "stSearch": "搜索模块",
     "modActive": "已启用",
     "modAll": "全部",

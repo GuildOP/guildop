@@ -67,6 +67,7 @@
     "logRepair": "Check and repair",
     "logCreate": "Create category and channels",
     "error": "Something went wrong",
+    "reload": "Reload the page",
     "stSearch": "Search modules",
     "modActive": "enabled",
     "modAll": "All",

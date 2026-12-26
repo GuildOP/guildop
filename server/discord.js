@@ -74,7 +74,7 @@ export function guildMeta(guildId) {
   const categories = g.channels.cache.filter((c) => c.type === 4).map((c) => ({ id: c.id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name));
   const voice = g.channels.cache.filter((c) => c.isVoiceBased()).map((c) => ({ id: c.id, name: c.name, position: c.rawPosition })).sort((a, b) => a.position - b.position);
   const invite = `https://discord.com/oauth2/authorize?${new URLSearchParams({ client_id: config.DISCORD_CLIENT_ID, scope: 'bot applications.commands', permissions: BOT_PERMISSIONS, guild_id: guildId })}`;
-  const emojis = g.emojis.cache.filter((e) => e.available !== false).map((e) => ({ id: e.id, name: e.name, text: e.toString(), url: e.imageURL({ size: 48 }) }));
+  const emojis = g.emojis.cache.filter((e) => e.available !== false).map((e) => ({ id: e.id, name: e.name, text: e.toString(), url: e.imageURL({ size: 64 }) }));
   const bot = me && { name: me.displayName, avatar: me.displayAvatarURL({ size: 128, extension: 'png' }), nick: me.nickname ?? '', ownAvatar: !!me.avatar, ownBanner: !!me.banner };
   return { emojis: [...emojis], bot, server: g.name, memberCount: g.memberCount, channels: [...channels], voice: [...voice], categories: [...categories], roles: [...roles], invite };
 }

@@ -131,7 +131,7 @@ export function build() {
   client.user = new ClientUser(client, user(BOT, 'guildop'));
   client.application = { id: APP };
   const guild = client.guilds._add({
-    id: G, name: 'Test Guild', icon: null, owner_id: OWNER, member_count: 5, features: [], emojis: [], stickers: [], preferred_locale: 'en-US', premium_subscription_count: 2, premium_tier: 0,
+    id: G, name: 'Test Guild', icon: null, owner_id: OWNER, member_count: 5, features: [], emojis: [{ id: '900000000000000001', name: 'party', animated: true, available: true, roles: [], managed: false, require_colons: true }], stickers: [], preferred_locale: 'en-US', premium_subscription_count: 2, premium_tier: 0,
     roles: [role(G, '@everyone', 0, 1024n | 2048n | 65536n), role(R_BOT, 'GuildOP', 10, BOT_PERMISSIONS), role(R_ADMIN, 'Admin', 8, 8n), role(R_MEMBER, 'Member', 2, 0n), role(R_VIP, 'VIP', 3, 0n)],
     channels: [channel(CATEGORY, 'Stuff', 4), channel(TEXT, 'general', 0, { parent_id: CATEGORY }), channel(LOG, 'logs', 0), channel(VOICE, 'Lounge', 2, { parent_id: CATEGORY, bitrate: 64000, user_limit: 0 }), channel(VOICE2, 'Lounge 2', 2, { bitrate: 64000, user_limit: 0 })],
     members: [member(OWNER), member(ADMIN, [R_ADMIN, R_VIP]), member(USER, [R_MEMBER]), member(OTHER, [R_MEMBER]), member(BOT, [R_BOT])],

@@ -67,6 +67,7 @@
     "logRepair": "Comprobar y reparar",
     "logCreate": "Crear categoría y canales",
     "error": "Algo salió mal",
+    "reload": "Recargar la página",
     "stSearch": "Buscar módulos",
     "modActive": "activados",
     "modAll": "Todos",

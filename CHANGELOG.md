@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.4
+
+- Fixed: Dashboard, Modules went blank on a Discord server that has its own emojis.
+- A page that fails now shows a message and a button to reload it, not a blank screen.
+
 ## 1.9.3
 
 - **Move your settings**: Admin, Modules has a file with the settings of every module and your embeds. Open it on another GuildOP of the same Discord server, and it starts the same way. The missing modules are installed. Passwords and API keys are not in the file.

@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Component, Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { api } from './api.js';
 import { useApp } from './app.jsx';
@@ -71,10 +71,20 @@ function Dropdown({ label, children, className = '', align = 'left', role = 'men
   );
 }
 
+// A page that fails says so, and the menu stays. Without this, React removes the whole site and leaves it blank.
+class Guard extends Component {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidUpdate(before) { if (this.state.failed && before.path !== this.props.path) this.setState({ failed: false }); }
+  render() { return this.state.failed ? this.props.fallback : this.props.children; }
+}
+
 function Pages() {
-  const { site } = useApp();
+  const { site, t } = useApp();
+  const { pathname } = useLocation();
+  const failed = <div className="empty" role="alert"><h2>{t('error')}</h2><button type="button" className="btn primary" onClick={() => location.reload()}>{t('reload')}</button></div>;
   return (
-    <Suspense fallback={<Loading />}><Routes>
+    <Guard path={pathname} fallback={failed}><Suspense fallback={<Loading />}><Routes>
       <Route path="/" element={<Home />} />
       <Route path="/news" element={<News />} />
       <Route path="/news/:slug" element={<Post />} />
@@ -90,7 +100,7 @@ function Pages() {
       <Route path="/t/tickets/:id" element={<TicketPage />} />
       <Route path="/admin/*" element={<Admin />} />
       <Route path="*" element={<NotFound />} />
-    </Routes></Suspense>
+    </Routes></Suspense></Guard>
   );
 }
 
