@@ -3,10 +3,10 @@ import { all, get, run } from '../db.js';
 import { config } from '../config.js';
 import { canAdminGuild } from '../auth.js';
 import { adminGuard, mainAdminGuard } from '../guards.js';
-import { client, guildMeta, guildSummary, missingPermissions } from '../discord.js';
+import { client, guildMeta as metaOf, guildSummary, missingPermissions } from '../discord.js';
 import { LOCALES, tr } from '../i18n.js';
 import { maskConfig } from '../secrets.js';
-import { CATEGORIES, setupLogChannels } from '../modules/logging.js';
+import { CATEGORIES, findLogs, makeLogs, setupLogChannels } from '../modules/logging.js';
 import { hasPreview, previewModule, withLimits } from '../module-form.js';
 import { SITE_DEFAULTS, saveSiteSettings, siteSettings } from '../settings.js';
 import { createChannel, createRole } from '../setup.js';
@@ -16,6 +16,13 @@ import { color, httpsUrl, id as idSchema, now, slugify } from '../util.js';
 
 // Secrets never leave the server: the panel gets a mask.
 const shown = (mod, state) => ({ enabled: state.enabled, config: maskConfig(mod, state.config) });
+
+// Channels, roles and the category of the logs, for the pickers of the panel.
+const logsOf = (gid) => getModule(gid, findModule('logging')).config;
+const guildMeta = (gid) => {
+  const guild = client.guilds.cache.get(gid);
+  return { ...metaOf(gid), logs: guild ? findLogs(guild, logsOf(gid))?.id ?? null : null };
+};
 
 const slugOf = (table, base, ownId = 0) => {
   let slug = slugify(base);
@@ -61,8 +68,9 @@ export default async function adminRoutes(app) {
     const gid = guildParam(req, reply);
     const guild = gid && connected(gid, reply);
     if (!guild) return;
-    const d = z.object({ name: z.string().trim().min(1).max(100), type: z.enum(['text', 'voice', 'category']), parentId: z.string().regex(/^\d{17,20}$/).nullable().default(null), private: z.boolean().default(false), readOnly: z.boolean().default(false) }).strict().parse(req.body);
-    return made(reply, gid, () => createChannel(guild, d, req.user.username));
+    const d = z.object({ name: z.string().trim().min(1).max(100), type: z.enum(['text', 'voice', 'category']), parentId: z.string().regex(/^(\d{17,20}|logs)$/).nullable().default(null), private: z.boolean().default(false), readOnly: z.boolean().default(false) }).strict().parse(req.body);
+    // 'logs': with the other logs, wherever they are.
+    return made(reply, gid, async () => createChannel(guild, d.parentId === 'logs' ? { ...d, parentId: (await makeLogs(guild, logsOf(gid))).id } : d, req.user.username));
   });
   app.post('/api/admin/guilds/:gid/roles', making, async (req, reply) => {
     const gid = guildParam(req, reply);
@@ -148,7 +156,9 @@ export default async function adminRoutes(app) {
     const mod = findModule(req.params.name);
     if (!mod) return reply.code(404).send({ error: 'not_found' });
     try {
-      return await runAction(gid, mod, req.params.key, z.object({ channelId: z.string().optional() }).passthrough().parse(req.body ?? {}));
+      const r = await runAction(gid, mod, req.params.key, z.object({ channelId: z.string().optional() }).passthrough().parse(req.body ?? {}), req.user.id);
+      if (r.saved) await syncCommands(gid);
+      return r.saved ? { ...r, ...shown(mod, getModule(gid, mod)), meta: guildMeta(gid) } : r;
     } catch (e) {
       return reply.code(e.status >= 400 && e.status < 600 ? e.status : 400).send({ error: 'action', message: e.message });
     }

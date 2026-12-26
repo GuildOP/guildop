@@ -47,6 +47,8 @@ Never import GuildOP files or packages: everything comes from the argument, so t
 | `http.json(url, options)`, `http.request(url, options)` | The only safe way to call the internet: no private addresses, no redirects, a time limit and a size limit |
 | `posts.publish(guildId, slot, channel, payload)`, `posts.refresh(guildId, slot, payload)` | A message the module keeps up to date |
 | `send(guildId, channelId, payload)` | Sends, or returns `null` when it cannot. Never throws |
+| `can` | **1.9** What this GuildOP offers on top of 1.8: `'dm'`, `'save'`, `'beforeBan'`, `'desk'`. Look before you use one: `can = []`, then `if (can.includes('save'))` |
+| `logChannel(guild, name, roles)` | **1.9** A private log channel in the category of the logs, found again by its name. `roles` read it, or every role that moderates |
 | `config` | `publicUrl`, `guilds`, `mainGuild` |
 
 | You can return | What it does |
@@ -56,8 +58,11 @@ Never import GuildOP files or packages: everything comes from the argument, so t
 | `commands` | `[{ data, execute(interaction, { cfg }), autocomplete? }]`, slash or right-click |
 | `dynamicCommands(cfg)` | Commands built from the settings |
 | `interactions(interaction, { cfg, args })` | Buttons, menus and forms whose id starts with `<module>:` |
-| `jobs` | `[{ every: 60_000, run({ cfg, guildId }) }]` |
-| `actions` | Buttons in the panel: `{ key, label, help, channel, fields, run({ cfg, guild, guildId, channel, body, publish }) }`. Return `{ message }` to say something. **1.9** `preview: true` shows the message it publishes beside the form: only for actions that do nothing but call `publish()` |
+| `direct(interaction, { cfg, args, guildId })` | **1.9** The same in private messages, for ids that start with `<module>:dm:<server id>:` |
+| `beforeBan({ cfg, guildId }, guild, user, reason)` | **1.9** Runs just before `/ban`, while the bot can still write to the person |
+| `desk` | **1.9** Only for the module `tickets`: `guilds`, `list`, `get` and `act`, behind Dashboard, Tickets and the page `/t/tickets/<id>`. Each one gets `{ userId, adminOf }` and gives `null` when this person may not. **You check who may read and act** |
+| `jobs` | `[{ every: 60_000, run({ cfg, guildId }) }]`. **1.9** `always: true` also runs with the module off |
+| `actions` | Buttons in the panel: `{ key, label, help, channel, fields, run({ cfg, guild, guildId, channel, body, publish }) }`. Return `{ message }` to say something. **1.9** `preview: true` shows the message it publishes beside the form: only for actions that do nothing but call `publish()`. **1.9** `save(changes, on)` changes the settings, for a button that sets everything up, and `publish(payload, slot, channel)` posts where you want |
 | `memberLanguage: true` | **1.9** `tr` uses the language of the person who pressed the button or typed the command. Messages that everyone reads must then be built inside `shared()` |
 | `presets` | **1.9** `[{ key, label, help?, config }]`: ready-made settings, merged into the form. Nothing is saved until the admin saves |
 | `previews({ cfg, guild, member })` | **1.9** `[{ label, payload }]`: messages drawn beside the form. Build them, never send or store anything |

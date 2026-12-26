@@ -57,6 +57,12 @@ function Text({ children }) {
   return <div className="dp-text">{out}</div>;
 }
 
+// A text on its own, outside of a preview. names: { users, roles, channels }, each { id: name }.
+export function DiscordText({ names, children }) {
+  const { locale } = useApp();
+  return <Names.Provider value={{ locale, user: (id) => names.users[id], role: (id) => names.roles[id] && { name: names.roles[id] }, channel: (id) => names.channels[id] }}><Text>{children}</Text></Names.Provider>;
+}
+
 const Emoji = ({ e }) => (!e ? null : e.id ? <img className="dp-emoji" src={`https://cdn.discordapp.com/emojis/${e.id}.webp?size=48`} alt="" /> : <span aria-hidden="true">{e.name}</span>);
 const STYLE = { 1: 'blue', 2: 'grey', 3: 'green', 4: 'red', 5: 'grey' };
 

@@ -159,6 +159,28 @@ const noText = () => tr('(not available: the message was sent before the bot sta
 
 const refuse = (message) => { throw Object.assign(new Error(message), { statusCode: 400 }); };
 
+// The category of the logs: the one the log channels are in, or the one made here before. `make` creates it if needed.
+export function findLogs(guild, cfg) {
+  const used = KEYS.map((k) => guild.channels.cache.get(cfg[k])?.parent).find(Boolean);
+  return used ?? guild.channels.cache.find((c) => c.type === ChannelType.GuildCategory && c.name === CATEGORY_NAME) ?? null;
+}
+export const makeLogs = async (guild, cfg) => findLogs(guild, cfg)
+  ?? guild.channels.create({ name: CATEGORY_NAME, type: ChannelType.GuildCategory, permissionOverwrites: staffOnly(guild, { write: false }), reason: 'GuildOP logging' });
+
+// Who reads a log channel: the chosen roles, or every role that moderates. Only the bot writes.
+const readers = (guild, roles) => {
+  const base = staffOnly(guild, { write: false });
+  return roles.length ? [...base.slice(0, 2), ...roles.map((id) => ({ id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory], deny: [PermissionFlagsBits.SendMessages] }))] : base;
+};
+const isPublic = (guild, c) => !!c.permissionsFor(guild.roles.everyone)?.has(PermissionFlagsBits.ViewChannel);
+
+// The private log channel of another module, with the other logs. The same name gives the same channel.
+export async function makeLog(guild, cfg, name, roles = []) {
+  const parent = await makeLogs(guild, cfg);
+  return guild.channels.cache.find((c) => c.parentId === parent.id && c.type === ChannelType.GuildText && c.name === name && !isPublic(guild, c))
+    ?? guild.channels.create({ name, type: ChannelType.GuildText, parent: parent.id, permissionOverwrites: readers(guild, roles), reason: 'GuildOP logging' });
+}
+
 // One private channel for each type asked for, in the chosen category (or in a new LOGS category), read by the chosen
 // roles (or by every role that moderates). What is already set and still exists is kept. Returns the new settings.
 export async function setupLogChannels(guild, cfg, { category = null, staffRoles = [], types = KEYS } = {}) {
@@ -169,11 +191,7 @@ export async function setupLogChannels(guild, cfg, { category = null, staffRoles
   if (staffRoles.some((r) => r === guild.id || !guild.roles.cache.has(r))) refuse(tr('One of these roles does not exist anymore.'));
   const missing = KEYS.filter((k) => types.includes(k) && !(cfg[k] && guild.channels.cache.has(cfg[k])));
   if (!missing.length) return { ...cfg };
-  // The same rules as everywhere, with the chosen roles in place of the guessed ones.
-  const base = staffOnly(guild, { write: false });
-  const permissionOverwrites = staffRoles.length
-    ? [...base.slice(0, 2), ...staffRoles.map((id) => ({ id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory], deny: [PermissionFlagsBits.SendMessages] }))]
-    : base;
+  const permissionOverwrites = readers(guild, staffRoles);
   parent ??= guild.channels.cache.find((c) => c.type === ChannelType.GuildCategory && c.name === CATEGORY_NAME)
     ?? (await guild.channels.create({ name: CATEGORY_NAME, type: ChannelType.GuildCategory, permissionOverwrites, reason: 'GuildOP logging' }));
   if (guild.channels.cache.filter((c) => c.parentId === parent.id).size + missing.length > 50) refuse(tr('This category is full: Discord allows 50 channels in a category.'));
@@ -181,7 +199,7 @@ export async function setupLogChannels(guild, cfg, { category = null, staffRoles
   for (const key of missing) {
     const { icon, channel, help } = CATEGORIES[key];
     // A channel everyone can read never becomes a log channel by its name alone.
-    const old = guild.channels.cache.find((c) => c.parentId === parent.id && c.type === ChannelType.GuildText && c.name === `${icon}┆${channel}` && !c.permissionsFor(guild.roles.everyone)?.has(PermissionFlagsBits.ViewChannel));
+    const old = guild.channels.cache.find((c) => c.parentId === parent.id && c.type === ChannelType.GuildText && c.name === `${icon}┆${channel}` && !isPublic(guild, c));
     next[key] = (old ?? (await guild.channels.create({ name: `${icon}┆${channel}`, type: ChannelType.GuildText, parent: parent.id, topic: tr(help), permissionOverwrites, reason: 'GuildOP logging' }))).id;
   }
   return next;

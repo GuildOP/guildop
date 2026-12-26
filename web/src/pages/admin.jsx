@@ -11,21 +11,24 @@ import { ErrorView, Loading, useAsync, useTitle } from '../ui.jsx';
 import { EmbedEditor, EmbedList } from './embeds.jsx';
 import { PrivacyAdmin } from './privacy-admin.jsx';
 import { Store } from './store.jsx';
+import { Ticket, TicketList } from './tickets.jsx';
 import { DiscordPreview } from '../discord-preview.jsx';
 import { ColorInput, Field, explain } from '../module-form.jsx';
 import { FAMILIES, FAMILY, ICON, ICON_DEFAULT } from '../modules-meta.js';
 
 export default function Admin() {
-  const { me, t, names } = useApp();
+  const { me, t, L, names } = useApp();
   useTitle(t('admin'));
   if (!me.user) return <ErrorView error={{ status: 401 }} />;
-  if (!me.admin) return <ErrorView error={{ status: 403 }} />;
+  if (!me.admin && !me.tickets) return <ErrorView error={{ status: 403 }} />;
   const item = (to, icon, label) => <NavLink to={to} className={({ isActive }) => `dash-link${isActive ? ' on' : ''}`}><Icon name={icon} />{label}</NavLink>;
   return (
     <div className="dash">
       <aside className="dash-nav">
         <div className="dash-title">{t('admin')}</div>
-        {item('/admin/modules', 'modules', t('modules'))}
+        {me.admin && item('/admin/modules', 'modules', t('modules'))}
+        {item('/admin/tickets', 'ticket', L('Tickets'))}
+        {me.admin && <>
         {item('/admin/store', 'store', t('store'))}
         {item('/admin/bot', 'bot', t('botLook'))}
         {item('/admin/appearance', 'palette', t('appearance'))}
@@ -35,10 +38,14 @@ export default function Admin() {
         {item('/admin/posts', 'news', names.news)}
         {item('/admin/pages', 'page', t('pages'))}
         {item('/admin/privacy', 'lock', t('privacy'))}
+        </>}
       </aside>
       <section className="dash-body">
         <Routes>
-          <Route index element={<Navigate to="modules" replace />} />
+          <Route index element={<Navigate to={me.admin ? 'modules' : 'tickets'} replace />} />
+          <Route path="tickets" element={<TicketList />} />
+          <Route path="tickets/:id" element={<Ticket back="/admin/tickets" />} />
+          {me.admin && <>
           <Route path="modules" element={<Modules />} />
           <Route path="store" element={<Store />} />
           <Route path="bot" element={<BotLook />} />
@@ -52,6 +59,7 @@ export default function Admin() {
           <Route path="embeds/:id" element={<EmbedEditor />} />
           <Route path="privacy" element={<PrivacyAdmin />} />
           <Route path="feeds" element={<Feeds />} />
+          </>}
         </Routes>
       </section>
     </div>
@@ -177,6 +185,8 @@ function ModuleTile({ gid, mod, meta, setMeta, onState }) {
     }
   };
   const submit = (e) => { e.preventDefault(); put(enabled, cfg); };
+  // A setup made channels and saved the settings itself.
+  const takeOver = (r) => { setMeta(r.meta); setSaved(r.config); setCfg(r.config); setEnabled(r.enabled); onState(r.enabled); setState('ok'); };
   // The switch saves the last settings that were saved, never a half-written form.
   const flip = async (v) => { setEnabled(v); onState(v); if (v && editable) setOpen(true); if (!(await put(v, saved))) { setEnabled(!v); onState(!v); } };
   const icon = (size) => <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICON[mod.name] ?? ICON_DEFAULT} /></svg>;
@@ -196,6 +206,8 @@ function ModuleTile({ gid, mod, meta, setMeta, onState }) {
         {dirty && <span className="mt-dirty">{L('Not saved')}</span>}
         {mod.installed && <span className="mt-src">v{mod.version ?? '1'}</span>}
         {toggle}
+        {/* A card with nothing to open keeps the room of the arrow, so every switch is in line. */}
+        {!editable && <span className="mt-chev" aria-hidden="true" />}
         {editable && <button type="button" className="mt-chev" aria-expanded={open} aria-label={`${t('settings2')} ${L(mod.title)}`} onClick={() => setOpen(!open)}>›</button>}
       </div>
       {open && (
@@ -205,9 +217,10 @@ function ModuleTile({ gid, mod, meta, setMeta, onState }) {
           {hidden.map((h) => <div className="mod-note" key={h.name + h.module}><span>{h.by === mod.name
             ? L('Your /{name} replaces the /{name} of the module "{module}". Rename yours to get both.', { name: h.name, module: h.module })
             : L('/{name} does not show: "{by}" uses the same name.', { name: h.name, by: h.by })}</span></div>)}
-          {mod.name === 'logging' && <LogSetup gid={gid} mod={mod} cfg={cfg} meta={meta} dirty={dirty} onDone={(r) => { setMeta(r.meta); setSaved(r.config); setCfg(r.config); setEnabled(r.enabled); onState(r.enabled); setState('ok'); }} />}
-          <CreateEverything cfg={cfg} setCfg={setCfg} />
-          {mod.actions?.length > 0 && <Actions gid={gid} mod={mod} cfg={cfg} meta={meta} save={async () => { if (dirty && !(await put(enabled, cfg))) throw new Error(L('Fix the settings below first.')); }} />}
+          {mod.name === 'logging' && <LogSetup gid={gid} mod={mod} cfg={cfg} meta={meta} dirty={dirty} onDone={takeOver} />}
+          {/* A module with its own setup does more than make channels: one button is enough. */}
+          {!mod.actions?.some((a) => a.key === 'setup') && <CreateEverything cfg={cfg} setCfg={setCfg} />}
+          {mod.actions?.length > 0 && <Actions gid={gid} mod={mod} cfg={cfg} meta={meta} onDone={takeOver} save={async () => { if (dirty && !(await put(enabled, cfg))) throw new Error(L('Fix the settings below first.')); }} />}
           <div className={preview ? 'mt-split' : ''}>
             <form className="form mod-form" onSubmit={submit} noValidate>
               {mod.presets?.length > 0 && (
@@ -265,15 +278,15 @@ function LivePreview({ gid, mod, cfg, meta }) {
 }
 
 // Things an admin does from the panel instead of a slash command: post a panel, start a giveaway...
-function Actions({ gid, mod, cfg, meta, save }) {
+function Actions({ mod, ...rest }) {
   return (
     <div className="mt-actions">
-      {mod.actions.map((a) => <ActionBox key={a.key} gid={gid} mod={mod} a={a} cfg={cfg} meta={meta} save={save} />)}
+      {mod.actions.map((a) => <ActionBox key={a.key} mod={mod} a={a} {...rest} />)}
     </div>
   );
 }
 
-function ActionBox({ gid, mod, a, cfg, meta, save }) {
+function ActionBox({ gid, mod, a, cfg, meta, save, onDone }) {
   const { t, L } = useApp();
   const say = useSay();
   const posted = mod.posts?.find((p) => p.key === a.key);
@@ -285,6 +298,7 @@ function ActionBox({ gid, mod, a, cfg, meta, save }) {
     try {
       await save();
       const r = await api(`/admin/guilds/${gid}/modules/${mod.name}/actions/${a.key}`, { method: 'POST', body: { channelId, ...vals } });
+      if (r.saved) onDone(r);
       setState({ ok: r.message ?? (L('Done.')) });
     } catch (e) { setState({ err: e.data?.message ?? e.message ?? t('error') }); }
   };

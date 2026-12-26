@@ -6,6 +6,7 @@ import { inLocale, localeNow, localize, shared, speak, tr } from '../i18n.js';
 import { languages } from '../locales.js';
 import { prefsOf } from '../members.js';
 import { openConfig, sealConfig, unmaskConfig } from '../secrets.js';
+import { hooks } from './hooks.js';
 import welcome from './welcome.js';
 import autoroles from './autoroles.js';
 import levels from './levels.js';
@@ -151,14 +152,16 @@ async function onCommand(i) {
 }
 
 // Buttons, menus and forms: custom ids look like "<module>:<anything>" and go to that module.
+// In a private message there is no server: the id names it, "<module>:dm:<server>:<anything>", and direct() answers.
 async function onComponent(i) {
-  const [modName, ...args] = i.customId.split(':');
+  const [modName, ...rest] = i.customId.split(':');
   const mod = findModule(modName);
-  if (!mod?.interactions) return;
-  const state = getModule(i.guildId, mod);
-  if (!state.enabled) return;
+  const [guildId, args, handler] = i.guildId ? [i.guildId, rest, mod?.interactions] : [rest[1], rest.slice(2), rest[0] === 'dm' ? mod?.direct : null];
+  if (!handler || !isConfiguredGuild(guildId)) return;
+  const state = getModule(guildId, mod);
+  if (!state.enabled) return i.guildId ? undefined : i.reply({ content: inLocale(speak(i.locale) ?? undefined, () => tr('This module is turned off.')) }).catch(() => {});
   try {
-    await speakTo(mod, i, () => mod.interactions(i, { cfg: state.config, args }));
+    await speakTo(mod, i, () => handler(i, { cfg: state.config, args, guildId }));
   } catch (e) {
     console.warn(`[${mod.name}] interaction: ${e.message}`);
     await sorry(i);
@@ -186,11 +189,20 @@ export function attachModules() {
     });
   }
   listen(Events.InteractionCreate, (i) => {
-    if (!i.guildId || !isConfiguredGuild(i.guildId)) return;
+    if (!i.guildId) return i.isMessageComponent() || i.isModalSubmit() ? onComponent(i) : undefined;
+    if (!isConfiguredGuild(i.guildId)) return;
     if (i.isCommand() || i.isAutocomplete()) return onCommand(i);
     if (i.isMessageComponent() || i.isModalSubmit()) return onComponent(i);
   });
 }
+
+hooks.beforeBan = async (guild, user, reason) => {
+  for (const mod of modules) {
+    if (!mod.beforeBan) continue;
+    const state = getModule(guild.id, mod);
+    if (state.enabled) await runAsync(mod.beforeBan, { cfg: state.config, guildId: guild.id }, guild, user, reason).catch((e) => console.warn(`[${mod.name}] before a ban: ${e.message}`));
+  }
+};
 
 // Background jobs of modules: run every `every` ms for each guild where the module is on. `always` also runs where it is
 // off, to finish what was started (it gets `enabled`). A run that is still
@@ -278,8 +290,10 @@ export async function refreshPost(guildId, modName, slot, payload) {
 // ---- Panel actions -----------------------------------------------------------
 // A module can list `actions`: things an admin does from the panel instead of a slash command (post a panel, draw a winner...).
 // action = { key, label, help?, channel?: true, run({ cfg, guild, channel, body, publish }) }.
-// `publish(payload)` sends the message in the chosen channel, or edits the one it posted before, and remembers it.
-export async function runAction(guildId, mod, key, body = {}) {
+// `publish(payload, slot?, where?)` sends the message in the chosen channel, or edits the one it posted before, and
+// remembers it. `save(changes, on?)` changes the settings, under the same rules as the form, for an action that sets
+// things up; `on` turns the module on or off.
+export async function runAction(guildId, mod, key, body = {}, by = null) {
   const action = mod.actions?.find((a) => a.key === key);
   if (!action) throw Object.assign(new Error(tr('Unknown action')), { status: 404 });
   const guild = client.guilds.cache.get(guildId);
@@ -292,9 +306,17 @@ export async function runAction(guildId, mod, key, body = {}) {
     const me = guild.members.me;
     if (!channel.permissionsFor(me)?.has(['ViewChannel', 'SendMessages'])) throw Object.assign(new Error(tr('The bot cannot write in that channel.')), { status: 400 });
   }
-  const publish = (payload, slot = key) => publishPost(guildId, mod.name, slot, channel, payload);
-  const result = await action.run({ cfg: state.config, guild, guildId, channel, body, publish });
-  return { ok: true, ...(result ?? {}) };
+  const publish = (payload, slot = key, where = channel) => publishPost(guildId, mod.name, slot, where, payload);
+  let saved = false;
+  const save = (changes, on = getModule(guildId, mod).enabled) => {
+    const next = { ...getModule(guildId, mod).config, ...changes };
+    const role = by && forbiddenRole(guildId, mod, next, by);
+    if (role) throw Object.assign(new Error(tr('Your own role must be above "{name}" to use it here.', { name: role.name })), { status: 403 });
+    saved = true;
+    return saveModule(guildId, mod, on, next).config;
+  };
+  const result = await action.run({ cfg: state.config, guild, guildId, channel, body, publish, save });
+  return { ok: true, ...(result ?? {}), saved };
 }
 
 // Where each action of a module last posted, for the panel ("Posted in #support").

@@ -16,9 +16,9 @@ const TYPE = { channel: 'text', channels: 'text', voice: 'voice', voices: 'voice
 // Fields that point at what already exists, and two that a button of their module fills in its own way.
 const NEVER = /^(ignored|exempt|blocked|safe|bonus|boost|noXp|remove)|^(trap|quarantineRole)$/;
 const USUAL = [
-  [/^(log|logChannel)$/, { en: 'logs' }, { private: true }],
-  [/^alertChannel$/, { en: 'alerts' }, { private: true }],
-  [/^reportChannel$/, { en: 'reports' }, { private: true }],
+  [/^(log|logChannel)$/, { en: '{name} logs' }, { private: true, logs: true }],
+  [/^alertChannel$/, { en: '{name} alerts' }, { private: true, logs: true }],
+  [/^reportChannel$/, { en: 'reports' }, { private: true, logs: true }],
   [/^staffChannel$/, { en: 'staff' }, { private: true }],
   [/^reviewChannel$/, { en: 'applications' }, { private: true }],
   [/^resultChannel$/, { en: 'results' }, { readOnly: true }],
@@ -37,9 +37,9 @@ export function planOf(f, mod, say) {
   const type = TYPE[f.type];
   if (!type || !say || NEVER.test(f.key)) return null;
   const title = say(mod.title);
-  const [, name, how] = f.create ? [null, f.create.name, f.create] : USUAL.find(([key]) => key.test(f.key)) ?? [null, null, /\blog\b/i.test(f.label?.en) ? { private: true } : {}];
+  const [, name, how] = f.create ? [null, f.create.name, f.create] : USUAL.find(([key]) => key.test(f.key)) ?? [null, null, /\blog\b/i.test(f.label?.en) ? { private: true, logs: true } : {}];
   const called = name ? say(name, { name: title }) : type === 'role' ? '' : title;
-  return { type, name: type === 'text' ? called.toLowerCase().replace(/\s+/g, '-') : called, private: !!how?.private, readOnly: !!how?.readOnly };
+  return { type, name: type === 'text' ? called.toLowerCase().replace(/\s+/g, '-') : called, private: !!how?.private, readOnly: !!how?.readOnly, ...(how?.logs && { parentId: 'logs' }) };
 }
 const signOf = (p) => (p.type === 'role' ? '@' : p.type === 'text' ? '#' : '');
 
@@ -67,7 +67,7 @@ export function CreateButton({ plan, meta, onDone }) {
 function CreateForm({ plan, meta, onDone }) {
   const { L } = useApp();
   const create = useCreate();
-  const [d, setD] = useState({ ...plan, ...(plan.type === 'role' ? {} : { parentId: null }) });
+  const [d, setD] = useState({ ...plan, ...(plan.type === 'role' ? {} : { parentId: plan.parentId === 'logs' ? meta.logs ?? 'logs' : null }) });
   const [state, setState] = useState(null); // null, 'busy' or what went wrong
   const set = (k, v) => setD({ ...d, [k]: v });
   const go = async () => {
@@ -81,8 +81,8 @@ function CreateForm({ plan, meta, onDone }) {
       <label>{plan.type === 'role' ? L('Name of the role') : plan.type === 'category' ? L('Name of the category') : L('Name of the channel')}
         <input className="input" type="text" autoFocus maxLength={100} value={d.name} onChange={(e) => set('name', e.target.value)} />
       </label>
-      {plan.type !== 'role' && plan.type !== 'category' && meta.categories?.length > 0 && (
-        <label>{L('Category')}<select className="input" value={d.parentId ?? ''} onChange={(e) => set('parentId', e.target.value || null)}><option value="">{L('None')}</option>{meta.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+      {plan.type !== 'role' && plan.type !== 'category' && (meta.categories?.length > 0 || plan.parentId) && (
+        <label>{L('Category')}<select className="input" value={d.parentId ?? ''} onChange={(e) => set('parentId', e.target.value || null)}><option value="">{L('None')}</option>{plan.parentId === 'logs' && !meta.logs && <option value="logs">{L('Make a new LOGS category')}</option>}{meta.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
       )}
       {plan.type !== 'role' && <label className="check"><input type="checkbox" checked={d.private} onChange={(e) => set('private', e.target.checked)} /> {L('Only the staff sees it')}</label>}
       {plan.type === 'text' && !d.private && <label className="check"><input type="checkbox" checked={d.readOnly} onChange={(e) => set('readOnly', e.target.checked)} /> {L('Members read, only the bot writes')}</label>}

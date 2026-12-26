@@ -4,6 +4,7 @@ import { config } from '../config.js';
 import { client, guildSummary } from '../discord.js';
 import { siteSettings } from '../settings.js';
 import { avatarUrl } from '../auth.js';
+import { findModule } from '../modules/index.js';
 import { isOldDefaultPage, policy } from '../privacy.js';
 import { languages } from '../locales.js';
 import { inLanguage, langOf } from '../translations.js';
@@ -34,7 +35,9 @@ export default async function publicRoutes(app) {
   app.get('/api/me', async (req) => {
     if (!req.user) return { user: null, member: false, admin: false, adminGuilds: [] };
     const acc = await req.access();
-    return { user: { ...req.user, avatarUrl: avatarUrl(req.user) }, ...acc };
+    // Staff who answer tickets get that part of the dashboard without being an admin.
+    const tickets = !!findModule('tickets')?.desk?.guilds({ userId: req.user.id, adminOf: acc.adminGuilds }).length;
+    return { user: { ...req.user, avatarUrl: avatarUrl(req.user) }, ...acc, tickets };
   });
 
   app.get('/api/posts', async (req) => {

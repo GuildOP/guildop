@@ -11,14 +11,17 @@ export const devUser = (id) => Object.values(DEV_USERS).find((u) => u.id === id)
 export default async function authRoutes(app) {
   const limit = { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } };
 
+  // Back to the page they came from, such as a ticket. Only a path of this site.
+  const pathOf = (s) => (/^\/(?![/\\])[\w\-./~%]{0,300}$/.test(s ?? '') && !/^\/api\//.test(s) ? s : '/');
+
   app.get('/api/auth/login', limit, async (req, reply) => {
     const state = randomBytes(16).toString('base64url');
-    reply.setCookie(STATE, state, { ...cookieOpts, maxAge: 600 }).redirect(oauthUrl(state));
+    reply.setCookie(STATE, `${state}|${pathOf(req.query.next)}`, { ...cookieOpts, maxAge: 600 }).redirect(oauthUrl(state));
   });
 
   app.get('/api/auth/callback', limit, async (req, reply) => {
     const q = z.object({ code: z.string().max(200), state: z.string().max(100) }).safeParse(req.query);
-    const expected = req.cookies[STATE];
+    const [expected, next] = (req.cookies[STATE] ?? '').split('|');
     reply.clearCookie(STATE, clearOpts);
     if (!q.success || !expected || q.data.state !== expected) return reply.redirect('/?error=login');
     try {
@@ -28,7 +31,7 @@ export default async function authRoutes(app) {
       if (!acc.member && !acc.admin) return reply.redirect('/?error=not-member');
       // Only people who are let in are stored.
       upsertUser(u);
-      reply.setCookie(COOKIE, createSession(u.id), cookieOpts).redirect('/');
+      reply.setCookie(COOKIE, createSession(u.id), cookieOpts).redirect(pathOf(next));
     } catch (e) {
       req.log.warn(e.message);
       reply.redirect('/?error=login');

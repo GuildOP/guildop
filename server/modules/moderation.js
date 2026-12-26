@@ -6,6 +6,7 @@ import { durationText, parseDuration, suggestDurations } from '../duration.js';
 import { inLocale, shared, tr } from '../i18n.js';
 import { prefsOf } from '../members.js';
 import { v2 } from '../v2.js';
+import { hooks } from './hooks.js';
 
 const snowflake = z.string().regex(/^\d{17,20}$/);
 const now = () => Math.floor(Date.now() / 1000);
@@ -77,7 +78,10 @@ async function escalate(guild, cfg, member) {
   await tell(cfg, member.user, () => `⚡ **${guild.name}**: ${tr('{n} warnings', { n })} · ${step.action === 'timeout' ? until(nameOf('timeout'), seconds) : nameOf(step.action)}`);
   if (step.action === 'timeout') await member.timeout(seconds * 1000, why);
   else if (step.action === 'kick') await member.kick(why);
-  else await guild.members.ban(member, { reason: why });
+  else {
+    await hooks.beforeBan(guild, member.user, why);
+    await guild.members.ban(member, { reason: why });
+  }
   await record(guild, cfg, member.user, client.user, step.action, why, () => (step.action === 'timeout' ? ` (${durationText(seconds)})` : ''));
   return `${tr('{n} warnings', { n })} · ${step.action === 'timeout' ? until(nameOf('timeout'), seconds) : nameOf(step.action)}`;
 }
@@ -251,6 +255,7 @@ export default {
         await i.deferReply({ flags: 64 });
         const end = seconds ? now() + seconds : null;
         if (member) await tell(cfg, member.user, () => `🔨 ${tr('You were banned from')} **${i.guild.name}**: ${reason || '—'}${end ? `\n${tr('Until')} <t:${end}:f>` : ''}`);
+        if (member && !end) await hooks.beforeBan(i.guild, user, reason);
         await i.guild.members.ban(user, { reason: reason || undefined, deleteMessageSeconds: (i.options.getInteger('delete_days') ?? 0) * 86400 });
         run('DELETE FROM temp_bans WHERE guild_id = ? AND user_id = ?', i.guildId, user.id);
         if (end) run('INSERT INTO temp_bans (guild_id, user_id, until) VALUES (?, ?, ?)', i.guildId, user.id, end);

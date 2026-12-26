@@ -7,7 +7,8 @@ import { config } from './config.js';
 import { all, execSchema, get, run, tx } from './db.js';
 import { client } from './discord.js';
 import { fill, shared, tr } from './i18n.js';
-import { forgetStates, modules, publishPost, refreshPost } from './modules/index.js';
+import { findModule, forgetStates, getModule, modules, publishPost, refreshPost } from './modules/index.js';
+import { makeLog } from './modules/logging.js';
 import { now } from './util.js';
 import { registerUserData } from './privacy.js';
 import { checkUrl, json, request } from './safe-fetch.js';
@@ -20,6 +21,10 @@ export const loadErrors = [];
 // What an installed module may use. Modules never import GuildOP files directly, so they keep working across updates.
 const api = (name) => ({
   z, discord, client, tr, fill, now, v2,
+  // What came after 1.8, to look for before using it: 'dm' (direct), 'save' (actions), 'beforeBan', 'transcripts'.
+  can: ['dm', 'save', 'beforeBan', 'desk'],
+  // A private log channel in the category of the logs, found again by its name: logChannel(guild, name, roles that read).
+  logChannel: (guild, name, roles) => makeLog(guild, getModule(guild.id, findModule('logging')).config, name, roles),
   // shared(fn): fn builds a message for a whole channel, so it uses the language of the site. See memberLanguage.
   shared,
   // http.json(url, options) and http.request(url, options): the only safe way to call the internet (see safe-fetch.js).

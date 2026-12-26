@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { mainAdminGuard } from '../guards.js';
-import { catalog, install, installedOnDisk, installedVersion, uninstall, validName } from '../installer.js';
+import { catalog, install, installedOnDisk, installedVersion, newer, uninstall, validName } from '../installer.js';
 import { loadErrors } from '../installed.js';
 import { modules } from '../modules/index.js';
 import { restartBot } from '../bot.js';
@@ -26,7 +26,7 @@ export default async function storeRoutes(app) {
     // What the next restart changes for a module.
     const pending = (n) => (onDisk.has(n) ? (!running.has(n) ? 'add' : running.get(n) !== installedVersion(n) ? 'update' : null) : running.has(n) ? 'remove' : null);
     return {
-      items: items.map((m) => ({ ...m, installed: onDisk.has(m.name), active: running.has(m.name), pending: pending(m.name), update: onDisk.has(m.name) && installedVersion(m.name) !== m.version })),
+      items: items.map((m) => ({ ...m, installed: onDisk.has(m.name), active: running.has(m.name), pending: pending(m.name), update: onDisk.has(m.name) && newer(m.version, installedVersion(m.name)) })),
       errors: loadErrors,
       restartNeeded: restartNeeded(),
       canRestart: true,

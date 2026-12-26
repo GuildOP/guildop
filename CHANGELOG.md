@@ -10,6 +10,11 @@ After the update, run `npm install` and `npm run build`. The bot asks for a few 
 - **Moderation**: `/unban`, `/untimeout`, `/purge`, `/slowmode`, `/lock`, `/unlock`, `/note`, `/nick`, `/case`, right-click Warn and History, temporary bans, automatic sanctions after a number of warnings, and ready-made reasons. `/timeout` takes a length like `1h30` instead of minutes.
 - `/xp` to give, remove or set XP.
 - **Logging**: one channel for each of the 12 types of log. The setup asks for the category, who can read and which channels to make, and you can pick your own channels. Changed permissions are named, and a `/ban`, `/kick` or `/timeout` shows the moderator in place of the bot. Your settings stay as they are.
+- **Tickets**: one button makes the category, the channel with its panel and a private log. **Dashboard, Tickets** lists the open tickets, the closed ones and the transcripts: read them live, answer, change the type, the priority or who handles them, write staff notes, close and restore. Staff who are not admins get this page too, and nothing else. Transcripts are kept 30, 60, 90 or 365 days or forever, and the member gets the link by private message. `/ticket` opens private threads under the panel, and the staff sees them without being pinged.
+- **Verification**: one button makes the channel and the roles, and newcomers see nothing else until they verify. Members who are already here keep everything. New check: a random code to copy.
+- **Anti-raid**: one alert that stays up to date, a button to ban a whole wave, points for suspicious accounts, and `/lockdown` to close the server and open it again with the same rules.
+- **Ban appeals**: `/ban` can offer the appeal by private message, without a second server. Votes can have a time limit, a vote can be taken back, and one button lifts a ban made by mistake.
+- The **Create** buttons put every log channel in the category of the logs, each with its own name.
 - **Auto roles** can wait until the member accepts the rules of the server.
 - Fixed: a temporary ban that could not end held back the next ones, and temporary bans did not end while Moderation was off. `/unlock` left the rule made for the bot in the channel.
 - **Languages**: the bot answers each member in the language of their Discord, or the one they pick with `/settings`. Messages for everyone stay in the language of the site.
@@ -20,8 +25,10 @@ After the update, run `npm install` and `npm run build`. The bot asks for a few 
 - **Admin is now called Dashboard**, with a new icon.
 - Fixed: tables in the guides were crushed on small screens, some pages were wider than a phone, and the menu now folds behind a button when its words do not fit.
 - **Accessibility**: high contrast, bigger text, letters for dyslexia and no animation on the website; image descriptions and optional simple text (no bars made of symbols) in Discord.
-- **Module API**: `shared`, `v2.form`, `v2.answers`, `v2.fold`, `v2.more`, `v2.bar`, image descriptions, `preview`, `previews`, `presets`, `memberLanguage`, field types `emoji` and `image`, `unit` and `suggest`. Older modules keep working.
+- **Module API**: `shared`, `v2.form`, `v2.answers`, `v2.fold`, `v2.more`, `v2.bar`, image descriptions, `preview`, `previews`, `presets`, `memberLanguage`, field types `emoji` and `image`, `unit` and `suggest`, `can`, `logChannel`, `direct`, `beforeBan`, `desk` and `save` in actions. Older modules keep working.
 - Fixed: a custom command with the name of a module's command disappeared without a word. Yours now wins and the panel tells you.
+- Signing in brings you back to the page you came from.
+- Fixed: the store offered an older version as an update when the installed module was ahead of it.
 - **Look of the website**: buttons, switches, the admin menu and the save bar have the shape and colors of the ones in Discord.
 - discord.js 14.29.
 

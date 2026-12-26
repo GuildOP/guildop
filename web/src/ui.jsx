@@ -65,7 +65,7 @@ export function Pager({ page, pages, onChange }) {
 // Signing in goes through Discord and comes back to the home page: the language is remembered for the way back.
 export function SignIn() {
   const { t, locale, pickLanguage, site } = useApp();
-  return <a className="btn primary" href="/api/auth/login" onClick={() => { if (locale !== site.settings.locale && !localStorage.getItem('lang')) pickLanguage(locale); }}>{t('signIn')}</a>;
+  return <a className="btn primary" href={`/api/auth/login?next=${encodeURIComponent(location.pathname)}`} onClick={() => { if (locale !== site.settings.locale && !localStorage.getItem('lang')) pickLanguage(locale); }}>{t('signIn')}</a>;
 }
 
 // A button that opens a small box: closes on an outside click or Escape.

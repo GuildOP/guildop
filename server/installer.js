@@ -62,6 +62,12 @@ export function uninstall(name) {
   rmSync(join(MODULES_DIR, name), { recursive: true, force: true });
 }
 
+// Whether version a comes after b. A module on disk can be ahead of the store: an update must never take it back.
+export function newer(a, b) {
+  const [x, y] = [a, b].map((v) => String(v ?? '').split('.').map((n) => parseInt(n, 10) || 0));
+  for (let n = 0; n < 3; n++) if ((x[n] ?? 0) !== (y[n] ?? 0)) return (x[n] ?? 0) > (y[n] ?? 0);
+  return false;
+}
 export const installedVersion = (name) => { try { return readManifest(join(MODULES_DIR, name)).version; } catch { return null; } };
 export const installedOnDisk = () =>
   existsSync(MODULES_DIR) ? readdirSync(MODULES_DIR, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name) : [];

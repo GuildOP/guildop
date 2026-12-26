@@ -40,6 +40,10 @@
     <td><img src="docs/screenshots/mobile.png" alt="On a phone" height="260"><br><sub><b>On a phone</b></sub></td>
   </tr>
   <tr>
+    <td width="50%"><img src="docs/screenshots/ticket.png" alt="A ticket in the dashboard"><br><sub><b>Tickets</b> answered from the dashboard</sub></td>
+    <td width="50%"><img src="docs/screenshots/module-sheet.png" alt="Settings of a module"><br><sub><b>Settings</b> with a live Discord preview</sub></td>
+  </tr>
+  <tr>
     <td width="50%"><img src="docs/screenshots/embed-editor.png" alt="Embed editor"><br><sub><b>Embed editor</b> with live preview</sub></td>
     <td width="50%"><img src="docs/screenshots/profile.png" alt="Member profile"><br><sub><b>Member profile</b> with level and links</sub></td>
   </tr>

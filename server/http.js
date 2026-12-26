@@ -20,6 +20,7 @@ import docsRoutes from './routes/docs.js';
 import githubRoutes from './routes/github.js';
 import adminRoutes from './routes/admin.js';
 import privacyRoutes from './routes/privacy.js';
+import ticketRoutes from './routes/tickets.js';
 import { baseOf, pageWriter, robots, sitemap, splitPath } from './seo.js';
 
 const CSP = "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'";
@@ -63,7 +64,7 @@ export async function buildApp() {
     reply.code(500).send({ error: 'server' });
   });
 
-  for (const r of [publicRoutes, authRoutes, accountRoutes, memberRoutes, staffRoutes, feedRoutes, embedRoutes, storeRoutes, docsRoutes, githubRoutes, adminRoutes, privacyRoutes]) await app.register(r);
+  for (const r of [publicRoutes, authRoutes, accountRoutes, memberRoutes, staffRoutes, feedRoutes, embedRoutes, storeRoutes, docsRoutes, githubRoutes, adminRoutes, privacyRoutes, ticketRoutes]) await app.register(r);
 
   const dist = resolve(ROOT, 'web/dist');
   if (existsSync(dist)) {

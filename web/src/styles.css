@@ -550,6 +550,21 @@ html[data-theme='light'] .fam-guard { --fam: #14713e; } html[data-theme='light']
 .mt-item-name .dp-emoji { vertical-align: -4px; }
 @media (min-width: 1180px) { .mt-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); gap: 22px; align-items: start; } .lp { position: sticky; top: 76px; max-height: calc(100vh - 100px); overflow-y: auto; } }
 .lp { margin-top: 14px; padding: 14px; background: #313338; border: 1px solid var(--line); border-radius: 10px; color: #dbdee1; min-width: 0; } .lp h4 { margin: 0 0 4px; font-size: .84rem; color: #b5bac1; }
+.transcript { position: static; max-height: 70vh; overflow-y: auto; margin-top: 0; } .transcript .dc-msg + .dc-msg { margin-top: 16px; } .transcript time { margin-left: 6px; font-size: .75rem; color: #b5bac1; } .transcript a { color: #00a8fc; }
+/* Tickets */
+.tk-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.tk-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 8px; } .tk-row:hover { background: var(--hover); text-decoration: none; }
+.tk-row .avatar { flex: none; border-radius: 50%; } .tk-who { min-width: 0; } .tk-who strong, .tk-who small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tk-who small, .tk-extra { color: var(--muted); font-size: .84rem; }
+.tk-extra { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 4px 14px; margin-left: auto; } .tk-none { padding: 40px 0; text-align: center; }
+.tk-back { display: inline-block; margin-bottom: 10px; } .tk-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; } .tk-head h1 { margin: 0; font-size: 1.4rem; overflow-wrap: anywhere; }
+.tk-state { padding: 2px 10px; border-radius: 99px; font-size: .78rem; font-weight: 600; background: var(--btn-grey); color: var(--btn-text); } .tk-state.open { background: var(--btn-green); color: #fff; }
+.tk-page { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 20px; align-items: start; } @media (max-width: 1100px) { .tk-page { grid-template-columns: minmax(0, 1fr); } }
+.tk-write { display: flex; gap: 10px; align-items: flex-end; margin-top: 12px; } .tk-write textarea, .tk-edit textarea, .tk-side textarea { flex: 1; width: 100%; min-width: 0; resize: vertical; }
+.tk-tools { display: inline-flex; gap: 10px; } .tk-tools button, .tk-note button { padding: 2px 0; border: 0; background: none; color: #00a8fc; font-size: .78rem; } .tk-tools button:hover, .tk-note button:hover { text-decoration: underline; }
+.tk-side { display: flex; flex-direction: column; gap: 14px; } .tk-side section { padding: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; min-width: 0; } .tk-side h2, .dash-body .tk-side h2 { margin: 0 0 10px; font: 700 .95rem var(--font); letter-spacing: 0; text-transform: none; } .dash-body .tk-side h2::before { content: none; }
+.tk-side dl { margin: 0; display: flex; flex-direction: column; gap: 8px; } .tk-side dt { color: var(--muted); font-size: .78rem; } .tk-side dd { margin: 0; overflow-wrap: anywhere; } .tk-user { display: inline-flex; align-items: center; gap: 6px; } .tk-user .avatar { border-radius: 50%; }
+.tk-form, .tk-side form { display: flex; flex-direction: column; gap: 10px; } .tk-form { margin-top: 14px; } .tk-form label { display: flex; flex-direction: column; gap: 4px; font-size: .82rem; color: var(--muted); } .tk-side form > .btn { align-self: flex-start; }
+.tk-side p { margin: 0 0 10px; } .tk-note { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); } .tk-note small { display: flex; flex-wrap: wrap; gap: 4px 10px; } .tk-note p { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; } .tk-past { margin: 0; padding: 0; list-style: none; } .tk-past li { padding: 3px 0; }
 .dp-label { margin: 14px 0 8px; font-size: .78rem; font-weight: 600; color: #b5bac1; } .dp-note { margin: 0; font-size: .86rem; color: #b5bac1; }
 .dp-text { overflow-wrap: anywhere; line-height: 1.4; } .dp-h1 { font-size: 1.4rem; font-weight: 800; color: #f2f3f5; } .dp-h2 { font-size: 1.18rem; font-weight: 700; color: #f2f3f5; } .dp-h3 { font-size: 1.02rem; font-weight: 700; color: #f2f3f5; } .dp-small { font-size: .78rem; color: #b5bac1; }
 .dp-text blockquote { margin: 0; padding-left: 10px; border-left: 4px solid #4e5058; } .dp-li { padding-left: 16px; } .dp-li::before { content: '•'; margin: 0 8px 0 -14px; } .dp-text code, .dp-text pre { background: #1e1f22; border-radius: 4px; padding: 1px 5px; font-size: .86em; } .dp-text pre { padding: 8px; white-space: pre-wrap; margin: 4px 0; }
@@ -571,7 +586,7 @@ html[data-contrast='high'] .btn, html[data-contrast='high'] .var { border: 2px s
 html[data-motion='less'] *, html[data-motion='less'] *::before, html[data-motion='less'] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 @media (forced-colors: active) { .hw i, .choice.on, .seg button.on, .mt-tabs button.on { outline: 2px solid Highlight; } }
 .comfort { padding: 8px 12px; display: grid; gap: 12px; min-width: 250px; } .comfort fieldset { border: 0; margin: 0; padding: 0; } .comfort legend { font-size: .82rem; font-weight: 600; color: var(--muted); padding: 0 0 4px; } .comfort label { display: flex; gap: 8px; align-items: center; padding: 5px 0; cursor: pointer; font-size: .92rem; } .comfort input { width: 17px; height: 17px; accent-color: var(--accent); }
-.mt-bar .seg button { width: auto; min-width: 34px; padding: 0 11px; }
+.mt-bar .seg button { width: auto; min-width: 34px; padding: 0 11px; } .mt-bar .seg button:has(em) { display: inline-flex; align-items: center; gap: 6px; } .mt-bar .seg em { font-style: normal; font-size: .76rem; opacity: .8; }
 html[data-letters='easy'] .dash-link, html[data-letters='easy'] .dash-title, html[data-letters='easy'] .mt-group h3, html[data-letters='easy'] .mod-read { letter-spacing: 0; text-transform: none; }
 
 /* Languages, small screens */

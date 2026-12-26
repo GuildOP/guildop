@@ -37,6 +37,7 @@ function describe(path, lang) {
   const page = (title, more = {}) => ({ title: `${title} · ${s.name}`, heading: title, description: about, locales, index: true, status: 200, type: 'website', ...more });
   const gone = page(words.notFound, { index: false, status: 404 });
   const [, area = '', slug, deeper] = path.replace(/\/+$/, '').split('/').map((x) => { try { return decodeURIComponent(x); } catch { return x; } });
+  if (area === 't' && slug && deeper) return page(s.name, { index: false }); // a kept conversation: private
   if (deeper !== undefined && area !== 'admin') return gone;
   switch (area) {
     case '': return page(s.name, { title: s.tagline ? `${s.name} · ${s.tagline}` : s.name });

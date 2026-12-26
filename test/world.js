@@ -147,7 +147,7 @@ const interaction = (uid, more) => ({
 });
 const TARGET = '600000000000000001';
 const settle = async () => { for (let n = 0; n < 12; n++) await new Promise((r) => setImmediate(r)); };
-async function fire(payload) {
+export async function fire(payload) {
   const from = calls.length;
   client.actions.InteractionCreate.handle(payload);
   await settle();

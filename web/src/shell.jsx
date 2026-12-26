@@ -12,6 +12,7 @@ import Profile from './pages/profile.jsx';
 // Most visitors never open these: they load when needed.
 const Docs = lazy(() => import('./pages/docs.jsx'));
 const Admin = lazy(() => import('./pages/admin.jsx'));
+const TicketPage = lazy(() => import('./pages/tickets.jsx'));
 
 const MODES = [['dark', 'moon', 'modeDark'], ['semi', 'half', 'modeSemi'], ['light', 'sun', 'modeLight']];
 
@@ -85,6 +86,7 @@ function Pages() {
       <Route path="/members/:id" element={<Member />} />
       <Route path="/leaderboard" element={<Leaderboard />} />
       <Route path="/me" element={<Profile />} />
+      <Route path="/t/tickets/:id" element={<TicketPage />} />
       <Route path="/admin/*" element={<Admin />} />
       <Route path="*" element={<NotFound />} />
     </Routes></Suspense>
@@ -132,7 +134,7 @@ function UserArea() {
       <ThemeSwitch />
       <Comfort />
       <LanguageMenu />
-      {me.admin && <Link to="/admin" className="btn admin-btn"><Icon name="dashboard" /> {t('admin')}</Link>}
+      {(me.admin || me.tickets) && <Link to="/admin" className="btn admin-btn"><Icon name="dashboard" /> {t('admin')}</Link>}
       {me.user ? (
         <Dropdown className="user-dd" align="right" label={<><Avatar src={me.user.avatarUrl} size={26} /><span className="uname">{me.user.username}</span></>}>
           <Link to="/me" role="menuitem">{t('settings')}</Link>
@@ -195,7 +197,7 @@ function TopShell() {
           <UserArea />
           <button className="burger" onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open}><Icon name="menu" size={20} /></button>
         </div>
-        {folded && open && <nav className="mobile-nav">{links.all.map(item)}{me.admin && <NavLink to="/admin" className="navlink"><Icon name="dashboard" /> {t('admin')}</NavLink>}<div className="mobile-tools"><ThemeSwitch /><Comfort /><LanguageMenu /></div></nav>}
+        {folded && open && <nav className="mobile-nav">{links.all.map(item)}{(me.admin || me.tickets) && <NavLink to="/admin" className="navlink"><Icon name="dashboard" /> {t('admin')}</NavLink>}<div className="mobile-tools"><ThemeSwitch /><Comfort /><LanguageMenu /></div></nav>}
       </header>
       <main className="main" id="main" tabIndex={-1}><Pages /></main>
       <Footer />
@@ -215,7 +217,7 @@ function SideShell() {
         <Link to="/" className="rail-item active" title={site.settings.name}>
           {site.guild.icon ? <img src={site.guild.icon} alt="" /> : <span>{site.settings.name.slice(0, 2)}</span>}
         </Link>
-        {me.admin && <><hr /><Link to="/admin" className="rail-item gear" title={t('admin')} aria-label={t('admin')}><Icon name="dashboard" size={24} /></Link></>}
+        {(me.admin || me.tickets) && <><hr /><Link to="/admin" className="rail-item gear" title={t('admin')} aria-label={t('admin')}><Icon name="dashboard" size={24} /></Link></>}
       </nav>
       <aside className="side">
         <Link to="/" className="side-head" style={site.guild.banner ? { backgroundImage: `linear-gradient(transparent 30%, var(--side)), url(${site.guild.banner})` } : undefined}><strong>{site.settings.name}</strong></Link>
