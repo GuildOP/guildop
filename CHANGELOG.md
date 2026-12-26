@@ -7,6 +7,7 @@
 - **Pages have a builder**: banner, cards with prices, buttons, pictures, questions and answers, video, highlighted note and Discord invite, with a preview. **Kits** give a whole page to start from: merch store, all our links, partners, join the team, event, support us. Pages you already wrote stay as they are.
 - **A menu entry can open another website**, like your store.
 - **The guides of GuildOP are no longer on your site**: it is the site of your server. Read them at https://guildop.xyz/docs. To keep them, set `SHOW_DOCS=1` in `.env`.
+- **GitHub in Discord**: a commit pushed to two branches is posted once.
 - `/api/health` says if the site and the bot are online, and which version runs.
 
 ## 1.9.1

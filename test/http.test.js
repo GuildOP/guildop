@@ -82,6 +82,32 @@ test('the GitHub webhook needs a valid signature', async () => {
   assert.ok((await send(`sha256=${createHmac('sha256', 'testsecret').update(payload).digest('hex')}`)).statusCode < 300);
 });
 
+test('a commit pushed to two branches is posted once', async () => {
+  const { config } = await import('../server/config.js');
+  const { rest } = await import('../server/discord.js');
+  const before = [rest.post, config.GITHUB_CHANGELOG_CHANNEL_ID];
+  const sent = [];
+  let down = false;
+  rest.post = async (_, { body }) => { if (down) throw new Error('down'); sent.push(body.embeds[0].title); };
+  config.GITHUB_CHANGELOG_CHANNEL_ID = '1';
+  const push = (branch, ...ids) => {
+    const payload = JSON.stringify({ ref: `refs/heads/${branch}`, compare: 'https://x.test', repository: { full_name: 'a/b' }, commits: ids.map((id) => ({ id, message: id, url: 'https://x.test', timestamp: '2026-01-01T00:00:00Z', distinct: false })) });
+    return app.inject({ method: 'POST', url: '/api/github/webhook', payload, headers: { 'content-type': 'application/json', 'x-github-event': 'push', 'x-hub-signature-256': `sha256=${createHmac('sha256', 'testsecret').update(payload).digest('hex')}` } });
+  };
+  try {
+    await Promise.all([push('test', 'aaaaaaaa'), push('main', 'aaaaaaaa')]);
+    assert.equal(sent.length, 1);
+    await push('main', 'aaaaaaaa', 'bbbbbbbb');
+    assert.equal(sent.length, 2);
+    assert.match(sent[1], /1 commit$/, 'only the new one');
+    down = true;
+    assert.equal((await push('main', 'cccccccc')).statusCode, 500);
+    down = false;
+    await push('main', 'cccccccc');
+    assert.equal(sent.length, 3, 'a post that failed can be sent again');
+  } finally { [rest.post, config.GITHUB_CHANGELOG_CHANNEL_ID] = before; }
+});
+
 test('modules cannot be sent to the inside network', async () => {
   const { checkUrl, request } = await import('../server/safe-fetch.js');
   for (const u of ['http://127.0.0.1/', 'http://localhost:3000', 'http://[::1]/', 'http://169.254.169.254/latest/meta-data', 'http://10.0.0.1', 'http://192.168.1.1', 'http://2130706433/', 'http://0x7f.1/', 'http://[::ffff:127.0.0.1]/', 'file:///etc/passwd', 'http://user:pw@example.com', 'http://metadata.internal']) assert.throws(() => checkUrl(u), u);

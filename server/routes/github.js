@@ -3,6 +3,12 @@ import { Routes } from 'discord.js';
 import { config } from '../config.js';
 import { rest } from '../discord.js';
 import { renderEvent } from '../github.js';
+import { getSetting, setSetting } from '../settings.js';
+
+// The commits already posted. The same commit pushed to a second branch, or merged later, is not news.
+// (GitHub's own "distinct" flag is false on both sides when two branches are pushed together.)
+const KEEP = 500;
+const posted = () => getSetting('githubPosted') ?? [];
 
 // POST /api/github/webhook. GitHub signs the exact bytes with GITHUB_WEBHOOK_SECRET, so the raw body is kept.
 export default async function githubRoutes(app) {
@@ -27,11 +33,20 @@ export default async function githubRoutes(app) {
     const event = req.headers['x-github-event'];
     if (event === 'ping') return { ok: true };
 
-    const out = renderEvent(event, req.body);
+    const commits = event === 'push' ? (req.body.commits ?? []).filter((c) => !posted().includes(c.id)) : [];
+    const out = renderEvent(event, event === 'push' ? { ...req.body, commits } : req.body);
     if (!out) return reply.code(204).send();
     const channel = out.target === 'releases' ? config.GITHUB_RELEASES_CHANNEL_ID || config.GITHUB_CHANGELOG_CHANNEL_ID : config.GITHUB_CHANGELOG_CHANNEL_ID;
     if (!channel) return reply.code(204).send();
-    await rest.post(Routes.channelMessages(channel), { body: out.body });
+    // Noted before posting: the other branch arrives within a second. Taken back if Discord refuses, so GitHub can send it again.
+    const ids = commits.map((c) => c.id);
+    setSetting('githubPosted', [...posted(), ...ids].slice(-KEEP));
+    try {
+      await rest.post(Routes.channelMessages(channel), { body: out.body });
+    } catch (err) {
+      setSetting('githubPosted', posted().filter((id) => !ids.includes(id)));
+      throw err;
+    }
     return { ok: true };
   });
 }
