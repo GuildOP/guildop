@@ -8,7 +8,7 @@ Each feature is a module you can turn on or off and configure with a form. Chann
 
 The channel or role does not exist yet? **Create** next to a list makes it on your server and picks it for you. **Create everything** at the top of a module makes all the channels and roles that module still needs, and shows you the list first. Channels meant for the staff are private.
 
-**Suggestions** under a message field gives you ready-made texts, in the language of your site. Pick one, then change what you want.
+**Text suggestions** under a message field gives you ready-made texts, in the language of your site. Pick one, then change what you want.
 
 ## Module store
 

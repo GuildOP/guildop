@@ -40,15 +40,15 @@ Ouvre **Tableau de bord, Boutique**. Le catalogue vient du dépôt public [guild
 | Module | Ce qu'il fait |
 | --- | --- |
 | Anti-nuke | Arrête un compte administrateur qui se met à supprimer des salons ou des rôles, ou à bannir en série. |
-| Anti-raid | Détecte les vagues de nouveaux comptes et les mentions de masse, met les invitations en pause et agit sur les raiders. |
-| Appels de bannissement | Les personnes bannies envoient un appel, le staff vote, et le bannissement est levé quand assez de votes disent oui. |
+| Anti-raid | Détecte les vagues d'arrivées, les comptes suspects et les mentions de masse. Met les invitations en pause, bannit toute une vague en un bouton et peut verrouiller le serveur. |
+| Appels de bannissement | Les personnes bannies font appel depuis un message privé ou un panneau, le staff vote, et le bannissement est levé quand assez de votes disent oui ou à la fin du délai. |
 | AutoMod | Supprime les messages avec mots bloqués, invitations, liens, trop de mentions, majuscules ou émojis, répétitions ou pourriel, et peut mettre le membre en sourdine. |
 | AutoMod de Discord | Configure l'AutoMod de Discord : les mauvais messages sont arrêtés avant que quelqu'un les voie, même quand le bot est éteint. |
 | Pot de miel | Un salon piège : les bots de pourriel et les comptes volés qui y écrivent sont retirés aussitôt. |
 | Journaux | Journalise messages, membres, rôles, salons, bannissements, vocal et fils dans un salon. |
 | Sauvegarde des rôles | Sauvegarde chaque rôle et qui le porte, chaque jour, et les ramène après un accident ou une attaque. |
 | Actions de rôle | Permet à des membres du staff de donner ou retirer des rôles précis, sans la permission Gérer les rôles. |
-| Vérification | Un panneau de vérification en un clic ou avec un petit calcul, âge de compte minimum, journal et expulsion facultative des non-vérifiés. |
+| Vérification | Les nouveaux ne voient qu'un salon avant de se vérifier, en un clic, avec un petit calcul ou un code. Installation complète en un bouton, âge de compte minimum, journal et expulsion facultative des non-vérifiés. |
 | Filtre de mots | Retire les messages qui contiennent des mots interdits. Voit à travers les accents, le l33t et les caractères invisibles. |
 
 ### Communauté
@@ -73,7 +73,7 @@ Ouvre **Tableau de bord, Boutique**. Le catalogue vient du dépôt public [guild
 | Module | Ce qu'il fait |
 | --- | --- |
 | Formulaires | Candidatures et formulaires : texte, choix, menus, cases à cocher, membres et fichiers. Le staff accepte ou refuse avec un bouton, les rôles suivent. |
-| Tickets | Tickets dans des salons ou des fils privés : types avec leurs questions, prise en charge, priorité, transcriptions et fermeture automatique. |
+| Tickets | Tickets dans des salons ou des fils privés : types avec leurs questions, prise en charge, priorité, réponses et transcriptions sur le site, restauration et fermeture automatique. |
 | Soutien vocal | Une salle d'attente appelle le staff, qui amène la personne dans une salle libre avec un bouton. |
 
 ### Outils

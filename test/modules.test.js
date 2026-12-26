@@ -1,6 +1,6 @@
 // Every module, built in and installed, on the pretend Discord of world.js: does it load, are its settings coherent,
 // and does every command, button, menu and form answer? Needs the guildop-modules repository next to this one.
-import { cpSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -469,6 +469,20 @@ test('a deleted role is announced, with the backup that has it', has('rolebackup
 test('an invite never gives a staff role', has('invites'), async () => {
   set('invites', {});
   await assert.rejects(runAction(G, mod('invites'), 'create', { channelId: TEXT, roles: [R_ADMIN], days: 7, uses: 0 }), /staff permissions/);
+});
+
+test('modules of the store speak every language, with the same variables', { skip: !names.length }, () => {
+  const holes = (s) => (s.match(/\{\w+\}/g) ?? []).sort().join(' ');
+  for (const n of names) {
+    const own = JSON.parse(readFileSync(join(SOURCE, n, 'locales.json'), 'utf8'));
+    const { title } = JSON.parse(readFileSync(join(SOURCE, n, 'module.json'), 'utf8'));
+    for (const c of languages.keys()) {
+      if (c === 'en' || c === 'fr') continue;
+      if (!own[c]?.[title.en]) problems.push(`${n}: no name in ${c}`);
+      for (const [en, said] of Object.entries(own[c] ?? {})) if (holes(en) !== holes(said)) problems.push(`${n} in ${c}: ${en} -> ${said}`);
+    }
+  }
+  report();
 });
 
 test('ready-made texts fit their field, in every language', async () => {

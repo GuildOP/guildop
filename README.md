@@ -32,7 +32,7 @@
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/docs.png" alt="Built-in documentation"><br><sub><b>Built-in docs</b> in English and French</sub></td>
+    <td width="50%"><img src="docs/screenshots/docs.png" alt="Built-in documentation"><br><sub><b>Built-in docs</b> in 15 languages</sub></td>
     <td width="50%"><img src="docs/screenshots/admin-store.png" alt="Module store"><br><sub><b>Module store</b> with one-click install</sub></td>
   </tr>
   <tr>
@@ -55,7 +55,7 @@
 
 ## Documentation
 
-The docs are part of the app: open **Docs** on your own site, in English and French. The same pages are in [docs/site](docs/site): getting started, the dashboard, commands, modules, GitHub in Discord, settings and troubleshooting.
+The docs are part of the app: open **Docs** on your own site, in 15 languages. The same pages are in [docs/site](docs/site): getting started, the dashboard, commands, modules, GitHub in Discord, settings and troubleshooting.
 
 ## Install
 

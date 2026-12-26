@@ -40,15 +40,15 @@ Open **Dashboard, Module store**. The catalog comes from the public repository [
 | Module | What it does |
 | --- | --- |
 | Anti-nuke | Stops an admin account that suddenly deletes channels or roles, or bans people in series. |
-| Anti-raid | Detects waves of new accounts and mass mentions, pauses invites and acts on the raiders. |
-| Ban appeals | Banned people send one appeal, the staff votes, and the ban is lifted when enough say yes. |
+| Anti-raid | Detects waves of arrivals, suspicious accounts and mass mentions. Pauses invites, bans a whole wave in one press and can lock the server. |
+| Ban appeals | Banned people appeal from a private message or a panel, the staff votes, and the ban is lifted when enough say yes or when the time is up. |
 | AutoMod | Deletes messages with blocked words, invites, links, too many mentions, capitals or emojis, repeats or spam, and can time the member out. |
 | Discord AutoMod | Sets up Discord's own AutoMod: bad messages are stopped before anyone sees them, even when the bot is off. |
 | Honeypot | A trap channel: spam bots and stolen accounts that write in it are removed at once. |
 | Logs | Logs messages, members, roles, channels, bans, voice and threads in one channel. |
 | Role backup | Saves every role and who has it, each day, and brings them back after an accident or an attack. |
 | Role actions | Lets chosen staff give or remove precise roles, without the Manage Roles permission. |
-| Verification | A verification panel with one-click or small-sum check, account age rule, logs and optional removal of members who never verify. |
+| Verification | Newcomers see one channel until they verify, with one click, a small sum or a code. Full setup in one press, account age rule, logs and optional removal of members who never verify. |
 | Word filter | Removes messages with forbidden words. Sees through accents, l33t and invisible characters. |
 
 ### Community
@@ -73,7 +73,7 @@ Open **Dashboard, Module store**. The catalog comes from the public repository [
 | Module | What it does |
 | --- | --- |
 | Forms | Applications and forms: text, choices, menus, boxes to check, members and files. The staff accepts or denies with a button, roles follow. |
-| Tickets | Tickets in private channels or threads: types with their own questions, claim, priority, transcripts and automatic closing. |
+| Tickets | Tickets in private channels or threads: types with their own questions, claim, priority, answers and transcripts on the site, restoring and automatic closing. |
 | Voice support | A waiting room calls the staff, who take the person into a free support room with one button. |
 
 ### Tools

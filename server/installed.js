@@ -7,6 +7,7 @@ import { config } from './config.js';
 import { all, execSchema, get, run, tx } from './db.js';
 import { client } from './discord.js';
 import { fill, shared, tr } from './i18n.js';
+import { forgetWords, learnWords } from './locales.js';
 import { findModule, forgetStates, getModule, modules, publishPost, refreshPost } from './modules/index.js';
 import { makeLog } from './modules/logging.js';
 import { now } from './util.js';
@@ -58,6 +59,7 @@ function migrate(name, migrations = []) {
 export function unloadInstalledModules() {
   for (let n = modules.length - 1; n >= 0; n--) if (modules[n].installed) modules.splice(n, 1);
   loadErrors.length = 0;
+  forgetWords();
   forgetStates();
 }
 
@@ -69,6 +71,9 @@ export async function loadInstalledModules() {
       const manifest = readManifest(path);
       if (manifest.api !== API_VERSION) throw new Error(`needs module API ${manifest.api}, this GuildOP has ${API_VERSION}`);
       if (modules.some((m) => m.name === manifest.name)) throw new Error('name already used');
+      // Before the module itself: some of its texts are read while it loads.
+      const words = join(path, 'locales.json');
+      if (existsSync(words)) learnWords(JSON.parse(readFileSync(words, 'utf8')));
       const factory = (await import(`${pathToFileURL(join(path, 'index.js')).href}?v=${Date.now()}`)).default;
       const mod = factory(api(manifest.name));
       migrate(manifest.name, mod.migrations);

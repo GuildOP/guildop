@@ -8,7 +8,7 @@ Chaque fonction est un module que tu actives ou désactives et configures avec u
 
 Le salon ou le rôle n'existe pas encore ? **Créer**, à côté d'une liste, le crée sur ton serveur et le choisit pour toi. **Tout créer**, en haut d'un module, crée tous les salons et rôles qui manquent à ce module, après t'avoir montré la liste. Les salons réservés au staff sont privés.
 
-**Suggestions**, sous un champ de message, propose des textes tout prêts dans la langue de ton site. Choisis-en un, puis change ce que tu veux.
+**Suggestions de textes**, sous un champ de message, propose des textes tout prêts dans la langue de ton site. Choisis-en un, puis change ce que tu veux.
 
 ## Boutique de modules
 
@@ -30,7 +30,7 @@ Chaque langue a sa propre adresse (`/de/`, `/es/`…), pour que les moteurs de r
 
 ## Embeds
 
-Un éditeur visuel pour les messages Discord enrichis, avec aperçu en direct, modèles, champs, boutons-liens et plusieurs embeds par message. Publie dans un salon, ou importe un message envoyé par le bot pour le modifier. Dans Discord, `/embed` ou l'action clic droit **Edit in GuildOP** l'ouvre aussi.
+Un éditeur visuel pour les messages Discord enrichis, avec aperçu en direct, modèles, champs, boutons-liens et plusieurs embeds par message. Publie dans un salon, ou importe un message envoyé par le bot pour le modifier. Dans Discord, `/embed` ou l'action clic droit **Modifier dans GuildOP** l'ouvre aussi.
 
 ## Flux
 

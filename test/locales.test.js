@@ -2,8 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { codes, read } from '../scripts/locales.mjs';
+import { forgetWords, languages, learnWords } from '../server/locales.js';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const DISCORD = ['id', 'da', 'de', 'en-GB', 'en-US', 'es-ES', 'es-419', 'fr', 'hr', 'it', 'lt', 'hu', 'nl', 'no', 'pl', 'pt-BR', 'ro', 'fi', 'sv-SE', 'vi', 'tr', 'cs', 'el', 'bg', 'ru', 'uk', 'hi', 'th', 'zh-CN', 'ja', 'zh-TW', 'ko'];
@@ -25,7 +27,30 @@ test('languages are named, and their Discord codes exist and are used once', () 
   }
 });
 
+test('a module brings its own words, and they leave with it', () => {
+  const de = languages.get('de');
+  const before = de.etag;
+  learnWords({ de: { 'Only a module says this': 'Nur ein Modul', Save: 'Falsch' }, xx: { Save: 'x' } });
+  assert.equal(de.text['Only a module says this'], 'Nur ein Modul');
+  assert.equal(de.text.Save, read('de').text.Save, "GuildOP's own words win");
+  assert.notEqual(de.etag, before, 'browsers must fetch the words again');
+  forgetWords();
+  assert.equal(de.text['Only a module says this'], undefined);
+  assert.equal(de.etag, before);
+});
+
+const GUIDES = resolve(ROOT, 'docs/site');
+const guides = readdirSync(GUIDES).filter((f) => /^\d+-[a-z-]+\.md$/.test(f));
+// What a translation must not change: links, code and the shape of the page.
+const frame = (f) => {
+  const s = readFileSync(resolve(GUIDES, f), 'utf8').replaceAll('\r\n', '\n').replace(/```[^]*?```/g, '(code)');
+  return { links: [...s.matchAll(/\]\(([^)]*)\)/g)].map((m) => m[1]).sort(), code: (s.match(/\(code\)/g) ?? []).length, titles: (s.match(/^#+ /gm) ?? []).length, rows: (s.match(/^\|/gm) ?? []).length };
+};
 for (const c of others) {
+  test(`${c}: every guide, with the same links, code, titles and tables`, () => {
+    for (const f of guides) assert.deepEqual(frame(f.replace('.md', `.${c}.md`)), frame(f), `${f} in ${c}`);
+  });
+
   test(`${c}: same variables as English`, () => {
     const l = read(c);
     const bad = [];

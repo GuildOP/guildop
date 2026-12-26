@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { useApp } from '../app.jsx';
-import { Loading, useAsync } from '../ui.jsx';
+import { ErrorView, Loading, useAsync } from '../ui.jsx';
 
 // Admin > Privacy: what Quebec's Law 25 asks of whoever runs the server, in one place.
 const today = () => new Date().toISOString().slice(0, 10);
@@ -10,10 +10,11 @@ const BLANK = { happenedAt: '', knownAt: '', description: '', data: '', people: 
 
 export function PrivacyAdmin() {
   const { site, reloadSite, locale, L } = useApp();
-  const { data, loading, reload } = useAsync(() => api('/admin/privacy'), []);
+  const { data, error, loading, reload } = useAsync(() => api('/admin/privacy'), []);
   const [v, setV] = useState(() => Object.fromEntries(['privacyOfficer', 'privacyEmail', 'dataLocation', 'leaveDays', 'modDays', 'privacyExtra'].map((k) => [k, site.settings[k]])));
   const [msg, setMsg] = useState(null);
   if (loading) return <Loading />;
+  if (!data) return <ErrorView error={error} />;
   const set = (k, val) => setV({ ...v, [k]: val });
   const save = async (e) => {
     e.preventDefault();

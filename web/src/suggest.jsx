@@ -10,7 +10,7 @@ export function Suggestions({ items, filled, onPick }) {
   const { L } = useApp();
   if (!items?.length) return null;
   return (
-    <Popover className="suggest-pop" label={L('Suggestions')} button={<><Icon name="bulb" size={15} /> {L('Suggestions')}</>}>
+    <Popover className="suggest-pop" label={L('Text suggestions')} button={<><Icon name="bulb" size={15} /> {L('Text suggestions')}</>}>
       {(close) => items.map((x) => {
         const it = typeof x === 'string' ? { text: x } : x;
         const pick = () => { if (filled && !confirm(L('Replace what is written?'))) return; onPick(it.value ?? it.text); close(); };

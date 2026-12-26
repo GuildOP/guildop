@@ -45,8 +45,8 @@ Then open a pull request with your file. A partial translation is welcome.
 
 ## Documentation pages
 
-The pages under **Docs** are in `docs/site/`. `01-start.md` is English, `01-start.fr.md` is French: add `01-start.sv.md` for Swedish. A page that is not translated shows English.
+The pages under **Docs** are in `docs/site/`. `01-start.md` is English, `01-start.fr.md` is French: add `01-start.sv.md` for Swedish. A page that is not translated shows English, and `npm test` lists the ones that are missing.
 
 ## Modules of the store
 
-Each module keeps its own texts: `tr({ en: 'Open', fr: 'Ouvrir', sv: 'Öppna' })`. English shows when a language is missing.
+The store has its own files, `locales/<code>.json` in [guildop-modules](https://github.com/GuildOP/guildop-modules), with the English sentence on the left. After a change, run `node scripts/build-index.mjs` there: it gives each module its share (`<module>/locales.json`), and GuildOP reads it when the module is installed. English shows when a sentence is missing.

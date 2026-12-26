@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.9.1
+
+After the update, run `npm install` and `npm run build`, then update your modules from the store.
+
+- **The guides are in all 15 languages**, and so are the 45 modules of the store: names, settings, commands, buttons and answers.
+- **AI setup**: the prompt asks the assistant to talk to you in your language.
+- The **Suggestions** button next to a text field is now called **Text suggestions**: it had the same name as the Suggestions module, and some languages showed the wrong word.
+- **Module API**: a module can bring its own languages in a `locales.json` file.
+
 ## 1.9.0
 
 After the update, run `npm install` and `npm run build`. The bot asks for a few new permissions (polls, events, webhooks, nicknames, private threads): Dashboard, Modules shows a link when one is missing.
