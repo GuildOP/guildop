@@ -114,3 +114,28 @@ test('channels and roles made from the panel', async () => {
   assert.equal((await go('POST', `/api/admin/guilds/${G}/roles`, { name: 'x', permissions: '8' })).statusCode, 400);
   assert.equal((await go('POST', `/api/admin/guilds/${G}/channels`, { name: 'x', type: 'text', parentId: USER })).statusCode, 400);
 });
+
+test('the guides of GuildOP are only on the site that asks for them', async () => {
+  const { config } = await import('../server/config.js');
+  assert.equal(config.SHOW_DOCS, false);
+  assert.equal((await go('GET', '/api/site')).json().docs, false);
+  assert.equal((await go('GET', '/api/docs')).statusCode, 404);
+  assert.equal(write('/docs/start', 'en').status, 404);
+  assert.ok(!sitemap().includes('/docs'));
+  config.SHOW_DOCS = true;
+  try { assert.equal(write('/docs/start', 'en').status, 200); assert.ok(sitemap().includes('/docs/start')); } finally { config.SHOW_DOCS = false; }
+});
+
+test('a page made of blocks, and a menu entry that opens a store', async () => {
+  const page = { title: 'Shop', body: 'Hello there.\n\n```guildop\n{"type":"cards","items":[{"title":"Mug","price":"15 $","text":"Holds coffee","image":"https://x.test/a.png","url":"javascript:alert(1)"}]}\n```', published: true, inNav: true, position: 1 };
+  assert.equal((await go('POST', '/api/admin/pages', page)).statusCode, 200);
+  assert.match(write('/p/shop', 'en').html, /name="description" content="Hello there\. Mug\. Holds coffee\."/);
+  assert.equal((await go('GET', '/api/pages/shop')).json().body, page.body);
+
+  for (const link of ['http://x.test', 'javascript:alert(1)', '//x.test']) assert.equal((await go('POST', '/api/admin/pages', { ...page, title: 'Merch', link })).statusCode, 400, link);
+  assert.equal((await go('POST', '/api/admin/pages', { ...page, title: 'Merch', body: '', link: 'https://store.test/' })).statusCode, 200);
+  assert.deepEqual((await go('GET', '/api/site')).json().nav.find((n) => n.slug === 'merch'), { slug: 'merch', link: 'https://store.test/', title: 'Merch' });
+  assert.equal((await go('GET', '/api/pages/merch')).statusCode, 404);
+  assert.equal(write('/p/merch', 'en').status, 404);
+  assert.ok(!sitemap().includes('/p/merch') && sitemap().includes('/p/shop'));
+});

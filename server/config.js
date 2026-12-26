@@ -33,6 +33,10 @@ const schema = z.object({
   LOCAL_HOSTS: z.string().default('').transform((v) => v.toLowerCase().split(',').map((s) => s.trim()).filter(Boolean)),
   // Set by a hosting service: its name and where its servers are, shown in the privacy policy.
   HOSTED_BY: z.string().max(120).default(''),
+  // Keeps the modules of the store up to date without a click. Always on for a hosted bot.
+  AUTO_UPDATE: z.enum(['0', '1']).optional(),
+  // The guides of GuildOP itself, in the menu of the site. Only guildop.xyz needs them: elsewhere the site is about the guild.
+  SHOW_DOCS: z.enum(['0', '1']).default('0').transform((v) => v === '1'),
   // How many daily copies of the database to keep in DATA_DIR/backups. 0 turns them off.
   BACKUP_KEEP: z.coerce.number().int().min(0).max(365).default(14),
   // Optional: show GitHub commits, merged pull requests and releases in Discord. See docs/github.md.
@@ -56,6 +60,7 @@ export const config = {
   dataDir: resolve(ROOT, env.DATA_DIR),
   guilds: [env.GUILD_ID, ...env.EXTRA_GUILD_IDS.filter((g) => g !== env.GUILD_ID)],
   mainGuild: env.GUILD_ID,
+  autoUpdate: env.AUTO_UPDATE ? env.AUTO_UPDATE === '1' : !!env.HOSTED_BY,
   // Only on a developer machine, never in production: sign in as a fake user without Discord.
   devLogin: env.NODE_ENV === 'development' && process.env.DEV_LOGIN === '1',
 };

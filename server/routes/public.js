@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { z } from 'zod';
 import { all, get } from '../db.js';
-import { config } from '../config.js';
-import { client, guildSummary } from '../discord.js';
+import { ROOT, config } from '../config.js';
+import { botReady, client, guildSummary } from '../discord.js';
 import { siteSettings } from '../settings.js';
 import { avatarUrl } from '../auth.js';
 import { findModule } from '../modules/index.js';
@@ -9,6 +11,8 @@ import { isOldDefaultPage, policy } from '../privacy.js';
 import { languages } from '../locales.js';
 import { inLanguage, langOf } from '../translations.js';
 import { page, person } from '../util.js';
+
+const VERSION = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
 
 export default async function publicRoutes(app) {
   // The words of the interface in one language, for the browser. They change only with an update.
@@ -22,11 +26,15 @@ export default async function publicRoutes(app) {
   // Ready-made texts for pages, news and embeds.
   app.get('/api/locales/:code/content', async (req, reply) => languages.get(req.params.code)?.content ?? reply.code(404).send({ error: 'not_found' }));
 
+  // For whoever watches this bot: 200 when the site and the bot are both online, 503 when only the site is.
+  app.get('/api/health', async (req, reply) => reply.code(botReady() ? 200 : 503).send({ version: VERSION, bot: botReady() }));
+
   app.get('/api/site', async (req) => ({
     settings: inLanguage('site', 0, langOf(req.query), siteSettings()),
     languages: [...languages.values()].map(({ code, name }) => ({ code, name })),
     guild: guildSummary(config.mainGuild),
-    nav: all('SELECT id, slug, title FROM pages WHERE published = 1 AND in_nav = 1 ORDER BY position, title').map((p) => ({ slug: p.slug, title: inLanguage('page', p.id, langOf(req.query), p).title })),
+    docs: config.SHOW_DOCS,
+    nav: all('SELECT id, slug, title, link FROM pages WHERE published = 1 AND in_nav = 1 ORDER BY position, title').map((p) => ({ slug: p.slug, link: p.link, title: inLanguage('page', p.id, langOf(req.query), p).title })),
     feeds: all("SELECT id, title FROM feeds WHERE placement = 'page' ORDER BY position, id"),
     bot: client.user ? { name: client.user.username, avatar: client.user.displayAvatarURL({ size: 128, extension: 'png' }) } : null,
     devLogin: config.devLogin,
@@ -59,7 +67,7 @@ export default async function publicRoutes(app) {
   app.get('/api/pages/:slug', async (req, reply) => {
     const { slug } = z.object({ slug: z.string().max(100) }).parse(req.params);
     const lang = langOf(req.query);
-    const found = get('SELECT id, slug, title, body, updated_at FROM pages WHERE slug = ? AND published = 1', slug);
+    const found = get("SELECT id, slug, title, body, updated_at FROM pages WHERE slug = ? AND published = 1 AND link = ''", slug);
     const r = found && inLanguage('page', found.id, lang, found);
     if (r) delete r.id;
     if (slug === 'privacy') {

@@ -5,6 +5,7 @@ import { sayAll, useApp, useSay } from '../app.jsx';
 import { CreateButton, CreateCtx, CreateEverything } from '../create.jsx';
 import { LogSetup } from '../log-setup.jsx';
 import { Icon } from '../icons.jsx';
+import { PageBuilder } from '../page-builder.jsx';
 import { Suggestions, useContent } from '../suggest.jsx';
 import { Languages } from '../translate.jsx';
 import { ErrorView, Loading, useAsync, useTitle } from '../ui.jsx';
@@ -582,17 +583,15 @@ function Translated({ e, kind, fields, children }) {
 }
 
 function PageEditor() {
-  const { t, site } = useApp();
-  const content = useContent(site.settings.locale);
-  const e = useEditor('pages', { title: '', body: '', published: false, inNav: true, position: 0 });
+  const { t, L, site } = useApp();
+  const e = useEditor('pages', { title: '', body: '', link: '', published: false, inNav: true, position: 0 });
   if (e.loading) return <Loading />;
-  const ideas = (c) => c.pages?.map((p) => ({ title: p.title, text: p.body, value: p }));
-  const fields = [{ key: 'title', label: t('title'), max: 100 }, { key: 'body', label: t('body'), max: 100000, rows: 16, mono: true, ideas }];
+  const fields = [{ key: 'title', label: t('title'), max: 100 }, { key: 'body', label: L('Content'), builder: true }];
   return (
     <Translated e={e} kind="page" fields={fields}><form className="form" onSubmit={e.submit}>
       <label>{t('title')}<input className="input" value={e.v.title} onChange={(x) => e.set('title', x.target.value)} maxLength={100} required /></label>
-      <Suggestions items={ideas(content)} filled={!!e.v.body} onPick={(p) => e.setV({ ...e.v, ...p })} />
-      <label>{t('body')}<textarea className="input mono" rows={16} value={e.v.body} onChange={(x) => e.set('body', x.target.value)} /></label>
+      <label>{L('Open another website instead')}<small>{L('For your store, for example: the menu opens this address and the page has no content of its own.')}</small><input className="input" type="url" pattern="https://.*" maxLength={500} placeholder="https://…" value={e.v.link} onChange={(x) => e.set('link', x.target.value.trim())} /></label>
+      {!e.v.link && <PageBuilder lang={site.settings.locale} value={e.v.body} onChange={(body) => e.set('body', body)} onKit={(k) => e.setV({ ...e.v, body: k.body, title: e.v.title || k.title })} />}
       <label>{t('position')}<input className="input narrow-input" type="number" min={0} value={e.v.position} onChange={(x) => e.set('position', Number(x.target.value))} /></label>
       <Check label={t('inNav')} checked={!!e.v.inNav} onChange={(c) => e.set('inNav', c)} />
       <Check label={t('published')} checked={!!e.v.published} onChange={(c) => e.set('published', c)} />

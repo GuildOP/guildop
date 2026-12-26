@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { ROOT } from '../config.js';
+import { ROOT, config } from '../config.js';
 import { langOf } from '../translations.js';
 
 // The documentation is markdown in docs/site: "02-commands.md" in English, "02-commands.fr.md" in French, and so on
@@ -24,6 +24,7 @@ export function docsIn(lang) {
 }
 
 export default async function docsRoutes(app) {
+  if (!config.SHOW_DOCS) return;
   app.get('/api/docs', async (req) => docsIn(langOf(req.query)).map(({ slug, title }) => ({ slug, title })));
   app.get('/api/docs/:slug', async (req, reply) => {
     const doc = docsIn(langOf(req.query)).find((d) => d.slug === req.params.slug);

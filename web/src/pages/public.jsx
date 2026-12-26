@@ -2,6 +2,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useApp } from '../app.jsx';
 import { Avatar, ErrorView, Loading, Markdown, PageHeader, Pager, fmtDate, fmtDateTime, useAsync, useTitle } from '../ui.jsx';
+import { Blocks } from '../blocks.jsx';
 import { EmbedCard, Md } from '../embed-preview.jsx';
 
 const ERRORS = { login: 'errLogin', 'not-member': 'errNotMember', offline: 'errOffline' };
@@ -121,7 +122,7 @@ export function Home() {
         </div>
       </div>
       <nav className="doors" aria-label={t('community')}>
-        {DOORS.map(([to, key, d]) => (
+        {DOORS.filter(([to]) => to !== '/docs' || site.docs).map(([to, key, d]) => (
           <Link key={to} to={to}>
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
             <span><b>{names[key] ?? t(key)}</b><small>{t(`door_${key}`)}</small></span>
@@ -183,7 +184,7 @@ export function CmsPage() {
   return (
     <>
       <PageHeader title={data.title} />
-      <article className="content narrow"><Markdown>{data.body}</Markdown></article>
+      <article className="content narrow"><Blocks body={data.body} /></article>
     </>
   );
 }

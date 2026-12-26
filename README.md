@@ -19,7 +19,7 @@
 | | |
 | --- | --- |
 | **Sign in with Discord** | Members log in and get their own profile: bio, links, color, level and rank. Only people in your server get in. |
-| **A real website** | Home, news, staff page, member list, leaderboard, built-in docs and your own pages. Dark, semi-dark and light modes, color presets, layouts and fonts. Phone friendly. |
+| **A real website** | Home, news, staff page, member list, leaderboard and your own pages, made with blocks and kits. Dark, semi-dark and light modes, color presets, layouts and fonts. Phone friendly. |
 | **Channel feeds** | Pick a Discord channel and its latest messages appear on your home page, news page or on their own page. |
 | **Embed editor** | Build, send and edit embeds with a live preview, templates, fields, link buttons and import. Edit an old bot message by right-clicking it. |
 | **A bot that works** | Welcome and goodbye, auto roles, levels with role rewards, and moderation (warn, timeout, kick, temporary bans, clean, lock, slow down) with a history and automatic sanctions. Turn each one on or off. |
@@ -32,7 +32,7 @@
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/docs.png" alt="Built-in documentation"><br><sub><b>Built-in docs</b> in 15 languages</sub></td>
+    <td width="50%"><img src="docs/screenshots/docs.png" alt="Guides"><br><sub><b>Guides</b> on guildop.xyz, in 15 languages</sub></td>
     <td width="50%"><img src="docs/screenshots/admin-store.png" alt="Module store"><br><sub><b>Module store</b> with one-click install</sub></td>
   </tr>
   <tr>
@@ -55,7 +55,7 @@
 
 ## Documentation
 
-The docs are part of the app: open **Docs** on your own site, in 15 languages. The same pages are in [docs/site](docs/site): getting started, the dashboard, commands, modules, GitHub in Discord, settings and troubleshooting.
+Read them at https://guildop.xyz/docs, in 15 languages. The same pages are in [docs/site](docs/site): getting started, the dashboard, commands, modules, GitHub in Discord, settings and troubleshooting.
 
 ## Install
 
@@ -102,6 +102,7 @@ Open `https://YOUR-DOMAIN`, click **Sign in with Discord**. Server owners and an
 | What | Command (as `bot`, in `~/guildop`) |
 | --- | --- |
 | Update to the latest version | `bash scripts/update.sh` |
+| Update the modules by themselves | `AUTO_UPDATE=1` in `.env`, then restart |
 | See the logs | `journalctl -u guildop -f` |
 | Restart | `sudo systemctl restart guildop` |
 | Check your Discord settings | `node scripts/check.mjs` |

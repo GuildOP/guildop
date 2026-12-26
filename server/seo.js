@@ -14,7 +14,9 @@ import { inLanguage, localesOf } from './translations.js';
 // prefix is in the language of the site: /p/rules. The others have theirs in front: /de/p/rules.
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const plain = (md) => String(md ?? '').replace(/```[\s\S]*?```/g, ' ').replace(/^#+ .*$/gm, ' ').replace(/^\s*(\|.*\||[-*_]{3,})\s*$/gm, ' ')
+// The blocks of a page (see web/src/blocks.jsx): their titles and texts.
+const wordsOf = (line) => { try { const b = JSON.parse(line); return [b, ...(Array.isArray(b.items) ? b.items : [])].flatMap((x) => [x?.title, x?.text, x?.q, x?.a]).filter((x) => typeof x === 'string' && x).map((x) => (/[.!?。！？]$/.test(x) ? x : `${x}.`)).join(' '); } catch { return ' '; } };
+const plain = (md) => String(md ?? '').replace(/^```guildop\r?\n(.+)\r?\n```$/gm, (_, line) => wordsOf(line)).replace(/```[\s\S]*?```/g, ' ').replace(/^#+ .*$/gm, ' ').replace(/^\s*(\|.*\||[-*_]{3,})\s*$/gm, ' ')
   .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/^\s*(?:[-*+>]|\d+\.)\s+/gm, '').replace(/[*`~]|__/g, '').replace(/\s+/g, ' ').trim();
 const clip = (s, n = 160) => (s.length <= n ? s : `${s.slice(0, n - 1).replace(/\s+\S*$/, '')}…`);
 
@@ -49,13 +51,14 @@ function describe(path, lang) {
       return page(p.title, { description: clip(p.excerpt || plain(p.body)) || about, locales: localesOf('post', row.id), image: p.cover, type: 'article' });
     }
     case 'p': {
-      const row = slug && get('SELECT id, title, body FROM pages WHERE slug = ? AND published = 1', slug);
+      const row = slug && get('SELECT id, title, body, link FROM pages WHERE slug = ? AND published = 1', slug);
       if (slug === 'privacy') { const p = policy(lang); return page(p.title, { description: clip(plain(p.body)) }); }
-      if (!row) return gone;
+      if (!row || row.link) return gone;
       const p = inLanguage('page', row.id, lang, row);
       return page(p.title, { description: clip(plain(p.body)) || about, locales: localesOf('page', row.id) });
     }
     case 'docs': {
+      if (!config.SHOW_DOCS) return gone;
       const list = docsIn(lang);
       const doc = slug ? list.find((d) => d.slug === slug) : list[0];
       return doc ? page(doc.title, { description: clip(plain(doc.body)) || about, locales: [siteSettings().locale, ...doc.locales.filter((l) => l !== siteSettings().locale && LOCALES.includes(l))] }) : gone;
@@ -88,7 +91,7 @@ export function pageWriter(dist) {
       ...og.filter(([, v]) => v).map(([k, v]) => `<meta property="${k}" content="${esc(v)}" />`),
       `<meta name="twitter:card" content="${d.image || guild.banner ? 'summary_large_image' : 'summary'}" />`,
     ].join('\n    ');
-    const links = d.index ? all('SELECT id, slug, title FROM pages WHERE published = 1 ORDER BY position, title').map((p) => `<li><a href="${baseOf(lang)}/p/${esc(p.slug)}">${esc(inLanguage('page', p.id, lang, p).title)}</a></li>`).join('') : '';
+    const links = d.index ? all("SELECT id, slug, title FROM pages WHERE published = 1 AND link = '' ORDER BY position, title").map((p) => `<li><a href="${baseOf(lang)}/p/${esc(p.slug)}">${esc(inLanguage('page', p.id, lang, p).title)}</a></li>`).join('') : '';
     const html = shell
       .replace(/<html[^>]*>/, () => `<html lang="${lang}" dir="${languages.get(lang).dir}" data-base="${baseOf(lang)}">`)
       .replace(/<title>[^<]*<\/title>/, () => head)
@@ -100,9 +103,9 @@ export function pageWriter(dist) {
 export function sitemap() {
   const s = siteSettings();
   const paths = ['/', ...(get('SELECT 1 FROM posts WHERE published = 1') ? ['/news'] : []), ...(s.staffPublic ? ['/staff'] : []), ...(s.membersPublic ? ['/members', '/leaderboard'] : []), '/p/privacy',
-    ...all("SELECT slug FROM pages WHERE published = 1 AND slug != 'privacy' ORDER BY position, title").map((p) => `/p/${p.slug}`),
+    ...all("SELECT slug FROM pages WHERE published = 1 AND link = '' AND slug != 'privacy' ORDER BY position, title").map((p) => `/p/${p.slug}`),
     ...all('SELECT slug FROM posts WHERE published = 1 ORDER BY published_at DESC LIMIT 2000').map((p) => `/news/${p.slug}`),
-    ...docsIn(s.locale).map((d) => `/docs/${d.slug}`)];
+    ...(config.SHOW_DOCS ? docsIn(s.locale) : []).map((d) => `/docs/${d.slug}`)];
   const urls = paths.flatMap((path) => {
     const d = describe(path, s.locale);
     return d.locales.map((l) => `<url><loc>${esc(urlOf(l, path))}</loc>${alternates(d, path, (code, url) => `<xhtml:link rel="alternate" hreflang="${code}" href="${url}"/>`)}</url>`);

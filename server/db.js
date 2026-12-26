@@ -147,6 +147,8 @@ const migrations = [
   `,
   // What the bot itself could do in a channel before /lock, to put it back.
   'ALTER TABLE channel_locks ADD COLUMN own TEXT;',
+  // 1.9.2: an entry of the menu that opens another website (a store) instead of a page.
+  "ALTER TABLE pages ADD COLUMN link TEXT NOT NULL DEFAULT '';",
 ];
 
 const version = get('PRAGMA user_version').user_version;

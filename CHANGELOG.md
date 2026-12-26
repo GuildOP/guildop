@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.9.2
+
+- **Hosted bots update themselves**: GuildOP and its modules, a few minutes after each release, with a copy of the database first and a way back when something fails.
+- **Modules can update themselves** on your own server too: set `AUTO_UPDATE=1` in `.env`.
+- **Pages have a builder**: banner, cards with prices, buttons, pictures, questions and answers, video, highlighted note and Discord invite, with a preview. **Kits** give a whole page to start from: merch store, all our links, partners, join the team, event, support us. Pages you already wrote stay as they are.
+- **A menu entry can open another website**, like your store.
+- **The guides of GuildOP are no longer on your site**: it is the site of your server. Read them at https://guildop.xyz/docs. To keep them, set `SHOW_DOCS=1` in `.env`.
+- `/api/health` says if the site and the bot are online, and which version runs.
+
 ## 1.9.1
 
 After the update, run `npm install` and `npm run build`, then update your modules from the store.

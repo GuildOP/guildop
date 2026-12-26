@@ -221,21 +221,21 @@ export default async function adminRoutes(app) {
   });
 
   // ---- Pages ----------------------------------------------------------------
-  const pageIn = z.object({ title: z.string().trim().min(1).max(100), body: z.string().max(60000), published: z.boolean(), inNav: z.boolean(), position: z.number().int().min(0).max(999).default(0) });
-  app.get('/api/admin/pages', { preHandler: mainOnly }, async () => all('SELECT id, slug, title, published, in_nav AS inNav, position, updated_at FROM pages ORDER BY position, title'));
+  const pageIn = z.object({ title: z.string().trim().min(1).max(100), body: z.string().max(100000), link: httpsUrl.or(z.literal('')).default(''), published: z.boolean(), inNav: z.boolean(), position: z.number().int().min(0).max(999).default(0) });
+  app.get('/api/admin/pages', { preHandler: mainOnly }, async () => all('SELECT id, slug, title, link, published, in_nav AS inNav, position, updated_at FROM pages ORDER BY position, title'));
   app.get('/api/admin/pages/:id', { preHandler: mainOnly }, async (req, reply) => {
     const { id } = z.object({ id: idSchema }).parse(req.params);
-    return get('SELECT id, slug, title, body, published, in_nav AS inNav, position FROM pages WHERE id = ?', id) ?? reply.code(404).send({ error: 'not_found' });
+    return get('SELECT id, slug, title, body, link, published, in_nav AS inNav, position FROM pages WHERE id = ?', id) ?? reply.code(404).send({ error: 'not_found' });
   });
   app.post('/api/admin/pages', { preHandler: mainOnly }, async (req) => {
     const d = pageIn.parse(req.body);
-    const r = run('INSERT INTO pages (slug, title, body, published, in_nav, position, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)', slugOf('pages', d.title), d.title, d.body, +d.published, +d.inNav, d.position, now());
+    const r = run('INSERT INTO pages (slug, title, body, link, published, in_nav, position, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', slugOf('pages', d.title), d.title, d.body, d.link, +d.published, +d.inNav, d.position, now());
     return { id: Number(r.lastInsertRowid) };
   });
   app.put('/api/admin/pages/:id', { preHandler: mainOnly }, async (req) => {
     const { id } = z.object({ id: idSchema }).parse(req.params);
     const d = pageIn.parse(req.body);
-    run('UPDATE pages SET title = ?, body = ?, published = ?, in_nav = ?, position = ?, updated_at = ? WHERE id = ?', d.title, d.body, +d.published, +d.inNav, d.position, now(), id);
+    run('UPDATE pages SET title = ?, body = ?, link = ?, published = ?, in_nav = ?, position = ?, updated_at = ? WHERE id = ?', d.title, d.body, d.link, +d.published, +d.inNav, d.position, now(), id);
     return { ok: true };
   });
   app.delete('/api/admin/pages/:id', { preHandler: mainOnly }, async (req) => {

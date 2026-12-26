@@ -45,7 +45,7 @@ Then open a pull request with your file. A partial translation is welcome.
 
 ## Documentation pages
 
-The pages under **Docs** are in `docs/site/`. `01-start.md` is English, `01-start.fr.md` is French: add `01-start.sv.md` for Swedish. A page that is not translated shows English, and `npm test` lists the ones that are missing.
+The guides at https://guildop.xyz/docs are in `docs/site/`. `01-start.md` is English, `01-start.fr.md` is French: add `01-start.sv.md` for Swedish. A page that is not translated shows English, and `npm test` lists the ones that are missing.
 
 ## Modules of the store
 

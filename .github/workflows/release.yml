@@ -1,0 +1,37 @@
+# Every push to main: test, build, and publish the result as the "build" release. The hosted bots follow it by themselves,
+# so nothing that fails a test reaches them.
+name: Release
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+concurrency:
+  group: release
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: GuildOP/guildop-modules, path: guildop-modules }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+        env: { MODULES_REPO: '${{ github.workspace }}/guildop-modules' }
+      - run: npm run locales -- check
+      - run: npm run build
+      - run: npm prune --omit=dev --no-audit --no-fund
+      - name: Publish
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          file="guildop-$GITHUB_SHA.tar.gz"
+          tar -czf "/tmp/$file" --exclude=./.git --exclude=./.github --exclude=./guildop-modules --exclude=./test --exclude=./web/src .
+          node -e 'const { readFileSync, writeFileSync } = require("node:fs"), { createHash } = require("node:crypto"); writeFileSync("/tmp/latest.json", JSON.stringify({ sha: process.env.GITHUB_SHA, version: require("./package.json").version, file: process.argv[1], sha256: createHash("sha256").update(readFileSync("/tmp/" + process.argv[1])).digest("hex") }))' "$file"
+          gh release view build >/dev/null 2>&1 || gh release create build --prerelease --title "Latest build" --notes "Made from main after every change, for the hosted bots. To install GuildOP yourself, follow the README."
+          gh release upload build "/tmp/$file" --clobber
+          # Last, so that it never names a file that is not there yet.
+          gh release upload build /tmp/latest.json --clobber
+          gh release view build --json assets --jq '.assets[].name' | grep '^guildop-' | grep -vx "$file" | while read -r old; do gh release delete-asset build "$old" --yes; done

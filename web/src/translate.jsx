@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from './api.js';
 import { useApp } from './app.jsx';
 import { Icon } from './icons.jsx';
+import { PageBuilder } from './page-builder.jsx';
 import { Suggestions, useContent } from './suggest.jsx';
 
 // The same text in more languages. The usual form (children) is in the language of the site; picking another one
@@ -51,7 +52,7 @@ function Translation({ kind, id, lang, fields, original, start, onSaved }) {
         return (
           <div key={f.key} className="field">
             <label htmlFor={`tr-${f.key}`}>{f.label}</label>
-            <Tag id={`tr-${f.key}`} lang={lang} dir="auto" className={`input${f.mono ? ' mono' : ''}`} rows={f.rows} maxLength={f.max} value={v[f.key] ?? ''} placeholder={original[f.key]} onChange={(e) => set(f.key, e.target.value)} />
+            {f.builder ? <PageBuilder lang={lang} value={v[f.key] ?? ''} onChange={(x) => set(f.key, x)} onKit={(k) => { setS(null); setV({ ...v, body: k.body, title: v.title || k.title }); }} /> : <Tag id={`tr-${f.key}`} lang={lang} dir="auto" className={`input${f.mono ? ' mono' : ''}`} rows={f.rows} maxLength={f.max} value={v[f.key] ?? ''} placeholder={original[f.key]} onChange={(e) => set(f.key, e.target.value)} />}
             <span className="under">
               <Suggestions items={f.ideas?.(content)} filled={!!v[f.key]} onPick={(x) => (typeof x === 'object' ? (setS(null), setV({ ...v, ...x })) : set(f.key, x))} />
               {!v[f.key] && original[f.key] && <button type="button" className="var" onClick={() => set(f.key, original[f.key])}>{L('Copy the usual text')}</button>}

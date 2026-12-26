@@ -8,6 +8,7 @@ import { purgeExpired } from './auth.js';
 import { seed } from './seed.js';
 import { startRetention } from './privacy.js';
 import { startBackups } from './backup.js';
+import { startAutoUpdate } from './auto-update.js';
 
 seed();
 await loadInstalledModules();
@@ -18,6 +19,7 @@ console.log(`GuildOP running on ${config.PUBLIC_URL} (listening on ${config.HOST
 startRetention();
 startBackups();
 await startBotStack();
+startAutoUpdate();
 
 setInterval(purgeExpired, 6 * 3600_000).unref();
 const stop = async () => {

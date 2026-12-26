@@ -67,7 +67,7 @@ export function AppProvider({ children }) {
   const t = useCallback((k) => words?.site[k] ?? k, [words]);
   const L = useMemo(() => (words ? speaker(words) : () => ''), [words]);
   // The same page in another language, and what a click on it remembers.
-  const inLanguage = (code) => `${code === site.settings.locale ? '' : `/${code}`}${location.pathname.slice(BASE.length) || '/'}${location.search}`;
+  const inLanguage = (code, path = `${location.pathname.slice(BASE.length) || '/'}${location.search}`) => `${code === site.settings.locale ? '' : `/${code}`}${path}`;
   const pickLanguage = (code) => { localStorage.setItem('lang', code); if (!served) location.reload(); };
 
   // Theme: the owner's choices, with the visitor free to pick dark, semi-dark or light for themselves.

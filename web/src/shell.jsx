@@ -72,14 +72,15 @@ function Dropdown({ label, children, className = '', align = 'left', role = 'men
 }
 
 function Pages() {
+  const { site } = useApp();
   return (
     <Suspense fallback={<Loading />}><Routes>
       <Route path="/" element={<Home />} />
       <Route path="/news" element={<News />} />
       <Route path="/news/:slug" element={<Post />} />
       <Route path="/feed/:id" element={<FeedPage />} />
-      <Route path="/docs" element={<Docs />} />
-      <Route path="/docs/:slug" element={<Docs />} />
+      {site.docs && <Route path="/docs" element={<Docs />} />}
+      {site.docs && <Route path="/docs/:slug" element={<Docs />} />}
       <Route path="/staff" element={<Staff />} />
       <Route path="/p/:slug" element={<CmsPage />} />
       <Route path="/members" element={<Members />} />
@@ -106,12 +107,18 @@ function Footer() {
   );
 }
 
+// An entry of the menu: a page of this site, or another website in a new tab.
+function MenuLink({ to, className, children, ...p }) {
+  if (/^https:/.test(to)) return <a href={to} className={typeof className === 'function' ? className({ isActive: false }) : className} target="_blank" rel="noopener noreferrer" {...p}>{children} <span aria-hidden="true">↗</span></a>;
+  return <NavLink to={to} end={to === '/'} className={className} {...p}>{children}</NavLink>;
+}
+
 function useLinks() {
   const { site, t, names } = useApp();
-  const pages = site.nav.map((p) => [`/p/${p.slug}`, p.title, 'page']);
+  const pages = site.nav.map((p) => [p.link || `/p/${p.slug}`, p.title, 'page']);
   const community = [['/staff', names.staff, 'shield'], ['/members', t('members'), 'members'], ['/leaderboard', t('leaderboard'), 'trophy'], ...site.feeds.map((f) => [`/feed/${f.id}`, f.title, 'hash'])];
-  const inline = [['/', t('home'), 'home'], ['/news', names.news, 'news'], ['/docs', t('docs'), 'docs'], ...pages.slice(0, 1)];
-  const more = pages.slice(1);
+  const inline = [['/', t('home'), 'home'], ['/news', names.news, 'news'], ...(site.docs ? [['/docs', t('docs'), 'docs']] : []), ...pages.slice(0, site.docs ? 1 : 2)];
+  const more = pages.slice(site.docs ? 1 : 2);
   return { inline, community, more, all: [...inline, ...community, ...more] };
 }
 
@@ -182,8 +189,8 @@ function TopShell() {
   useEffect(() => setOpen(false), [loc.pathname]);
   const links = useLinks();
   const [bar, folded] = useFolded([locale, me.user?.username, me.admin, ...links.all.map(([, label]) => label)].join('|'));
-  const item = ([to, label]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `navlink${isActive ? ' on' : ''}`}>{label}</NavLink>;
-  const menuItem = ([to, label]) => <NavLink key={to} to={to} role="menuitem">{label}</NavLink>;
+  const item = ([to, label]) => <MenuLink key={to + label} to={to} className={({ isActive }) => `navlink${isActive ? ' on' : ''}`}>{label}</MenuLink>;
+  const menuItem = ([to, label]) => <MenuLink key={to + label} to={to} role="menuitem">{label}</MenuLink>;
   return (
     <div className="site">
       <header className={`topbar${folded ? ' folded' : ''}`}>
@@ -222,7 +229,7 @@ function SideShell() {
       <aside className="side">
         <Link to="/" className="side-head" style={site.guild.banner ? { backgroundImage: `linear-gradient(transparent 30%, var(--side)), url(${site.guild.banner})` } : undefined}><strong>{site.settings.name}</strong></Link>
         <div className="chans">
-          {links.map(([to, label, icon]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `chan${isActive ? ' on' : ''}`}><span className="hash"><Icon name={icon} /></span>{label}</NavLink>)}
+          {links.map(([to, label, icon]) => <MenuLink key={to + label} to={to} className={({ isActive }) => `chan${isActive ? ' on' : ''}`}><span className="hash"><Icon name={icon} /></span>{label}</MenuLink>)}
         </div>
         <div className="userbar"><UserArea /></div>
       </aside>
