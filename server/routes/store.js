@@ -36,7 +36,7 @@ export default async function storeRoutes(app) {
 
   app.post('/api/admin/store/:name/install', { ...pre, ...limit }, async (req, reply) => {
     const { name } = z.object({ name: z.string().max(40) }).parse(req.params);
-    try { return { manifest: await install(name) }; } catch (e) { return reply.code(400).send({ error: 'install', message: e.message }); }
+    try { return { manifest: await install(name) }; } catch (e) { console.warn(`Module "${name}" not installed: ${e.message}`); return reply.code(400).send({ error: 'install', message: e.message }); }
   });
 
   app.delete('/api/admin/store/:name', { ...pre, ...limit }, async (req, reply) => {

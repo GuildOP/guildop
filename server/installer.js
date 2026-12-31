@@ -1,8 +1,8 @@
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { execFileSync } from 'node:child_process';
 import { MODULES_DIR, API_VERSION, readManifest } from './installed.js';
+import { untarFolder } from './untar.js';
 
 // Official modules come from this repository only. MODULES_SOURCE can point to a local checkout (development).
 const REPO = 'GuildOP/guildop-modules';
@@ -39,10 +39,8 @@ export async function install(name) {
     } else {
       const r = await fetch(`https://codeload.github.com/${REPO}/tar.gz/refs/heads/${BRANCH}`, { signal: AbortSignal.timeout(60_000) });
       if (!r.ok) throw new Error(`download ${r.status}`);
-      const archive = join(tmp, 'm.tar.gz');
-      writeFileSync(archive, Buffer.from(await r.arrayBuffer()));
-      execFileSync('tar', ['-xzf', archive, '-C', tmp, '--strip-components=1', `guildop-modules-${BRANCH}/${name}`], { stdio: 'ignore' });
       src = join(tmp, name);
+      untarFolder(Buffer.from(await r.arrayBuffer()), `guildop-modules-${BRANCH}/${name}`, src);
     }
     const manifest = readManifest(src);
     if (manifest.name !== name || manifest.api !== API_VERSION) throw new Error('invalid module');

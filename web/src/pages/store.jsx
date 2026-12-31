@@ -18,7 +18,7 @@ export function Store() {
   const [restarted, setRestarted] = useState(false);
   const load = () => api('/admin/store').then(setData);
   useEffect(() => { load().catch(setErr); }, []);
-  if (err && !data) return <div className="alert" role="alert">{t('storeUnavailable')} ({err.message ?? err.status})</div>;
+  if (err && !data) return <div className="alert" role="alert">{t('storeUnavailable')} ({err.data?.message ?? err.message})</div>;
   if (!data) return <div className="center-block"><div className="spinner" /></div>;
 
   const act = async (key, fn) => {
@@ -61,7 +61,7 @@ export function Store() {
       <div className="shop-filters" role="group" aria-label={L('Show')}>
         {filters.map(([k, label, n]) => <button type="button" key={k} aria-pressed={show === k} onClick={() => setShow(k)}>{label} <span>{n}</span></button>)}
       </div>
-      {err && <div className="alert" role="alert">{err.message}</div>}
+      {err && <div className="alert" role="alert">{err.data?.message ?? err.message}</div>}
       {data.errors.map((e) => <div className="alert" key={e.name}>{e.name}: {e.error}</div>)}
       {updates.length > 0 && show !== 'in' && <div className="shop-up"><span>{updates.length === 1 ? L('1 update is ready.') : L('{n} updates are ready.', { n: updates.length })}</span><button type="button" className="btn" disabled={!!busy} onClick={updateAll}>{busy === 'updates' ? '…' : L('Update all')}</button></div>}
       {show === 'all' && !q && (

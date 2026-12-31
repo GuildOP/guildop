@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.5
+
+- Fixed: the module store could not install anything on a hosted bot.
+- When an installation fails, the store says why.
+
 ## 1.9.4
 
 - Fixed: Dashboard, Modules went blank on a Discord server that has its own emojis.
