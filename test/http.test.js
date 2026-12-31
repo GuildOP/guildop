@@ -116,6 +116,16 @@ test('modules cannot be sent to the inside network', async () => {
   assert.ok(checkUrl('https://example.com/a?b=c'));
 });
 
+test('only an admin of the main server picks the language of the bot', async () => {
+  const body = { botLocale: 'fr', botOnly: true };
+  assert.equal((await go('PUT', '/api/admin/settings', { as: USER, body })).statusCode, 403);
+  const r = await go('PUT', '/api/admin/settings', { as: ADMIN, body });
+  assert.equal(r.statusCode, 200);
+  assert.deepEqual([r.json().locale, r.json().botLocale, r.json().botOnly], ['en', 'fr', true], 'the website keeps its own');
+  assert.equal((await go('PUT', '/api/admin/settings', { as: ADMIN, body: { botLocale: 'xx' } })).statusCode, 400);
+  await go('PUT', '/api/admin/settings', { as: ADMIN, body: { botLocale: '', botOnly: false } });
+});
+
 test('everyone can take their data and leave', async () => {
   run("INSERT INTO mod_actions (guild_id, user_id, mod_id, action, reason, created_at) VALUES (?, ?, ?, 'warn', 'spam', 1)", G, USER, ADMIN);
   const mine = (await go('GET', '/api/me/export', { as: USER })).json();

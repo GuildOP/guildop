@@ -12,6 +12,8 @@ export const SITE_DEFAULTS = {
   homeBody: '',
   footer: brand.footer ?? '',
   locale: config.DEFAULT_LOCALE,
+  botLocale: '', // the language of the bot, '' = the one of the site
+  botOnly: false, // everyone sees the bot in that language, whatever the language of their Discord
   newsName: '',
   staffName: '',
   staffRoles: [],
@@ -46,6 +48,8 @@ export function siteSettings() {
   if (!out.name) out.name = client.guilds.cache.get(config.mainGuild)?.name ?? 'My Guild';
   return out;
 }
+
+export const botLocale = () => siteSettings().botLocale || siteSettings().locale;
 
 export function saveSiteSettings(patch) {
   for (const [key, value] of Object.entries(patch)) {

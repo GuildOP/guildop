@@ -2,7 +2,7 @@ import { ApplicationCommandType, Events, Guild, PermissionFlagsBits, Routes } fr
 import { all, get, run } from '../db.js';
 import { client, isConfiguredGuild, rest } from '../discord.js';
 import { config } from '../config.js';
-import { inLocale, localeNow, localize, shared, speak, tr } from '../i18n.js';
+import { inLocale, localeNow, localize, shared, speakFor, tr } from '../i18n.js';
 import { languages } from '../locales.js';
 import { prefsOf } from '../members.js';
 import { openConfig, sealConfig, unmaskConfig } from '../secrets.js';
@@ -111,7 +111,7 @@ export function detachModules() {
 }
 
 const sorry = async (i) => {
-  const msg = { content: inLocale(speak(i.locale) ?? undefined, () => tr('Something went wrong. Try again, or tell the staff.')), flags: 64 };
+  const msg = { content: inLocale(speakFor(i.locale), () => tr('Something went wrong. Try again, or tell the staff.')), flags: 64 };
   await (i.deferred || i.replied ? i.followUp(msg) : i.reply(msg)).catch(() => {});
 };
 
@@ -141,7 +141,7 @@ export function hiddenCommands(guildId) {
 
 // A module with memberLanguage answers each member in the language of their Discord app (or the one they picked with
 // /settings). It wraps the messages a whole channel reads in shared().
-const speakTo = (mod, i, fn) => (mod.memberLanguage ? inLocale(prefsOf(i.user.id).locale ?? speak(i.locale) ?? undefined, fn, !!prefsOf(i.user.id).simple) : fn());
+const speakTo = (mod, i, fn) => (mod.memberLanguage ? inLocale(prefsOf(i.user.id).locale ?? speakFor(i.locale), fn, !!prefsOf(i.user.id).simple) : fn());
 
 async function onCommand(i) {
   for (const mod of byPriority()) {
@@ -160,7 +160,7 @@ async function onCommand(i) {
     }
     return;
   }
-  if (!i.isAutocomplete()) await i.reply({ content: inLocale(speak(i.locale) ?? undefined, () => tr('This module is turned off.')), flags: 64 }).catch(() => {});
+  if (!i.isAutocomplete()) await i.reply({ content: inLocale(speakFor(i.locale), () => tr('This module is turned off.')), flags: 64 }).catch(() => {});
 }
 
 // Buttons, menus and forms: custom ids look like "<module>:<anything>" and go to that module.
@@ -171,7 +171,7 @@ async function onComponent(i) {
   const [guildId, args, handler] = i.guildId ? [i.guildId, rest, mod?.interactions] : [rest[1], rest.slice(2), rest[0] === 'dm' ? mod?.direct : null];
   if (!handler || !isConfiguredGuild(guildId)) return;
   const state = getModule(guildId, mod);
-  if (!state.enabled) return i.guildId ? undefined : i.reply({ content: inLocale(speak(i.locale) ?? undefined, () => tr('This module is turned off.')) }).catch(() => {});
+  if (!state.enabled) return i.guildId ? undefined : i.reply({ content: inLocale(speakFor(i.locale), () => tr('This module is turned off.')) }).catch(() => {});
   try {
     await speakTo(mod, i, () => handler(i, { cfg: state.config, args, guildId }));
   } catch (e) {

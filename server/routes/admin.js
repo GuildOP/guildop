@@ -5,13 +5,14 @@ import { canAdminGuild } from '../auth.js';
 import { adminGuard, mainAdminGuard } from '../guards.js';
 import { client, guildMeta as metaOf, guildSummary, missingPermissions } from '../discord.js';
 import { LOCALES, tr } from '../i18n.js';
+import { saveSettings } from '../bot-language.js';
 import { maskConfig } from '../secrets.js';
 import { CATEGORIES, findLogs, makeLogs, setupLogChannels } from '../modules/logging.js';
 import { hasPreview, previewModule, withLimits } from '../module-form.js';
-import { SITE_DEFAULTS, saveSiteSettings, siteSettings } from '../settings.js';
+import { SITE_DEFAULTS, siteSettings } from '../settings.js';
 import { createChannel, createRole } from '../setup.js';
 import { FIELDS, dropTranslations, saveTranslation, translationsOf } from '../translations.js';
-import { findModule, forbiddenRole, forgetStates, getModule, hiddenCommands, modules, offered, postsOf, runAction, saveModule, syncAllCommands, syncCommands } from '../modules/index.js';
+import { findModule, forbiddenRole, getModule, hiddenCommands, modules, offered, postsOf, runAction, saveModule, syncCommands } from '../modules/index.js';
 import { exportSettings, importSettings } from '../transfer.js';
 import { trialEnds } from '../trial.js';
 import { color, httpsUrl, id as idSchema, now, slugify } from '../util.js';
@@ -186,8 +187,7 @@ export default async function adminRoutes(app) {
   // ---- Site settings ------------------------------------------------------
   app.get('/api/admin/settings', { preHandler: mainOnly }, async () => siteSettings());
   app.put('/api/admin/settings', { preHandler: mainOnly }, async (req) => {
-    const before = siteSettings().locale;
-    const saved = saveSiteSettings(z.object({
+    return saveSettings(z.object({
       name: z.string().trim().min(1).max(60),
       tagline: z.string().trim().max(120),
       description: z.string().trim().max(300),
@@ -196,6 +196,8 @@ export default async function adminRoutes(app) {
       inviteLabel: z.string().trim().max(40),
       footer: z.string().trim().max(200),
       locale: z.enum(LOCALES),
+      botLocale: z.enum(['', ...LOCALES]),
+      botOnly: z.boolean(),
       newsName: z.string().trim().max(30),
       staffName: z.string().trim().max(30),
       staffRoles: z.array(z.string().regex(/^\d{17,20}$/)).max(12),
@@ -218,9 +220,6 @@ export default async function adminRoutes(app) {
         hero: z.enum(['gradient', 'banner', 'minimal']),
       }),
     }).partial().strict().parse(req.body));
-    // Default messages and dynamic commands follow the language of the site.
-    if (saved.locale !== before) { forgetStates(); syncAllCommands().catch(() => {}); }
-    return saved;
   });
   app.get('/api/admin/settings/defaults', { preHandler: mainOnly }, async () => SITE_DEFAULTS);
 

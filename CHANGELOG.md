@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.0
+
+- **Bot language**: a page of the dashboard to pick what the bot speaks, apart from the website. Its messages, menus and commands change, with the panels already posted and the ready-made texts you did not edit.
+- It can stay in that language for everyone, or follow the Discord of each person like before.
+
 ## 1.9.5
 
 - Fixed: the module store could not install anything on a hosted bot.

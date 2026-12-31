@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { all, get, run } from '../db.js';
 import { client } from '../discord.js';
 import { config } from '../config.js';
-import { inLocale, shared, speak, tr } from '../i18n.js';
+import { inLocale, shared, speakFor, tr } from '../i18n.js';
 import { languages } from '../locales.js';
 import { prefsOf, savePrefs } from '../members.js';
 import { sendAs } from '../persona.js';
@@ -216,7 +216,7 @@ export default {
     if (what === 'lang') {
       const locale = languages.has(i.values?.[0]) ? i.values[0] : null;
       savePrefs(i.user.id, { locale });
-      return i.update(inLocale(locale ?? speak(i.locale) ?? undefined, () => settingsCard(i.user.id)));
+      return i.update(inLocale(locale ?? speakFor(i.locale), () => settingsCard(i.user.id)));
     }
     if (what === 'simple') { savePrefs(i.user.id, { simple: prefsOf(i.user.id).simple ? 0 : 1 }); return i.update(settingsCard(i.user.id)); }
     if (what === 'report' && i.isModalSubmit()) return sendReport(i, cfg, arg);

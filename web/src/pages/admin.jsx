@@ -34,6 +34,7 @@ export default function Admin() {
         {item('/admin/tickets', 'ticket', L('Tickets'))}
         {main && item('/admin/store', 'store', t('store'))}
         {me.admin && item('/admin/bot', 'bot', t('botLook'))}
+        {main && item('/admin/language', 'globe', L('Bot language'))}
         {me.admin && item('/admin/embeds', 'message', t('embeds'))}
         {main && <>
         {item('/admin/appearance', 'palette', t('appearance'))}
@@ -57,6 +58,7 @@ export default function Admin() {
           </>}
           {main && <>
           <Route path="store" element={<Store />} />
+          <Route path="language" element={<BotLanguage />} />
           <Route path="appearance" element={<Appearance />} />
           <Route path="site" element={<SiteSettings />} />
           <Route path="pages" element={<List kind="pages" cols={['title', 'slug']} />} />
@@ -396,6 +398,30 @@ function GuildLook({ gid }) {
         <div className="row"><button className="btn primary" disabled={painted === '…' || !/^#[0-9a-f]{6}$/i.test(color)}>{L('Use it everywhere')}</button>{painted === 'ok' && <span className="ok" role="status">✓ {L('{count} modules changed', { count })}</span>}{painted && !['ok', '…'].includes(painted) && <span className="bad">{painted}</span>}</div>
       </form>
     </>
+  );
+}
+
+// ---- Language of the bot ------------------------------------------------------
+function BotLanguage() {
+  const { L, site, reloadSite } = useApp();
+  const [saved, setSaved] = useState({ botLocale: site.settings.botLocale, botOnly: site.settings.botOnly });
+  const [v, setV] = useState(saved);
+  const [s, save] = useSaved();
+  const nameOf = (code) => site.languages.find((l) => l.code === code)?.name;
+  const same = v.botLocale === saved.botLocale && v.botOnly === saved.botOnly;
+  return (
+    <form className="form" onSubmit={(e) => { e.preventDefault(); save(async () => { await api('/admin/settings', { method: 'PUT', body: v }); setSaved(v); await reloadSite(); }); }}>
+      <h2>{L('Bot language')}</h2>
+      <p className="muted">{L('The language of the messages, menus and commands of the bot, on every server it is in. Panels already posted and ready-made texts change too. What you wrote yourself does not.')}</p>
+      {/* Picking a language means wanting to see it: it is for everyone until the box is unchecked. */}
+      <label>{L('Language')}<select className="input" value={v.botLocale} onChange={(e) => setV({ botLocale: e.target.value, botOnly: true })}>
+        <option value="">{L('Like the website ({name})', { name: nameOf(site.settings.locale) })}</option>
+        {site.languages.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}
+      </select></label>
+      <label className="check"><input type="checkbox" checked={v.botOnly} onChange={(e) => setV({ ...v, botOnly: e.target.checked })} /> {L('Show everyone this language')}</label>
+      <p className="muted">{L('Menus, commands and answers stay in this language, even for someone whose Discord is in another one. Uncheck it to follow the Discord of each person. What a member picked with /settings always wins.')}</p>
+      <div className="row"><button className="btn primary" disabled={same || s === '…'}>{s === '…' ? '…' : L('Change the language')}</button>{(same || s !== 'ok') && <SaveState s={s} />}</div>
+    </form>
   );
 }
 
